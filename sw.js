@@ -1,0 +1,24 @@
+// Service Worker der Web-Fassung: hält die App auf dem Gerät, damit sie ohne Netz startet.
+// Version und Dateiliste trägt tools/web.js beim Bauen ein.
+const VERSION = 'bbdb2d0eaf';
+const CACHE = 'kurashi-' + VERSION;
+const DATEIEN = ['./', "index.html", "manifest.webmanifest", "css/app.css", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/firebase/README.txt", "vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "js/abgleich.js", "js/ablage.js", "js/app.js", "js/daten.js", "js/dom.js", "js/frosch.js", "js/mini.js", "js/monatsziele.js", "js/reihe.js", "js/rhythmus.js", "js/startdaten.js", "js/themen.js", "js/tracker.js", "js/ui-abend.js", "js/ui-anmelden.js", "js/ui-eintrag.js", "js/ui-frosch.js", "js/ui-heute.js", "js/ui-jahr.js", "js/ui-monat.js", "js/ui-startdaten.js", "js/widgetdaten.js", "js/wolke-config.js", "js/wolke.js", "js/zeit.js", "js/ziele.js"];
+
+self.addEventListener('install', e => {
+  // cache: 'reload' holt jede Datei frisch vom Server, vorbei am Zwischenspeicher des Browsers.
+  // Sonst könnte eine neue Version mit alten Dateien gefüllt werden.
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys()
+    .then(namen => Promise.all(namen.filter(n => n.startsWith('kurashi-') && n !== CACHE).map(n => caches.delete(n))))
+    .then(() => self.clients.claim()));
+});
+
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(treffer => treffer || fetch(e.request)));
+});

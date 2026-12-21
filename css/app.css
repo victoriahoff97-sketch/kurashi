@@ -1,0 +1,273 @@
+/* Kurashi 暮らし – Optik nach Nihongo Techō („Washi & Sumi“): warmes Papier, cremefarbene Karten,
+   traditionelle japanische Farben. Monatsthemen färben nur den Akzent (--thema) und bringen kleine Bilder. */
+:root {
+  --paper: #f7f3ec; --paper-2: #efe9df;
+  --card: #fffdf9; --card-2: #faf6ef;
+  --ink: #23262f; --ink-2: #4b4f5c; --muted: #7d7f89;
+  --line: #e4ddd0; --line-2: #d6ccbb;
+  --shadow: 0 1px 2px rgba(60, 40, 20, .06), 0 4px 16px rgba(60, 40, 20, .06);
+  --shadow-lg: 0 10px 40px rgba(40, 25, 10, .18);
+  --shu: #c8402a; --shu-soft: #f6dfd7;
+  --ai: #2f4f86; --ai-soft: #dde5f3;
+  --matcha: #5d8a3c; --matcha-soft: #e2edd6;
+  --murasaki: #7a4b93; --murasaki-soft: #ece0f2;
+  --fuji: #6f4bb0; --fuji-soft: #ece4f8;
+  --momo: #c23c8f; --momo-soft: #fbe0ef;
+  --yamabuki: #c98a14; --yamabuki-soft: #f8ebcc;
+  --sora: #2b8a8f; --sora-soft: #d7eeee;
+  --budo: #8b3a52; --budo-soft: #f4e1e7;
+  --sakura: #d0567a; --sakura-soft: #f8dfe7;
+  --daidai: #c8641e; --daidai-soft: #f9e4d2;
+  --cha: #8b5e45; --cha-soft: #efe3da;
+  --kreis-leer: #d9d2c4; --kreis-zukunft: #ebe5d9;
+  --thema: var(--ai); --thema-soft: var(--ai-soft);
+  --radius: 14px; --radius-sm: 9px;
+  --font-ui: "Nunito", "M PLUS Rounded 1c", "Segoe UI", system-ui, sans-serif;
+  --font-jp: "M PLUS Rounded 1c", "Noto Sans JP", "Yu Gothic UI", sans-serif;
+  --font-kanji: "Klee One", "Yu Mincho", "Noto Serif JP", serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #17181d; --paper-2: #1d1f26; --card: #22242c; --card-2: #272a33;
+    --ink: #ecebe6; --ink-2: #c5c4bf; --muted: #8e909b; --line: #33363f; --line-2: #40434e;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    --shadow-lg: 0 10px 40px rgba(0,0,0,.5);
+    --shu: #ec6a50; --shu-soft: #45241f; --ai: #86a6e0; --ai-soft: #232f47;
+    --matcha: #93c26c; --matcha-soft: #26341d; --murasaki: #c197d8; --murasaki-soft: #35273f;
+    --fuji: #b9a2ee; --fuji-soft: #2e2745; --momo: #f08fca; --momo-soft: #43233a;
+    --yamabuki: #e7b24a; --yamabuki-soft: #3b3019; --sora: #62c3c7; --sora-soft: #1b3637;
+    --budo: #e391a8; --budo-soft: #3f2229; --sakura: #ef8aa8; --sakura-soft: #422430;
+    --daidai: #e8904f; --daidai-soft: #3d2a1c; --cha: #d2a488; --cha-soft: #3a2c24;
+    --kreis-leer: #4a4d57; --kreis-zukunft: #2e3038;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.jp { font-family: var(--font-jp); }
+.kanji { font-family: var(--font-kanji); font-weight: 600; }
+.leise { color: var(--muted); font-size: 13px; }
+
+#app { max-width: 560px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+#ansicht { flex: 1; padding: 16px 16px 96px; position: relative; }
+#kopf-status { display: block; margin: -6px 0 6px; font-size: 11px; color: var(--muted); }
+
+nav.unten { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -2px 12px rgba(60,40,20,.05); z-index: 10; }
+nav.unten .innen { display: flex; width: 100%; max-width: 560px; }
+nav.unten a { flex: 1; text-align: center; padding: 8px 0 10px; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; }
+nav.unten a .sym { display: block; font-size: 20px; line-height: 1.2; }
+nav.unten a.aktiv { color: var(--thema); }
+
+.karte { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 13px; margin-bottom: 12px; }
+.karte h3 { margin: 0 0 8px; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+.knopf { border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 8px 16px; font-weight: 600; }
+.knopf.haupt { background: var(--thema); border-color: var(--thema); color: #fff; }
+.knopf.rund { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
+.link { background: none; border: none; color: var(--muted); text-decoration: underline; padding: 6px; font-size: 13px; }
+.hinweis { background: var(--thema-soft); color: var(--ink); border-radius: var(--radius-sm); padding: 9px 11px; margin-bottom: 12px; font-size: 14px; }
+
+/* Heute */
+.themen-kopf { position: absolute; right: 0; top: 0; pointer-events: none; }
+.tag-titel { font-size: 24px; font-weight: 700; margin: 0 0 6px; }
+.tag-titel .kanji { color: var(--thema); font-size: 18px; }
+.wochenpunkte { display: flex; gap: 5px; align-items: center; margin: 4px 0 14px; }
+.wochenpunkte .leise { margin-right: 4px; }
+.wp { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--kreis-leer); }
+.wp.voll { background: var(--thema); border-color: var(--thema); }
+.wp.zukunft { border-color: var(--kreis-zukunft); }
+.wp.heute { outline: 2px solid var(--thema-soft); outline-offset: 1px; }
+.termin { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: var(--radius-sm); margin-bottom: 10px; background: var(--card); box-shadow: var(--shadow); }
+.termin b { font-size: 12px; color: var(--muted); }
+.termin.ueberfaellig { background: var(--shu-soft); color: var(--shu); }
+.termin.ueberfaellig b { color: var(--shu); }
+.karte-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; margin-bottom: 6px; }
+.karte-zeile.erledigt { opacity: .62; }
+.karte-zeile.erledigt .zeile-text { text-decoration: line-through; }
+.karte-zeile.frosch { background: var(--card); color: var(--ink); border: 1.5px dashed var(--matcha); }
+.zeile-text { flex: 1; cursor: pointer; }
+.zeile-text .unter { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.link-pfeil { font-size: 12px; }
+.kreis-knopf { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid currentColor; background: transparent; color: inherit; font-size: 13px; font-weight: 700; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.karte-zeile.erledigt .kreis-knopf { background: currentColor; -webkit-text-fill-color: var(--card); }
+.karte-zeile.frosch .kreis-knopf { color: var(--matcha); }
+.geschafft { text-align: center; color: var(--matcha); font-weight: 600; margin: 8px 0 2px; }
+.aktionen { display: flex; gap: 8px; align-items: center; }
+.knopf.breit { flex: 1; }
+.unten-links { display: flex; justify-content: center; gap: 18px; margin-top: 8px; }
+
+/* Fenster und Meldungen */
+.fenster-hg { position: fixed; inset: 0; background: rgba(20, 15, 10, .35); display: flex; align-items: flex-end; justify-content: center; z-index: 50; }
+.fenster { background: var(--card); width: 100%; max-width: 560px; border-radius: 18px 18px 0 0; padding: 18px 16px 24px; box-shadow: var(--shadow-lg); max-height: 88vh; overflow: auto; }
+.fenster h2 { margin: 0 0 12px; font-size: 18px; }
+.fenster input, .fenster select, .fenster textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--card-2); margin-bottom: 10px; }
+.reihe-knoepfe { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+.fehler { color: var(--shu); font-size: 13px; min-height: 1em; margin: -4px 0 6px; }
+#meldung { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 60; }
+#meldung.sichtbar { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Frosch */
+.frosch-schritt { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
+.stoppuhr { font-size: 44px; font-weight: 700; text-align: center; color: var(--matcha); margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
+.knopf.gross { width: 100%; padding: 14px; font-size: 18px; margin: 10px 0 4px; background: var(--matcha); border-color: var(--matcha); }
+.frosch-ergebnis { display: flex; justify-content: center; gap: 22px; font-size: 16px; margin: 6px 0; }
+.frosch-ergebnis b { font-size: 26px; }
+.frosch-ergebnis .echt { color: var(--matcha); }
+
+/* Formulare und Listen */
+.feld { display: block; }
+.feld > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 3px; }
+.feld-reihe { display: flex; gap: 10px; }
+.feld-reihe > * { flex: 1; }
+.schalter { display: flex; align-items: center; gap: 8px; margin: 2px 0 12px; font-size: 14px; }
+.fenster .schalter input { width: auto; margin: 0; }
+.knopf.klein { padding: 2px 11px; font-size: 15px; }
+.liste-zeile { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; background: none; border: none; border-top: 1px solid var(--line); padding: 9px 2px; }
+.liste-zeile:first-of-type { border-top: none; }
+.liste-zeile.erledigt .liste-titel { text-decoration: line-through; color: var(--muted); }
+.liste-titel { flex: 1; }
+.farbpunkt { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.bereiche { display: flex; flex-wrap: wrap; gap: 6px; }
+.bereich-chip { border: none; border-radius: 99px; padding: 5px 12px; font-weight: 600; }
+.palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.farbe { width: 30px; height: 30px; border-radius: 50%; border: 3px solid transparent; }
+.farbe.gewaehlt { border-color: var(--ink); }
+.groessen { display: flex; gap: 6px; }
+.groessen label { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
+.groessen input { width: 100%; text-align: center; padding: 6px 2px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--card-2); margin-top: 2px; }
+a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
+.karte.formular input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: var(--radius-sm); background: var(--card-2); margin-bottom: 10px; }
+#kopf-status { text-decoration: none; }
+
+/* Monat */
+.monat-kopf { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.monat-titel { display: flex; align-items: center; gap: 4px; font-size: 24px; font-weight: 700; }
+.pfeil { background: none; border: none; font-size: 24px; color: var(--muted); padding: 0 6px; line-height: 1; }
+.link.ohne { text-decoration: none; padding: 0; color: var(--thema); font-weight: 600; }
+.plakette { background: var(--thema-soft); color: var(--thema); border-radius: 99px; padding: 4px 11px; font-size: 13px; font-weight: 700; }
+.tracker { overflow: hidden; }
+.tr-zeile { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.tr-zeile.kopf { margin-bottom: 3px; }
+.tr-name { width: 88px; flex: none; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-kreise { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--tage), 1fr); gap: 1.5px; }
+.tr-zahl { font-size: 9px; color: var(--muted); text-align: center; }
+.tr-kreis { display: inline-block; width: 100%; max-width: 13px; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--kreis-leer); justify-self: center; box-sizing: border-box; }
+.legende .tr-kreis, .ausmalen .tr-kreis { width: 12px; vertical-align: -1px; }
+.tr-kreis.voll { background: var(--f); border-color: var(--f); }
+.tr-kreis.mini { border-color: var(--f); background: radial-gradient(circle, var(--f) 28%, transparent 33%); }
+.tr-kreis.zukunft { border-color: var(--kreis-zukunft); }
+.tr-kreis.heute { box-shadow: 0 0 0 1.5px var(--thema-soft); }
+.ziel-zeile { display: grid; grid-template-columns: 1fr 34% 62px; align-items: center; gap: 8px; padding: 6px 0; }
+.ziel-zeile:has(.kreis-knopf) { grid-template-columns: auto 1fr; }
+.ziel-name { font-size: 14px; }
+.link-los { background: none; border: none; padding: 0; text-align: left; color: inherit; }
+.balken { height: 8px; border-radius: 99px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }
+.balken > div { height: 100%; border-radius: 99px; }
+.balken-text { font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
+.kreis-knopf.an { background: currentColor; -webkit-text-fill-color: var(--card); }
+.themen-fuss { margin: 6px -16px 0; line-height: 0; }
+.themen-fuss svg { width: 100%; height: auto; }
+.legende { display: flex; gap: 16px; justify-content: center; margin-top: 6px; }
+.themen-wahl { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Abend */
+.stimmung { display: flex; justify-content: space-between; padding: 2px 6px; }
+.stimmung-kreis { width: 38px; height: 38px; border-radius: 50%; border: 2px solid transparent; padding: 0; opacity: .45; }
+/* schwer → super: grau, kühl, ruhig grün, sonnig, warm */
+.stimmung-kreis.s1 { background: var(--muted); } .stimmung-kreis.s2 { background: var(--sora); } .stimmung-kreis.s3 { background: var(--matcha); }
+.stimmung-kreis.s4 { background: var(--yamabuki); } .stimmung-kreis.s5 { background: var(--daidai); }
+.stimmung-kreis.an { opacity: 1; border-color: var(--ink); }
+.stimmung-text { display: flex; justify-content: space-between; margin: 3px 4px 12px; font-size: 11px; }
+.orte { display: flex; gap: 6px; }
+.ort { flex: 1; border: 1.5px solid var(--line); background: var(--card); border-radius: 99px; padding: 7px 0; font-weight: 600; color: var(--ink-2); }
+.ort.an { background: var(--thema-soft); border-color: var(--thema); color: var(--thema); }
+.ort.vorschlag { border-style: dashed; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 600; border: none; }
+.chip.leer { background: var(--card); border: 1.5px dashed var(--line-2); color: var(--ink-2); }
+.abschluss { text-align: center; }
+.ausmalen { display: flex; justify-content: center; gap: 7px; margin: 4px 0 8px; }
+.ausmalen .tr-kreis { width: 18px; }
+.ausmalen .tr-kreis.male { animation: ausmalen .5s ease-out both; }
+@keyframes ausmalen { from { background: transparent; transform: scale(.7); } to { background: var(--f); transform: scale(1); } }
+.kreise-text { font-size: 18px; font-weight: 700; margin: 4px 0 2px; }
+@media (prefers-reduced-motion: reduce) { .ausmalen .tr-kreis.male { animation: none; } }
+
+/* Sammelkarte „Haushalt heute“: Unterpunkte eingerückt, kleine Kreise */
+.sammel { margin-bottom: 6px; }
+.sammel > .karte-zeile { margin-bottom: 2px; }
+.unterliste { margin: 0 0 4px 46px; }
+.unter-zeile { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; }
+.unter-zeile.erledigt { opacity: .55; }
+.unter-zeile.erledigt span { text-decoration: line-through; }
+.kreis-knopf.klein { width: 18px; height: 18px; font-size: 11px; color: var(--f, var(--ink)); }
+.unter-mehr { font-size: 13px; padding: 4px 0 0 26px; }
+.karte-zeile.erledigt .zeile-text .unter { text-decoration: none; }
+.zaehler-knoepfe { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: -2px 0 4px; }
+.zaehler-knoepfe .link.zaehler { font-size: 13px; padding: 0; text-align: left; }
+.heute-nicht { margin-left: auto; flex: none; background: none; border: none; color: var(--muted); font-size: 11px; padding: 4px 2px 4px 8px; opacity: .8; }
+/* Lang drücken: kein Kontextmenü, keine Textauswahl auf dem Handy */
+.kreis-knopf { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.kreis-knopf.mini { font-size: 22px; line-height: 1; }
+.hinweis-leise { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
+/* Winterlichter: leises Funkeln, bei reduzierter Bewegung still */
+@keyframes funkeln { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.funkeln { animation: funkeln 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .funkeln { animation: none; } }
+/* Ziele 2027: geteilter Balken, jedes Stück antippbar */
+.segmente { display: flex; gap: 3px; align-items: center; }
+.seg { flex: 1; min-width: 4px; height: 12px; padding: 0; border-radius: 3px; border: 1px solid var(--line-2); background: var(--card-2); cursor: pointer; }
+.seg.an { background: var(--f); border-color: var(--f); }
+.seg.still { cursor: default; opacity: .6; }
+.seg:first-child { border-radius: 99px 3px 3px 99px; }
+.seg:last-child { border-radius: 3px 99px 99px 3px; }
+.seg-naechstes { grid-column: 1 / -1; font-size: 12px; margin-top: -4px; }
+.ziele-jahr .ziel-zeile { grid-template-columns: 1fr 46% 70px; row-gap: 6px; }
+.ziele-jahr .balken-text { font-size: 11px; }
+/* „Auch gemacht“: freies Feld mit Bereich */
+.frei-feld { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.frei-feld h4 { margin: 0; font-size: 14px; }
+.frei-feld p { margin: 0; }
+.frei-feld input { font: inherit; padding: 9px 11px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink); }
+.frei-feld .chip[aria-pressed="true"] { outline: 2px solid var(--ink-2); outline-offset: 1px; font-weight: 600; }
+.frei-feld .knopf { justify-self: start; }
+
+/* Abend: Name unter jedem Kreis */
+.ausmalen { flex-wrap: wrap; gap: 10px 12px; }
+.ausmalen .kreis-mit-name { display: grid; justify-items: center; gap: 3px; width: 68px; }
+.ausmalen .kreis-name { font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--muted); hyphens: auto; }
+.ausmalen .kreis-mit-name.ist-voll .kreis-name { color: var(--ink-2); font-weight: 600; }
+.ausmalen .kreis-mit-name .tr-kreis { width: 22px; max-width: none; }
+/* Abend: Bereichskreise im 3er-Raster mit „was“ darunter */
+.bereiche-kreise { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 6px; justify-items: center; }
+.bereiche-kreise .kreis-mit-name { width: auto; max-width: 104px; }
+.bereiche-kreise .kreis-mit-name .tr-kreis { width: 28px; }
+.bereiche-kreise .kreis-name { font-size: 12px; color: var(--ink); }
+.kreis-was { font-size: 10.5px; line-height: 1.25; color: var(--muted); text-align: center; }
+/* Monat: Bereichszeile antippbar, Gewohnheiten eingerückt */
+button.tr-zeile.bereich-zeile { all: unset; display: flex; align-items: center; gap: 6px; margin-bottom: 5px; width: 100%; cursor: pointer; box-sizing: border-box; }
+.bereich-zeile .tr-name { font-weight: 600; }
+.bereich-zeile .aufklapp { color: var(--muted); font-size: 10px; font-weight: 400; }
+.unter-zeile-tr .tr-name { padding-left: 10px; color: var(--muted); font-size: 11.5px; }
+.unter-zeile-tr .tr-kreis { opacity: .85; }
+.unter-zeile-tr .anzahl { color: var(--ink-2); font-weight: 600; }
+.tracker .tr-anz { flex: none; width: 20px; font-size: 10.5px; color: var(--ink-2); text-align: right; }
+/* Monat: Bereichs-Auswertung */
+.tr-hinweis { margin: 8px 0 0; font-size: 11.5px; }
+.rb-liste { display: grid; gap: 2px; margin-top: 8px; }
+.rb-zeile { display: grid; grid-template-columns: 1fr 40px 96px; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rb-zeile.still { color: var(--muted); }
+.rb-anzahl { font-weight: 600; color: var(--f); text-align: right; }
+.rb-wann { font-size: 12px; color: var(--muted); text-align: right; }
+/* Ziele: wenige Schritte namentlich, antippbar */
+.seg-namen { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: -2px; }
+.seg-name { background: none; border: none; padding: 2px 0; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.seg-name.an { color: var(--ink-2); }
+/* Zahnrad oben rechts: Einträge, Bereiche, Anmeldung, Sicherung */
+#app { position: relative; }
+#zahnrad { position: absolute; top: 10px; right: 12px; z-index: 5; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); text-decoration: none; font-size: 19px; background: var(--card); border: 1px solid var(--line); }
+.link-zeile { display: block; margin: 4px 2px 12px; font-size: 13px; color: var(--muted); }

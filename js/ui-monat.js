@@ -1,0 +1,137 @@
+// Monatsseite im Bullet-Journal-Stil: Punkt-Tracker (immer Kreise), Monatsziele, Jahresziele, Themenbild.
+(function (root) {
+  const KU = root.KU;
+  const { h, oeffne, schliesse, melde } = KU.dom;
+  let gezeigt = null; // 'YYYY-MM', null = aktueller Monat
+
+  const app = () => KU.app;
+
+  // Auswertung eines Bereichs: Anzahl im Monat + zuletzt, ohne leere Felder
+  function rueckblick(r, monat) {
+    const liste = KU.tracker.bereichRueckblick(app().state, r.id, monat);
+    const heute = app().heute();
+    const wann = t => { if (!t) return 'noch nie'; const d = KU.zeit.abstand(t, heute); return d === 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
+    KU.dom.oeffne(h('div', { class: 'rueckblick', style: { '--f': 'var(--' + r.farbe + ')' } },
+      h('p', { class: 'leise' }, ((n => n + (n === 1 ? ' Tag' : ' Tage'))(r.tage.filter(z => z === 'voll' || z === 'mini').length)) + ' im ' + KU.zeit.monatName(monat) + ' etwas dafür getan.'),
+      liste.length ? h('div', { class: 'rb-liste' }, liste.map(x => h('div', { class: 'rb-zeile' + (x.anzahl ? '' : ' still') },
+        h('span', { class: 'rb-titel' }, x.titel),
+        h('span', { class: 'rb-anzahl' }, x.anzahl ? x.anzahl + '×' : ''),
+        h('span', { class: 'rb-wann' }, wann(x.zuletzt))))) : h('p', { class: 'leise' }, 'Noch nichts in diesem Bereich.')), r.name);
+  }
+
+  function balken(farbe, anteil, text) {
+    return [h('div', { class: 'balken' }, h('div', { style: { width: Math.round(anteil * 100) + '%', background: 'var(--' + farbe + ')' } })), h('span', { class: 'balken-text' }, text)];
+  }
+
+  function monatszielFormular(monat, ziel) {
+    const s = app().state;
+    const z = Object.assign({ art: 'haken', ziel: '', einheit: '' }, ziel);
+    const titel = h('input', { type: 'text', value: z.titel || '', placeholder: 'z. B. Kurzurlaub planen' });
+    const bereich = h('select', {}, [['', 'ohne Bereich'], ...s.einstellungen.bereiche.map(b => [b.id, b.name])]
+      .map(([v, t]) => h('option', { value: v, selected: v === (z.bereich || '') }, t)));
+    const art = h('select', {}, [['haken', 'Einmal abhaken (z. B. ein Buch)'], ['tage', 'An … Tagen erledigt'], ['menge', 'Menge zusammenzählen (z. B. km)']]
+      .map(([v, t]) => h('option', { value: v, selected: v === z.art }, t)));
+    const eintraege = s.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit');
+    const eintrag = h('select', {}, eintraege.map(e => h('option', { value: e.id, selected: e.id === z.eintragId }, e.titel)));
+    const zahl = h('input', { type: 'number', min: '1', value: z.ziel || '', placeholder: 'z. B. 20' });
+    const einheit = h('input', { type: 'text', value: z.einheit || '', placeholder: 'z. B. Tage, km, Sätze' });
+    const extra = h('div', {}, h('label', { class: 'feld' }, h('span', {}, 'Welche Gewohnheit zählt?'), eintrag),
+      h('div', { class: 'feld-reihe' }, h('label', { class: 'feld' }, h('span', {}, 'Ziel'), zahl), h('label', { class: 'feld' }, h('span', {}, 'Einheit'), einheit)));
+    const zeigen = () => { extra.style.display = art.value === 'haken' ? 'none' : ''; };
+    art.addEventListener('change', zeigen); zeigen();
+    const fehler = h('div', { class: 'fehler' });
+    const speichern = () => {
+      if (!titel.value.trim()) { fehler.textContent = 'Bitte einen Titel eingeben.'; return; }
+      const felder = { id: z.id, titel: titel.value.trim(), art: art.value, bereich: bereich.value || null };
+      if (art.value !== 'haken') {
+        if (!eintraege.length) { fehler.textContent = 'Lege zuerst eine Gewohnheit an, die mitzählt.'; return; }
+        const n = Number(zahl.value);
+        if (!(n > 0)) { fehler.textContent = 'Bitte eine Zielzahl eingeben.'; return; }
+        Object.assign(felder, { eintragId: eintrag.value, ziel: n, einheit: einheit.value.trim() });
+      }
+      app().aendern(st => KU.monatsziele.speichern(st, monat, felder, app().jetzt()).state);
+      schliesse();
+    };
+    oeffne([h('label', { class: 'feld' }, h('span', {}, 'Was willst du im ' + KU.zeit.monatName(monat) + ' schaffen?'), titel),
+      h('label', { class: 'feld' }, h('span', {}, 'Bereich'), bereich),
+      h('label', { class: 'feld' }, h('span', {}, 'Wie wird gezählt?'), art), extra, fehler,
+      h('div', { class: 'reihe-knoepfe' },
+        z.id ? h('button', { class: 'link', onclick: () => { app().aendern(st => KU.monatsziele.loeschen(st, monat, z.id, app().jetzt())); schliesse(); } }, 'Entfernen') : null,
+        h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),
+        h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], z.id ? 'Monatsziel' : 'Neues Monatsziel');
+  }
+
+  function themaWaehlen(monat) {
+    oeffne([h('div', { class: 'themen-wahl' }, KU.themen.liste.map(t => h('button', {
+      class: 'bereich-chip', style: { background: 'var(--' + t.akzent + '-soft)', color: 'var(--' + t.akzent + ')' },
+      onclick: () => {
+        app().aendern(s => { s = KU.daten.kopie(s); const m = s.monate[monat] || (s.monate[monat] = { thema: null, ziele: [] }); m.thema = t.id; m.geaendert = app().jetzt().getTime(); return s; });
+        schliesse(); melde('Thema: ' + t.name);
+      } }, t.name)))], 'Thema für diesen Monat');
+  }
+
+  function render(el) {
+    const s = app().state;
+    const heute = app().heute();
+    const monat = gezeigt || KU.zeit.monat(heute);
+    const themaId = (s.monate[monat] && s.monate[monat].thema) || KU.themen.vorschlag(monat);
+    const thema = KU.themen.finde(themaId);
+    const tage = KU.zeit.tageImMonat(monat);
+    const imMonat = monat === KU.zeit.monat(heute);
+    const blaettern = n => {
+      const [j, m] = monat.split('-').map(Number);
+      const d = new Date(j, m - 1 + n, 1);
+      gezeigt = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      if (gezeigt === KU.zeit.monat(heute)) gezeigt = null;
+      app().zeichnen();
+    };
+
+    el.append(h('div', { class: 'monat-kopf' },
+      h('div', {},
+        h('div', { class: 'monat-titel' }, h('button', { class: 'pfeil', 'aria-label': 'Monat zurück', onclick: () => blaettern(-1) }, '‹'),
+          KU.zeit.monatName(monat), h('button', { class: 'pfeil', 'aria-label': 'Monat vor', onclick: () => blaettern(1) }, '›')),
+        h('div', { class: 'leise' }, h('button', { class: 'link ohne', onclick: () => themaWaehlen(monat) }, thema.name), ' · ', h('span', { class: 'kanji' }, KU.zeit.monatJp(monat)))),
+      imMonat ? h('span', { class: 'plakette' }, 'Tag ' + Number(heute.slice(8, 10))) : null));
+
+    // Eine Zeile pro Alltagsbereich; antippen klappt seine Gewohnheiten auf
+    const raster = KU.tracker.bereichsMonat(s, monat, heute);
+    const kreisSpans = (zustaende, farbe) => h('div', { class: 'tr-kreise' }, zustaende.map((z, i) => h('span', {
+      class: 'tr-kreis ' + z + (imMonat && tage[i] === heute ? ' heute' : ''),
+      style: z === 'voll' || z === 'mini' ? { '--f': 'var(--' + farbe + ')' } : null, title: tage[i],
+    })));
+    const tracker = h('div', { class: 'karte tracker', style: { '--tage': tage.length } },
+      h('div', { class: 'tr-zeile kopf' }, h('span', { class: 'tr-name' }),
+        h('div', { class: 'tr-kreise' }, tage.map((t, i) => h('span', { class: 'tr-zahl' }, (i === 0 || (i + 1) % 5 === 0) ? i + 1 : ''))), h('span', { class: 'tr-anz' })));
+    if (!raster.length) tracker.append(h('p', { class: 'leise' }, 'Lege bei den Bereichen fest, welche jeden Tag einen Kreis bekommen.'));
+    for (const r of raster) {
+      tracker.append(h('button', { class: 'tr-zeile bereich-zeile', title: 'Auswertung ' + r.name, onclick: () => rueckblick(r, monat) },
+        h('span', { class: 'tr-name' }, r.name), kreisSpans(r.tage, r.farbe), h('span', { class: 'tr-anz' }, r.tage.filter(z => z === 'voll' || z === 'mini').length || '')));
+      for (const g of r.gewohnheiten) tracker.append(h('div', { class: 'tr-zeile unter-zeile-tr' }, h('span', { class: 'tr-name', title: g.titel }, g.titel), kreisSpans(g.tage, r.farbe), h('span', { class: 'tr-anz' }, g.anzahl || '')));
+    }
+    tracker.append(h('p', { class: 'leise klein tr-hinweis' }, 'Bereich antippen: was du darin wie oft gemacht hast.'));
+    el.append(tracker);
+
+    const mz = KU.monatsziele.liste(s, monat);
+    el.append(h('div', { class: 'karte' },
+      h('h3', {}, 'Dieser Monat', h('button', { class: 'knopf klein', 'aria-label': 'Neues Monatsziel', onclick: () => monatszielFormular(monat) }, '＋')),
+      mz.length ? mz.map(z => {
+        const st = KU.monatsziele.stand(s, monat, z);
+        if (z.art === 'haken') {
+          return h('div', { class: 'ziel-zeile' },
+            h('button', { class: 'kreis-knopf' + (st.fertig ? ' an' : ''), style: { color: 'var(--' + ((s.einstellungen.bereiche.find(b => b.id === z.bereich) || {}).farbe || 'thema') + ')' }, 'aria-label': st.fertig ? 'Doch offen' : 'Geschafft',
+              onclick: () => app().aendern(x => KU.monatsziele.abhaken(x, monat, z.id, heute, app().jetzt())) }, st.fertig ? '✓' : ''),
+            h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel));
+        }
+        const bf = (s.einstellungen.bereiche.find(b => b.id === z.bereich) || {}).farbe;
+        return h('div', { class: 'ziel-zeile' }, h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel), ...balken(st.fertig ? 'matcha' : bf || 'thema', st.anteil, st.text));
+      }) : h('p', { class: 'leise' }, 'Was willst du diesen Monat schaffen? Zum Beispiel zwei Bücher, 50 km oder 20 Tage Lernschlange.')));
+
+    el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'));
+
+    el.append(h('div', { class: 'themen-fuss', html: KU.themen.bild(themaId, 'fuss') }),
+      h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
+        h('span', {}, h('span', { class: 'tr-kreis mini', style: { '--f': 'var(--thema)' } }), ' Mini-Tag')));
+  }
+
+  root.KU.uiMonat = { render, monatszielFormular };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

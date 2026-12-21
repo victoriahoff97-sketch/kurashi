@@ -1,0 +1,67 @@
+// Kleine Helfer für die Oberfläche: Elemente bauen, Fenster öffnen/schließen, kurze Meldungen.
+(function (root) {
+  // h('div', {class: 'x', onclick: fn}, 'Text', kind, [kinder]) – null/false-Kinder werden übersprungen
+  function h(tag, attrs, ...kinder) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'html') el.innerHTML = v;
+      else if (k === 'style' && typeof v === 'object') { for (const [p, w] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, w); else el.style[p] = w; } }
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    const anhaengen = k => {
+      if (k == null || k === false) return;
+      if (Array.isArray(k)) k.forEach(anhaengen);
+      else el.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+    };
+    kinder.forEach(anhaengen);
+    return el;
+  }
+
+  // Farbe eines Bereichs als Stil für Karten: helle Fläche, kräftige Schrift
+  const farbStil = farbe => ({ background: 'var(--' + farbe + '-soft)', color: 'var(--' + farbe + ')' });
+
+  let fenster = null;
+  function oeffne(inhalt, titel) {
+    schliesse();
+    fenster = h('div', { class: 'fenster-hg', onclick: e => { if (e.target === fenster) schliesse(); } },
+      h('div', { class: 'fenster', role: 'dialog', 'aria-label': titel || '' },
+        titel ? h('h2', {}, titel) : null, inhalt));
+    document.body.appendChild(fenster);
+    const feld = fenster.querySelector('input, textarea, select');
+    if (feld) setTimeout(() => feld.focus(), 30);
+    return fenster;
+  }
+  function schliesse() { if (fenster) { fenster.remove(); fenster = null; } }
+
+  let meldungZeit = null;
+  function melde(text) {
+    let el = document.getElementById('meldung');
+    if (!el) { el = h('div', { id: 'meldung', role: 'status' }); document.body.appendChild(el); }
+    el.textContent = text;
+    el.classList.add('sichtbar');
+    clearTimeout(meldungZeit);
+    meldungZeit = setTimeout(() => el.classList.remove('sichtbar'), 2600);
+  }
+
+  // Fragt eine Zahl ab (z. B. „Wie viele km?“); fertig(zahl) nur bei gültiger Eingabe
+  function frageZahl(frage, fertig) {
+    const feld = h('input', { type: 'number', inputmode: 'decimal', min: '0', step: 'any' });
+    const fehler = h('div', { class: 'fehler' });
+    const ok = () => {
+      const n = Number(String(feld.value).replace(',', '.'));
+      if (!feld.value || !(n >= 0)) { fehler.textContent = 'Bitte eine Zahl eingeben.'; return; }
+      schliesse(); fertig(n);
+    };
+    feld.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    oeffne([feld, fehler, h('div', { class: 'reihe-knoepfe' },
+      h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),
+      h('button', { class: 'knopf haupt', onclick: ok }, 'Fertig'))], frage);
+  }
+
+  const MIKRO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  const api = { MIKRO, h, farbStil, oeffne, schliesse, melde, frageZahl };
+  root.KU = root.KU || {};
+  root.KU.dom = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

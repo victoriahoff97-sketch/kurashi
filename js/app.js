@@ -1,0 +1,153 @@
+// Der App-Kern: hält den Zustand, speichert ihn (Gerät + Wolke), wechselt die Ansichten und merkt den Tageswechsel.
+(function (root) {
+  const KU = root.KU;
+  const SCHLUESSEL = 'kurashi-stand';
+  let state = null;
+  let letzterTag = null;
+  let zeitVersatz = 0; // nur für Tests in der Vorschau: KU.app.zeitSetzen(new Date(...))
+
+  const jetzt = () => {
+    const fest = KU.ablage.festeZeit(location.search);
+    return fest || new Date(Date.now() + zeitVersatz);
+  };
+  const heute = () => KU.zeit.tagUndStunde(jetzt()).tag;
+
+  function laden() {
+    try {
+      const text = KU.ablage.ort().getItem(SCHLUESSEL);
+      const s = text ? JSON.parse(text) : null;
+      return s && s.version === 1 ? s : KU.daten.leer();
+    } catch (e) {
+      return KU.daten.leer();
+    }
+  }
+
+  function widgetSchreiben() {
+    if (KU.widgetdaten && KU.ablage.istAndroid() && root.Huelle.widgetDatei) {
+      try { root.Huelle.widgetDatei(JSON.stringify(KU.widgetdaten.baue(state, jetzt()))); } catch (e) { /* Widget zeigt den alten Stand */ }
+    }
+  }
+
+  function speichern() {
+    try { KU.ablage.ort().setItem(SCHLUESSEL, JSON.stringify(state)); } catch (e) { KU.dom.melde('Speichern auf dem Gerät klappt gerade nicht.'); }
+    widgetSchreiben();
+    if (KU.wolke && KU.wolke.vormerken) KU.wolke.vormerken();
+  }
+
+  // fn: state -> state. Wendet an, speichert, zeichnet neu.
+  function aendern(fn) {
+    state = fn(state);
+    speichern();
+    zeichnen();
+  }
+
+  // Von der Wolke: Zustand ersetzen ohne erneutes Hochladen
+  function ersetzen(neu) {
+    state = neu;
+    try { KU.ablage.ort().setItem(SCHLUESSEL, JSON.stringify(state)); } catch (e) { /* bleibt im Speicher */ }
+    widgetSchreiben();
+    zeichnen();
+  }
+
+  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', eintraege: 'uiEintrag', abend: 'uiAbend', anmelden: 'uiAnmelden' };
+  function ansicht() {
+    const name = (location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
+    return ANSICHTEN[name] ? name : 'heute';
+  }
+
+  function zeichnen() {
+    const name = ansicht();
+    const el = document.getElementById('ansicht');
+    el.innerHTML = '';
+    const modul = KU[ANSICHTEN[name]];
+    if (modul && modul.render) modul.render(el);
+    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === name));
+    themaSetzen();
+    if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
+      const st = KU.wolke.status();
+      if (st !== 'verbunden') el.prepend(KU.dom.h('a', { id: 'kopf-status', href: '#/anmelden' }, st === 'offline' ? 'offline – gleicht später ab' : st === 'fehler' ? 'Abgleich gestört' : 'nicht verbunden'));
+    }
+  }
+
+  function themaSetzen() {
+    const m = KU.zeit.monat(heute());
+    const id = (state.monate[m] && state.monate[m].thema) || KU.themen.vorschlag(m);
+    const t = KU.themen.finde(id);
+    document.documentElement.style.setProperty('--thema', 'var(--' + t.akzent + ')');
+    document.documentElement.style.setProperty('--thema-soft', 'var(--' + t.akzent + '-soft)');
+  }
+
+  // Widget-Aktionen (Android) anwenden, dann erst bestätigen
+  function aktionenUebernehmen() {
+    if (!KU.widgetdaten) return;
+    const aktionen = KU.ablage.aktionenLesen();
+    if (!aktionen.length) return;
+    state = KU.widgetdaten.anwenden(state, aktionen, jetzt());
+    speichern();
+    KU.ablage.aktionenLeeren(aktionen.length);
+  }
+
+  function auffrischen() {
+    aktionenUebernehmen();
+    const t = heute();
+    if (t !== letzterTag) { letzterTag = t; zeichnen(); return; }
+    zeichnen();
+  }
+
+  // Zurück-Taste der Android-Hülle: offenes Fenster schließen, sonst zur Heute-Seite; true = erledigt
+  function zurueck() {
+    if (document.querySelector('.fenster-hg')) { KU.dom.schliesse(); return true; }
+    if (ansicht() !== 'heute') { location.hash = '#/heute'; return true; }
+    return false;
+  }
+
+  function start() {
+    state = laden();
+    letzterTag = heute();
+    aktionenUebernehmen();
+    root.addEventListener('hashchange', zeichnen);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) auffrischen(); });
+    setInterval(() => { if (heute() !== letzterTag) { letzterTag = heute(); zeichnen(); } }, 60000);
+    zeichnen();
+    if (KU.wolke && KU.wolke.start) KU.wolke.start(ersetzen);
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+
+  // Nur zum Ausprobieren in der Vorschau (Konsole): ausgedachte Einträge, keine echten Namen.
+  function beispiel() {
+    aendern(s => {
+      s = KU.daten.kopie(s);
+      s.einstellungen.bereiche = [
+        { id: 'ges', name: 'Gesundheit', farbe: 'matcha' }, { id: 'jp', name: 'Japanisch', farbe: 'fuji' },
+        { id: 'les', name: 'Lesen', farbe: 'yamabuki' }, { id: 'men', name: 'Menschen', farbe: 'momo' },
+        { id: 'hau', name: 'Zuhause', farbe: 'sora' }, { id: 'rei', name: 'Reisen', farbe: 'ai' },
+      ];
+      const j = jetzt();
+      const z = KU.daten.zielSpeichern(s, { titel: '500 km laufen', bereich: 'ges', mass: { art: 'zahl', ziel: 500, einheit: 'km' } }, j);
+      s = z.state;
+      const r = KU.daten.zielSpeichern(s, { titel: 'Reise planen', bereich: 'rei', mass: { art: 'schritte', ziel: 3, einheit: '' } }, j);
+      s = r.state;
+      const liste = [
+        { art: 'gewohnheit', titel: 'Hüftübungen · 10 Min', bereich: 'ges', proWoche: 5, mini: '5 Kniebeugen', imTracker: true },
+        { art: 'gewohnheit', titel: 'Laufen', bereich: 'ges', proWoche: 3, zielId: z.id, menge: 'km', mini: '10 Min gehen', imTracker: true },
+        { art: 'gewohnheit', titel: 'Lernschlange', bereich: 'jp', proWoche: 7, link: 'https://example.org/', imTracker: true },
+        { art: 'gewohnheit', titel: '30 Seiten lesen', bereich: 'les', proWoche: 7, mini: '1 Seite', imTracker: true },
+        { art: 'gewohnheit', titel: 'Biomüll raus', bereich: 'hau', alleTage: 3 },
+        { art: 'mensch', titel: 'Freundin A schreiben', bereich: 'men', alleTage: 21 },
+        { art: 'gewohnheit', titel: 'Paarabend', bereich: 'men', proWoche: 1, imTracker: true },
+        { art: 'aufgabe', titel: 'Versicherung kündigen', bereich: 'hau', termin: KU.zeit.plusTage(heute(), 3) },
+        { art: 'aufgabe', titel: 'Arzt anrufen', bereich: 'ges', frosch: true, ersterSchritt: 'Nummer ins Handy tippen' },
+        { art: 'schritt', titel: 'Reise: beste Reisezeit · 15 Min', bereich: 'rei', zielId: r.id },
+        { art: 'gewohnheit', titel: 'Vorhänge waschen', bereich: 'hau', alleTage: 365 },
+      ];
+      for (const f of liste) s = KU.daten.eintragSpeichern(s, f, j).state;
+      return s;
+    });
+  }
+
+  root.KU.app = { zurueck,
+    get state() { return state; }, aendern, ersetzen, jetzt, heute, zeichnen, auffrischen, start, beispiel,
+    zeitSetzen: d => { zeitVersatz = d.getTime() - Date.now(); auffrischen(); },
+  };
+  document.addEventListener('DOMContentLoaded', start);
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,0 +1,224 @@
+// Heute: Termine, Tagesreihe mit Frosch, „Mehr?“, Mini-Tag, Schnell festhalten.
+(function (root) {
+  const KU = root.KU;
+  const { h, farbStil, frageZahl, melde } = KU.dom;
+
+  // Kreis kurz tippen = geschafft, lang drücken = nur ein bisschen (zählt voll, Kreis mit Punkt)
+  function druck(kurz, lang) {
+    let zeit = null, war = false;
+    const ende = () => { clearTimeout(zeit); zeit = null; };
+    return {
+      onpointerdown: () => { war = false; ende(); if (lang) zeit = setTimeout(() => { war = true; zeit = null; if (navigator.vibrate) navigator.vibrate(15); lang(); }, 550); },
+      onpointerup: ende, onpointerleave: ende, onpointercancel: ende,
+      oncontextmenu: ev => ev.preventDefault(),
+      onclick: () => { if (war) { war = false; return; } kurz(); },
+    };
+  }
+
+  function haken(e, tag, extra = {}) {
+    const app = KU.app;
+    const fertig = (opt = {}) => {
+      const mini = KU.mini.istMiniKarte(app.state, tag, e.id);
+      app.aendern(s => KU.daten.erledigen(s, e.id, app.jetzt(), Object.assign({ mini }, opt, extra)));
+      if (extra.mini) melde('Ein bisschen zählt auch.');
+    };
+    if (e.frosch && KU.uiFrosch && !extra.mini) return KU.uiFrosch.oeffnen(e.id);
+    if (e.menge) return frageZahl('Wie viele ' + e.menge + '?', n => fertig({ menge: n }));
+    fertig();
+  }
+
+  function zurueck(e, tag) {
+    KU.app.aendern(s => KU.daten.rueckgaengig(s, e.id, tag, KU.app.jetzt()));
+  }
+
+  // Sammelkarte (Haushalt heute): aufklappbar, ein Unterpunkt genügt
+  const zu = new Set();
+  const alle = new Set();
+  const SICHTBAR = 5;
+  function unterliste(e, tag) {
+    const s = KU.app.state;
+    const app = KU.app;
+    const kinder = s.eintraege.filter(x => x.aktiv && x.gruppe === e.id);
+    if (!kinder.length) return null;
+    const faellig = KU.reihe.unterpunkte(s, e.id, tag);
+    const heute = kinder.filter(x => KU.rhythmus.heuteErledigt(s, x.id, tag));
+    if (zu.has(e.id)) return null;
+    return h('div', { class: 'unterliste' },
+      heute.map(x => h('div', { class: 'unter-zeile erledigt' },
+        h('button', { class: 'kreis-knopf klein', 'aria-label': 'Doch nicht erledigt', onclick: () => app.aendern(st => KU.daten.rueckgaengig(st, x.id, tag, app.jetzt())) }, '✓'),
+        h('span', {}, x.titel))),
+      (alle.has(e.id) ? faellig : faellig.slice(0, SICHTBAR)).map(x => h('div', { class: 'unter-zeile' },
+        h('button', Object.assign({ class: 'kreis-knopf klein', 'aria-label': 'Erledigt (lang drücken: nur ein bisschen)' }, druck(
+          () => app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), { mini: KU.mini.istMiniKarte(st, tag, e.id) })),
+          () => { app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), { mini: true })); melde('Ein bisschen zählt auch.'); }))),
+        h('span', {}, x.titel))),
+      faellig.length > SICHTBAR && !alle.has(e.id) ? h('button', { class: 'link unter-mehr', onclick: () => { alle.add(e.id); app.zeichnen(); } }, '+ ' + (faellig.length - SICHTBAR) + ' weitere') : null,
+      !faellig.length ? h('div', { class: 'unter leise' }, 'Heute ist nichts weiter fällig.') : null);
+  }
+
+  function karte(e, tag, erledigt) {
+    const farbe = KU.tracker.farbe(KU.app.state, e);
+    const istFrosch = e.frosch && !erledigt;
+    const stat = istFrosch ? KU.frosch.statistik(KU.app.state) : null;
+    const mini = KU.mini.istMiniKarte(KU.app.state, tag, e.id);
+    const text = istFrosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? e.mini : e.titel;
+    const unter = istFrosch
+      ? 'Frosch' + (e.ersterSchritt ? ' · ' + e.titel : '') + (stat && stat.anzahl ? ' · deine Frösche ⌀ ' + stat.schnittEcht + ' Min' : '')
+      : mini ? 'Mini · ' + e.titel : null;
+    const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
+    const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini);
+    const klick = () => {
+      if (hatKinder) { zu.has(e.id) ? zu.delete(e.id) : zu.add(e.id); KU.app.zeichnen(); return; }
+      if (erledigt) return;
+      if (e.link) root.open(e.link, '_blank');
+      else haken(e, tag);
+    };
+    const zeile = h('div', { class: 'karte-zeile' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : ''), style: istFrosch ? null : farbStil(farbe) },
+      h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt (lang drücken: nur ein bisschen)' },
+        erledigt ? { onclick: () => zurueck(e, tag) } : druck(() => haken(e, tag), () => haken(e, tag, { mini: true }))), erledigt ? (warMini ? '·' : '✓') : ''),
+      h('div', { class: 'zeile-text', onclick: klick },
+        h('div', {}, text, e.link ? h('span', { class: 'link-pfeil' }, ' ↗') : null),
+        unter ? h('div', { class: 'unter' }, unter) : null,
+        hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (zu.has(e.id) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
+      erledigt ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Kommt morgen wieder, wenn es noch dran ist',
+        onclick: () => KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())) }, 'heute nicht'));
+    return hatKinder ? h('div', { class: 'sammel', style: { '--f': 'var(--' + farbe + ')' } }, zeile, unterliste(e, tag)) : zeile;
+  }
+
+  // „Auch gemacht…“: alles nachtragen, was nicht (mehr) in der Reihe steht – Extras zählen voll
+  // Etwas, das nirgends steht (Einkaufen): Text + Bereich, zählt heute für diesen Bereich
+  function freiFeld() {
+    const app = KU.app;
+    const bereiche = app.state.einstellungen.bereiche || [];
+    let gewaehlt = null;
+    const titel = h('input', { type: 'text', placeholder: 'Etwas anderes, z. B. Einkaufen', 'aria-label': 'Was hast du noch gemacht?' });
+    const chips = bereiche.map(b => h('button', { class: 'chip', style: farbStil(b.farbe), 'aria-pressed': 'false', onclick: ev => {
+      gewaehlt = gewaehlt === b.id ? null : b.id;
+      chips.forEach(c => c.setAttribute('aria-pressed', String(c === ev.currentTarget && !!gewaehlt)));
+    } }, b.name));
+    const speichern = () => {
+      const t = titel.value.trim();
+      if (!t) return titel.focus();
+      if (!gewaehlt) return melde('Wähl noch den Bereich.');
+      KU.dom.schliesse();
+      app.aendern(st => KU.daten.freiErledigt(st, { titel: t, bereich: gewaehlt }, app.jetzt()));
+      melde('✓ ' + t);
+    };
+    titel.addEventListener('keydown', ev => { if (ev.key === 'Enter') speichern(); });
+    return h('div', { class: 'frei-feld' },
+      h('h4', {}, 'Etwas anderes'), titel,
+      h('p', { class: 'leise' }, 'Zählt für den Bereich:'),
+      h('div', { class: 'chips' }, chips),
+      h('button', { class: 'knopf', onclick: speichern }, 'Eintragen'));
+  }
+
+  function auchGemacht(tag) {
+    const app = KU.app;
+    const s = app.state;
+    const fertig = new Set(KU.daten.erledigungen(s).filter(x => x.tag === tag).map(x => x.eintragId));
+    const liste = s.eintraege.filter(e => e.aktiv && !e.gruppe && !e.zaehler && (e.art === 'gewohnheit' || e.art === 'mensch') && (!fertig.has(e.id) || e.menge))
+      .sort((a, b) => (b.nurNachtragen ? 1 : 0) - (a.nurNachtragen ? 1 : 0));
+    const knopf = e => h('button', { class: 'chip', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => {
+      KU.dom.schliesse();
+      const los = (opt = {}) => app.aendern(st => KU.daten.erledigen(st, e.id, app.jetzt(), opt));
+      if (e.menge) frageZahl('Wie viele ' + e.menge + '?' + (fertig.has(e.id) ? ' (kommt dazu)' : ''), n => los({ menge: n }));
+      else { los(); melde('✓ ' + e.titel); }
+    } }, (fertig.has(e.id) ? '＋ ' : '') + (e.kurz || e.titel));
+    KU.dom.oeffne(h('div', {},
+      h('p', { class: 'leise' }, 'Zählt für Kreise, Monats- und Jahresziele.'),
+      h('div', { class: 'chips' }, liste.map(knopf)), freiFeld(tag)), 'Auch gemacht');
+  }
+
+  function wochenpunkte(tag) {
+    return h('div', { class: 'wochenpunkte', 'aria-label': 'Diese Woche' },
+      h('span', { class: 'leise' }, 'Woche'),
+      KU.tracker.wochenpunkte(KU.app.state, tag).map((z, i) => h('span', { class: 'wp ' + z + (i === (KU.zeit.wochentag(tag) + 6) % 7 ? ' heute' : '') })));
+  }
+
+  function render(el) {
+    const app = KU.app;
+    const tag = app.heute();
+    if (!app.state.tage[tag] || !app.state.tage[tag].festgelegt || (KU.reihe.unbenutzt(app.state, tag) && KU.reihe.baue(app.state, tag).length)) {
+      app.aendern(s => KU.reihe.festschreiben(s, tag, app.jetzt()));
+      return;
+    }
+    const s = app.state;
+    const t = s.tage[tag];
+    const offen = KU.reihe.offeneReihe(s, tag);
+    const fertig = KU.reihe.erledigteHeute(s, tag);
+    const gesamt = offen.length + fertig.length;
+    const termine = KU.reihe.termine(s, tag);
+    const monat = KU.zeit.monat(tag);
+    const thema = (s.monate[monat] && s.monate[monat].thema) || KU.themen.vorschlag(monat);
+    const ort = t.ort === 'buero' ? ' · Büro' : t.ort === 'zuhause' ? ' · Zuhause' : '';
+    const stunde = KU.zeit.tagUndStunde(app.jetzt()).stunde;
+
+    el.append(
+      h('div', { class: 'themen-kopf', html: KU.themen.bild(thema, 'kopf') }),
+      h('div', { class: 'leise' }, KU.zeit.wochentagName(tag) + ort),
+      h('h1', { class: 'tag-titel' }, KU.zeit.datumLang(tag), ' ', h('span', { class: 'kanji' }, KU.zeit.monatJp(monat))),
+      wochenpunkte(tag));
+
+    if (t.miniTag && KU.mini.nachfragen(s, tag)) {
+      el.append(h('div', { class: 'hinweis' }, 'Das ist dein ' + KU.mini.inWoche(s, tag) + '. Mini-Tag diese Woche. Alles okay? Brauchst du Entlastung?'));
+    }
+
+    // Eine Woche vor Monatsbeginn: Monatsziele für den nächsten Monat sammeln
+    const planMonat = KU.monatsziele.planen(s, tag);
+    if (planMonat && KU.uiMonat) {
+      const n = KU.monatsziele.liste(s, planMonat).length;
+      el.append(h('div', { class: 'karte planen' },
+        h('h3', {}, KU.zeit.monatName(planMonat) + ' planen'),
+        h('p', { class: 'leise' }, n ? n + (n === 1 ? ' Monatsziel steht. Noch was?' : ' Monatsziele stehen. Noch was?') : 'Was willst du im ' + KU.zeit.monatName(planMonat) + ' schaffen?'),
+        h('div', { class: 'reihe-knoepfe' },
+          h('button', { class: 'link', onclick: () => app.aendern(st => KU.monatsziele.geplant(st, planMonat, app.jetzt())) }, 'Fertig geplant'),
+          h('button', { class: 'knopf haupt', onclick: () => KU.uiMonat.monatszielFormular(planMonat) }, '＋ Monatsziel'))));
+    }
+
+    for (const e of termine) {
+      const bis = e.termin === tag ? 'heute' : e.ueberfaellig ? 'überfällig' : 'bis ' + KU.zeit.wochentagName(e.termin).slice(0, 2);
+      el.append(h('div', { class: 'termin' + (e.ueberfaellig ? ' ueberfaellig' : '') },
+        h('button', { class: 'kreis-knopf', 'aria-label': 'Erledigt', onclick: () => haken(e, tag) }),
+        h('span', { class: 'zeile-text' }, e.titel), h('b', {}, bis)));
+    }
+
+    const liste = h('div', { class: 'karte reihe' },
+      h('h3', {}, t.miniTag ? 'Mini-Tag' : 'Deine Reihe', h('span', { class: 'leise' }, fertig.length + ' von ' + gesamt)));
+    if (!gesamt) {
+      liste.append(h('p', { class: 'leise' }, t.miniTag
+        ? 'Heute ist Ruhetag – das zählt auch. Leg dir für schwere Tage Mini-Varianten an (z. B. „1 Seite lesen“).'
+        : 'Noch nichts in der Reihe. Lege unter „Einträge“ an, was in dein Jahr gehört.'));
+    }
+    fertig.forEach(e => liste.append(karte(e, tag, true)));
+    offen.forEach(e => liste.append(karte(e, tag, false)));
+    if (offen.length) liste.append(h('p', { class: 'hinweis-leise' }, 'Kreis lang drücken: nur ein bisschen – zählt trotzdem.'));
+    if (gesamt && !offen.length) liste.append(h('p', { class: 'geschafft' }, 'Deine Reihe ist geschafft. Fertig ist fertig.'));
+    el.append(liste);
+
+    el.append(h('div', { class: 'aktionen' },
+      t.miniTag ? null : h('button', { class: 'knopf breit', onclick: () => {
+        const r = KU.reihe.mehr(app.state, tag, app.jetzt());
+        if (!r.neu) { melde('Für heute ist alles da.'); return; }
+        app.aendern(() => r.state);
+      } }, 'Mehr?'),
+      h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag && KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
+      h('button', { class: 'knopf rund haupt', 'aria-label': 'Schnell festhalten', onclick: () => KU.uiEintrag && KU.uiEintrag.schnellOeffnen() }, '＋')));
+
+    el.append(h('div', { class: 'unten-links' },
+      t.miniTag
+        ? h('button', { class: 'link', onclick: () => app.aendern(st => KU.mini.beenden(st, tag, app.jetzt())) }, 'Doch normale Reihe')
+        : h('button', { class: 'link', onclick: () => app.aendern(st => KU.mini.starten(st, tag, app.jetzt())) }, 'Heute geht nicht viel'),
+      h('button', { class: 'link', onclick: () => auchGemacht(tag) }, 'Auch gemacht…'),
+      stunde >= 18 ? h('a', { class: 'link', href: '#/abend' }, 'Abendritual') : null));
+  }
+
+  // Das Widget öffnet die App beim Frosch: #/heute?frosch=<id>
+  function froschAusAdresse() {
+    const m = location.hash.match(/[?&]frosch=([^&]+)/);
+    if (!m) return;
+    history.replaceState(history.state, '', '#/heute');
+    if (KU.uiFrosch) KU.uiFrosch.oeffnen(decodeURIComponent(m[1]));
+  }
+
+  root.KU.uiHeute = { auchGemacht, render: el => { render(el); setTimeout(froschAusAdresse, 0); } };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
