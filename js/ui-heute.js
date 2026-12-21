@@ -187,7 +187,7 @@
     if (!gesamt) {
       liste.append(h('p', { class: 'leise' }, t.miniTag
         ? 'Heute ist Ruhetag – das zählt auch. Leg dir für schwere Tage Mini-Varianten an (z. B. „1 Seite lesen“).'
-        : 'Noch nichts in der Reihe. Lege unter „Einträge“ an, was in dein Jahr gehört.'));
+        : 'Noch nichts in der Reihe. Über das Zahnrad ⚙ legst du an, was in dein Jahr gehört.'));
     }
     fertig.forEach(e => liste.append(karte(e, tag, true)));
     offen.forEach(e => liste.append(karte(e, tag, false)));
