@@ -271,3 +271,9 @@ button.tr-zeile.bereich-zeile { all: unset; display: flex; align-items: center; 
 #app { position: relative; }
 #zahnrad { position: absolute; top: 10px; right: 12px; z-index: 5; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); text-decoration: none; font-size: 19px; background: var(--card); border: 1px solid var(--line); }
 .link-zeile { display: block; margin: 4px 2px 12px; font-size: 13px; color: var(--muted); }
+/* Karte dreht sich auf ihre Mini-Variante */
+@keyframes umdrehen { 0% { transform: perspective(600px) rotateX(-90deg); opacity: .4; } 100% { transform: perspective(600px) rotateX(0); opacity: 1; } }
+.karte-zeile.dreht { animation: umdrehen .35s ease-out; }
+.karte-zeile.ist-mini { outline: 1.5px dashed currentColor; outline-offset: -4px; }
+@media (prefers-reduced-motion: reduce) { .karte-zeile.dreht { animation: none; } }
+a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }

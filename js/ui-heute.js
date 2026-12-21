@@ -56,6 +56,8 @@
       !faellig.length ? h('div', { class: 'unter leise' }, 'Heute ist nichts weiter fällig.') : null);
   }
 
+  let gedreht = null;
+
   function karte(e, tag, erledigt) {
     const farbe = KU.tracker.farbe(KU.app.state, e);
     const istFrosch = e.frosch && !erledigt;
@@ -67,17 +69,22 @@
       : mini ? 'Mini · ' + e.titel : null;
     const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
     const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini);
+    const kannMini = !erledigt && !istFrosch && !hatKinder && e.mini && e.mini.trim() && !(KU.app.state.tage[tag] || {}).miniTag;
     const klick = () => {
       if (hatKinder) { zu.has(e.id) ? zu.delete(e.id) : zu.add(e.id); KU.app.zeichnen(); return; }
       if (erledigt) return;
+      // Karte antippen dreht sie auf ihre Mini-Variante (und zurück)
+      if (kannMini) { gedreht = e.id; KU.app.aendern(s => KU.mini.miniUmschalten(s, tag, e.id, KU.app.jetzt())); return; }
       if (e.link) root.open(e.link, '_blank');
       else haken(e, tag);
     };
-    const zeile = h('div', { class: 'karte-zeile' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : ''), style: istFrosch ? null : farbStil(farbe) },
+    const dreht = gedreht === e.id;
+    if (dreht) gedreht = null;
+    const zeile = h('div', { class: 'karte-zeile' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt ? ' ist-mini' : ''), style: istFrosch ? null : farbStil(farbe) },
       h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt (lang drücken: nur ein bisschen)' },
         erledigt ? { onclick: () => zurueck(e, tag) } : druck(() => haken(e, tag), () => haken(e, tag, { mini: true }))), erledigt ? (warMini ? '·' : '✓') : ''),
       h('div', { class: 'zeile-text', onclick: klick },
-        h('div', {}, text, e.link ? h('span', { class: 'link-pfeil' }, ' ↗') : null),
+        h('div', {}, text, e.link ? (kannMini ? h('a', { class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', onclick: ev => ev.stopPropagation(), 'aria-label': 'Öffnen' }, ' ↗') : h('span', { class: 'link-pfeil' }, ' ↗')) : null),
         unter ? h('div', { class: 'unter' }, unter) : null,
         hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (zu.has(e.id) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
       erledigt ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Kommt morgen wieder, wenn es noch dran ist',
@@ -191,7 +198,7 @@
     }
     fertig.forEach(e => liste.append(karte(e, tag, true)));
     offen.forEach(e => liste.append(karte(e, tag, false)));
-    if (offen.length) liste.append(h('p', { class: 'hinweis-leise' }, 'Kreis lang drücken: nur ein bisschen – zählt trotzdem.'));
+    if (offen.length) liste.append(h('p', { class: 'hinweis-leise' }, 'Karte antippen: Mini-Variante · Kreis lang drücken: nur ein bisschen. Zählt beides.'));
     if (gesamt && !offen.length) liste.append(h('p', { class: 'geschafft' }, 'Deine Reihe ist geschafft. Fertig ist fertig.'));
     el.append(liste);
 

@@ -42,9 +42,22 @@
 
   const inWoche = (state, tag) => zeit().wochenTage(tag).filter(t => state.tage[t] && state.tage[t].miniTag).length;
   const nachfragen = (state, tag) => inWoche(state, tag) > FREI_PRO_WOCHE;
-  const istMiniKarte = (state, tag, eintragId) => !!(state.tage[tag] && state.tage[tag].miniTag && state.tage[tag].reihe.includes(eintragId));
+  const istMiniKarte = (state, tag, eintragId) => {
+    const t = state.tage[tag];
+    return !!(t && ((t.miniTag && (t.reihe || []).includes(eintragId)) || (t.miniKarten || []).includes(eintragId)));
+  };
 
-  const api = { starten, beenden, inWoche, nachfragen, istMiniKarte };
+  // Eine einzelne Karte auf ihre Mini-Variante drehen (und zurück) – an einem normalen Tag
+  function miniUmschalten(state, tag, eintragId, jetzt) {
+    const s = daten().kopie(state);
+    const t = s.tage[tag] || (s.tage[tag] = { stimmung: null, ort: null });
+    const l = t.miniKarten || [];
+    t.miniKarten = l.includes(eintragId) ? l.filter(x => x !== eintragId) : [...l, eintragId];
+    t.geaendert = jetzt.getTime();
+    return s;
+  }
+
+  const api = { starten, beenden, inWoche, nachfragen, istMiniKarte, miniUmschalten };
   root.KU = root.KU || {};
   root.KU.mini = api;
   if (inNode) module.exports = api;
