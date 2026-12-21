@@ -9,14 +9,17 @@
   // Auswertung eines Bereichs: Anzahl im Monat + zuletzt, ohne leere Felder
   const offen = new Set(); // aufgeklappte Bereiche (nur für diese Sitzung)
 
-  function rueckblick(r, monat) {
-    const liste = KU.tracker.bereichRueckblick(app().state, r.id, monat);
+  // zeitraum: 'YYYY-MM' oder 'YYYY'; tage = an wie vielen Tagen im Bereich etwas war
+  function rueckblick(r, zeitraum, tage) {
+    const liste = KU.tracker.bereichRueckblick(app().state, r.id, zeitraum);
     const heute = app().heute();
     const wann = t => { if (!t) return 'noch nie'; const d = KU.zeit.abstand(t, heute); return d === 0 ? 'heute' : d === 1 ? 'gestern' : 'vor ' + d + ' Tagen'; };
+    const zahl = n => String(n).replace('.', ',');
+    const wo = zeitraum.length === 4 ? (zeitraum === heute.slice(0, 4) ? 'bisher in ' : 'in ') + zeitraum : 'im ' + KU.zeit.monatName(zeitraum);
     KU.dom.oeffne(h('div', { class: 'rueckblick', style: { '--f': 'var(--' + r.farbe + ')' } },
-      h('p', { class: 'leise' }, ((n => n + (n === 1 ? ' Tag' : ' Tage'))(r.tage.filter(z => z === 'voll' || z === 'mini').length)) + ' im ' + KU.zeit.monatName(monat) + ' etwas dafür getan.'),
+      h('p', { class: 'leise' }, tage + (tage === 1 ? ' Tag ' : ' Tage ') + wo + ' etwas dafür getan.'),
       liste.length ? h('div', { class: 'rb-liste' }, liste.map(x => h('div', { class: 'rb-zeile' + (x.anzahl ? '' : ' still') },
-        h('span', { class: 'rb-titel' }, x.titel),
+        h('span', { class: 'rb-titel' }, x.titel, x.summe ? h('span', { class: 'rb-summe' }, zahl(x.summe) + ' ' + x.einheit) : null),
         h('span', { class: 'rb-anzahl' }, x.anzahl ? x.anzahl + '×' : ''),
         h('span', { class: 'rb-wann' }, wann(x.zuletzt))))) : h('p', { class: 'leise' }, 'Noch nichts in diesem Bereich.')), r.name);
   }
@@ -106,7 +109,7 @@
         h('div', { class: 'tr-kreise' }, tage.map((t, i) => h('span', { class: 'tr-zahl' }, (i === 0 || (i + 1) % 5 === 0) ? i + 1 : ''))), h('span', { class: 'tr-anz' })));
     if (!raster.length) tracker.append(h('p', { class: 'leise' }, 'Lege bei den Bereichen fest, welche jeden Tag einen Kreis bekommen.'));
     for (const r of raster) {
-      tracker.append(h('button', { class: 'tr-zeile bereich-zeile', title: 'Auswertung ' + r.name, onclick: () => rueckblick(r, monat) },
+      tracker.append(h('button', { class: 'tr-zeile bereich-zeile', title: 'Auswertung ' + r.name, onclick: () => rueckblick(r, monat, r.tage.filter(z => z === 'voll' || z === 'mini').length) },
         h('span', { class: 'tr-name' }, r.gewohnheiten.length ? h('span', { class: 'tr-pfeil' + (offen.has(r.id) ? ' auf' : ''), role: 'button', 'aria-label': (offen.has(r.id) ? 'Einklappen' : 'Gewohnheiten zeigen'),
           onclick: ev => { ev.stopPropagation(); offen.has(r.id) ? offen.delete(r.id) : offen.add(r.id); KU.app.zeichnen(); } }, '▸') : h('span', { class: 'tr-pfeil leer', 'aria-hidden': 'true' }), r.name), kreisSpans(r.tage, r.farbe), h('span', { class: 'tr-anz' }, r.tage.filter(z => z === 'voll' || z === 'mini').length || '')));
       if (offen.has(r.id)) for (const g of r.gewohnheiten) tracker.append(h('div', { class: 'tr-zeile unter-zeile-tr' }, h('span', { class: 'tr-name', title: g.titel }, g.titel), kreisSpans(g.tage, r.farbe), h('span', { class: 'tr-anz' }, g.anzahl || '')));
@@ -136,5 +139,5 @@
         h('span', {}, h('span', { class: 'tr-kreis mini', style: { '--f': 'var(--thema)' } }), ' Mini-Tag')));
   }
 
-  root.KU.uiMonat = { render, monatszielFormular };
+  root.KU.uiMonat = { render, monatszielFormular, rueckblick };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

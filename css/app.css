@@ -305,3 +305,28 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .tr-pfeil { display: inline-block; width: 14px; margin-right: 2px; color: var(--muted); font-size: 11px; transition: transform .15s; padding: 6px 0; }
 .tr-pfeil.auf { transform: rotate(90deg); }
 .tr-pfeil.leer { visibility: hidden; }
+/* Jahresseite */
+.jahr-kopf { margin-bottom: 14px; }
+.jahr-jp { font-weight: 400; color: var(--muted); font-size: .6em; }
+.jahr-lauf { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 6px 0 4px; }
+.jahr-lauf > div { height: 100%; background: var(--thema); border-radius: 99px; }
+.ziel-karten { display: grid; gap: 10px; }
+.ziel-karte { background: var(--f-soft); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; }
+.ziel-karte.fertig { box-shadow: inset 0 0 0 1.5px var(--f); }
+.ziel-oben { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.ziel-bereich { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--f); opacity: .85; }
+.ziel-titel { font-weight: 700; color: var(--ink); font-size: 15.5px; }
+.ziel-stand { color: var(--f); font-weight: 700; font-size: 15px; white-space: nowrap; }
+.ziel-karte .balken { height: 12px; background: var(--card); }
+.ziel-karte .balken > div { background: var(--f); height: 100%; }
+.ziel-karte .seg { height: 14px; background: var(--card); border-color: transparent; }
+.ziel-karte .seg.an { background: var(--f); }
+.ziel-aktion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pille.klein { flex: 0 0 auto; padding: 6px 12px; font-size: 13px; color: var(--f); border-color: var(--f); background: var(--card); }
+h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
+.bisher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bisher-kachel { display: grid; justify-items: center; gap: 0; padding: 10px 4px; border-radius: 14px; border: none; background: var(--f-soft); color: var(--f); font: inherit; cursor: pointer; }
+.bisher-zahl { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.bisher-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.bisher-einheit { font-size: 11px; opacity: .8; }
+.rb-summe { margin-left: 6px; font-size: 12px; color: var(--f); font-weight: 600; }

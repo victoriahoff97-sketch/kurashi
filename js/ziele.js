@@ -46,7 +46,11 @@
     if (ziel.mass.art === 'schritte') {
       if (n > MAX_SEGMENTE) return null;
       const schritte = state.eintraege.filter(e => e.aktiv && e.zielId === ziel.id && (e.art === 'schritt' || e.art === 'aufgabe')).sort(nachErstellt);
-      const liste = schritte.map(e => ({ id: e.id, titel: e.titel, fertig: er.some(x => x.eintragId === e.id) }));
+      // Geschaffte zuerst (in der Reihenfolge, in der sie geschafft wurden), dann die offenen
+      const wann = id => er.filter(x => x.eintragId === id).reduce((m, x) => (!m || x.tag < m ? x.tag : m), null);
+      const liste = schritte.map((e, i) => ({ id: e.id, titel: e.titel, fertig: !!wann(e.id), w: wann(e.id), i }))
+        .sort((a, b) => (a.fertig !== b.fertig ? (a.fertig ? -1 : 1) : a.fertig && a.w !== b.w ? (a.w < b.w ? -1 : 1) : a.i - b.i))
+        .map(({ w, i, ...x }) => x);
       while (liste.length < n) liste.push({ id: null, titel: '', fertig: false });
       return liste;
     }
@@ -70,12 +74,27 @@
     return s.fertig ? er.reduce((st, x) => D.rueckgaengig(st, s.id, x.tag, jetzt), state) : D.erledigen(state, s.id, jetzt);
   }
 
+  // Gehen die Schritte der Reihe nach (Level 22, Lektion 1 …) oder sucht man sich aus, was geschafft ist (Japan / Kurztrip)?
+  function freieWahl(state, ziel) {
+    const seg = segmente(state, ziel);
+    if (ziel.mass.art !== 'schritte' || !seg) return false;
+    const offen = seg.filter(x => x.id && !x.fertig);
+    return offen.length > 1 && !offen.every(x => /\d/.test(x.titel));
+  }
+
+  // Einen bestimmten Schritt abhaken oder zurücknehmen
+  function schrittUmschalten(state, ziel, eintragId, jetzt) {
+    const seg = segmente(state, ziel) || [];
+    const i = seg.findIndex(x => x.id === eintragId);
+    return i < 0 ? state : umschalten(state, ziel, i, jetzt);
+  }
+
   // Sparziel: aktuellen Stand eintragen (ersetzt den alten)
   function kontostandSetzen(state, zielId, wert, jetzt) {
     return daten().zielSpeichern(state, { id: zielId, kontostand: { wert: Math.round(Number(wert) * 100) / 100, tag: zeit().tagUndStunde(jetzt).tag } }, jetzt).state;
   }
 
-  const api = { SCHLAF_TAGE, stand, eingeschlafen, naechsterSchritt, segmente, umschalten, kontostandSetzen };
+  const api = { SCHLAF_TAGE, stand, eingeschlafen, naechsterSchritt, segmente, umschalten, freieWahl, schrittUmschalten, kontostandSetzen };
   root.KU = root.KU || {};
   root.KU.ziele = api;
   if (inNode) module.exports = api;

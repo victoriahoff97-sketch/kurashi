@@ -75,8 +75,9 @@
     .filter(e => e.aktiv && e.imTracker && !e.gruppe && bereichVon(state, e) === bereichId).sort(nachErstellt);
 
   // Auswertung eines Bereichs: alles daraus mit Anzahl im Monat und letztem Mal (Sammelkarte → ihre Unterpunkte)
+  // mon: 'YYYY-MM' (ein Monat) oder 'YYYY' (das ganze Jahr)
   function bereichRueckblick(state, bereichId, mon) {
-    const tage = new Set(zeit().tageImMonat(mon));
+    const tage = { has: t => t.slice(0, mon.length) === mon };
     const er = daten().erledigungen(state);
     const aktiv = state.eintraege.filter(e => e.aktiv && !e.zaehler);
     const hatKinder = new Set(aktiv.filter(e => e.gruppe).map(e => e.gruppe));
@@ -84,7 +85,9 @@
       .map((e, i) => {
         const meine = er.filter(x => x.eintragId === e.id);
         const zuletzt = meine.reduce((m, x) => (!m || x.tag > m ? x.tag : m), null);
-        return { id: e.id, titel: e.kurz || e.titel.split(':')[0], art: e.art, anzahl: meine.filter(x => tage.has(x.tag)).length, zuletzt, i };
+        const drin = meine.filter(x => tage.has(x.tag));
+        const summe = e.menge ? Math.round(drin.reduce((n, x) => n + (Number(x.menge) || 0), 0) * 10) / 10 : null;
+        return { id: e.id, titel: e.kurz || e.titel.split(':')[0], art: e.art, anzahl: drin.length, summe, einheit: e.menge || null, zuletzt, i };
       })
       .sort((a, b) => (b.anzahl - a.anzahl) || ((b.zuletzt || '') < (a.zuletzt || '') ? -1 : (b.zuletzt || '') > (a.zuletzt || '') ? 1 : 0) || (a.i - b.i))
       .map(({ i, ...x }) => x);
@@ -127,7 +130,15 @@
     };
   }
 
-  const api = { MAX_REIHEN, farbe, reihen, monat, wochenpunkte, abend, bereichsKreise, bereichsMonat, bereichVon, bereichRueckblick };
+  // Wie viele Tage war in jedem Bereich etwas – für einen Zeitraum ('YYYY' oder 'YYYY-MM')
+  function bereichsBilanz(state, zeitraum) {
+    const m = proTagUndBereich(state);
+    const zahl = new Map();
+    for (const k of m.keys()) { const [b, tag] = k.split('|'); if (tag.slice(0, zeitraum.length) === zeitraum) zahl.set(b, (zahl.get(b) || 0) + 1); }
+    return state.einstellungen.bereiche.map(b => ({ id: b.id, name: b.name, farbe: b.farbe, alltag: b.alltag !== false, tage: zahl.get(b.id) || 0 }));
+  }
+
+  const api = { bereichsBilanz, MAX_REIHEN, farbe, reihen, monat, wochenpunkte, abend, bereichsKreise, bereichsMonat, bereichVon, bereichRueckblick };
   root.KU = root.KU || {};
   root.KU.tracker = api;
   if (inNode) module.exports = api;
