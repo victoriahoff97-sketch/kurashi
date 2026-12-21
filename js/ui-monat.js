@@ -7,6 +7,8 @@
   const app = () => KU.app;
 
   // Auswertung eines Bereichs: Anzahl im Monat + zuletzt, ohne leere Felder
+  const offen = new Set(); // aufgeklappte Bereiche (nur für diese Sitzung)
+
   function rueckblick(r, monat) {
     const liste = KU.tracker.bereichRueckblick(app().state, r.id, monat);
     const heute = app().heute();
@@ -105,10 +107,11 @@
     if (!raster.length) tracker.append(h('p', { class: 'leise' }, 'Lege bei den Bereichen fest, welche jeden Tag einen Kreis bekommen.'));
     for (const r of raster) {
       tracker.append(h('button', { class: 'tr-zeile bereich-zeile', title: 'Auswertung ' + r.name, onclick: () => rueckblick(r, monat) },
-        h('span', { class: 'tr-name' }, r.name), kreisSpans(r.tage, r.farbe), h('span', { class: 'tr-anz' }, r.tage.filter(z => z === 'voll' || z === 'mini').length || '')));
-      for (const g of r.gewohnheiten) tracker.append(h('div', { class: 'tr-zeile unter-zeile-tr' }, h('span', { class: 'tr-name', title: g.titel }, g.titel), kreisSpans(g.tage, r.farbe), h('span', { class: 'tr-anz' }, g.anzahl || '')));
+        h('span', { class: 'tr-name' }, r.gewohnheiten.length ? h('span', { class: 'tr-pfeil' + (offen.has(r.id) ? ' auf' : ''), role: 'button', 'aria-label': (offen.has(r.id) ? 'Einklappen' : 'Gewohnheiten zeigen'),
+          onclick: ev => { ev.stopPropagation(); offen.has(r.id) ? offen.delete(r.id) : offen.add(r.id); KU.app.zeichnen(); } }, '▸') : h('span', { class: 'tr-pfeil leer', 'aria-hidden': 'true' }), r.name), kreisSpans(r.tage, r.farbe), h('span', { class: 'tr-anz' }, r.tage.filter(z => z === 'voll' || z === 'mini').length || '')));
+      if (offen.has(r.id)) for (const g of r.gewohnheiten) tracker.append(h('div', { class: 'tr-zeile unter-zeile-tr' }, h('span', { class: 'tr-name', title: g.titel }, g.titel), kreisSpans(g.tage, r.farbe), h('span', { class: 'tr-anz' }, g.anzahl || '')));
     }
-    tracker.append(h('p', { class: 'leise klein tr-hinweis' }, 'Bereich antippen: was du darin wie oft gemacht hast.'));
+    tracker.append(h('p', { class: 'leise klein tr-hinweis' }, '▸ zeigt die Gewohnheiten · Bereich antippen: was du darin wie oft gemacht hast.'));
     el.append(tracker);
 
     const mz = KU.monatsziele.liste(s, monat);

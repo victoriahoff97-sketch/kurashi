@@ -210,12 +210,23 @@
       h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag && KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
       h('button', { class: 'knopf rund haupt', 'aria-label': 'Schnell festhalten', onclick: () => KU.uiEintrag && KU.uiEintrag.schnellOeffnen() }, '＋')));
 
-    el.append(h('div', { class: 'unten-links' },
-      t.miniTag
-        ? h('button', { class: 'link', onclick: () => app.aendern(st => KU.mini.beenden(st, tag, app.jetzt())) }, 'Doch normale Reihe')
-        : h('button', { class: 'link', onclick: () => app.aendern(st => KU.mini.starten(st, tag, app.jetzt())) }, 'Heute geht nicht viel'),
-      h('button', { class: 'link', onclick: () => auchGemacht(tag) }, 'Auch gemacht…'),
-      stunde >= 18 ? h('a', { class: 'link', href: '#/abend' }, 'Abendritual') : null));
+    // Tagesende: zwei ruhige Pillen, darunter das Abendritual als Karte (abends kräftiger)
+    const kreise = KU.tracker.bereichsKreise(s, tag);
+    const voll = kreise.filter(k => k.zustand !== 'leer').length;
+    const ico = d => h('span', { class: 'pille-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>' });
+    const FEDER = '<path d="M20 4C12 4 6 9 6 17l-2 3"/><path d="M6 17c5 0 9-2 11-7h-5"/>';
+    const PLUS = '<path d="M12 5v14M5 12h14"/>';
+    const MOND = '<path d="M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"/>';
+    el.append(h('div', { class: 'tagesende' },
+      h('div', { class: 'pillen' },
+        t.miniTag
+          ? h('button', { class: 'pille', onclick: () => app.aendern(st => KU.mini.beenden(st, tag, app.jetzt())) }, ico(FEDER), 'Doch normaler Tag')
+          : h('button', { class: 'pille', title: 'Die ganze Reihe wird klein: nur Mini-Varianten', onclick: () => app.aendern(st => KU.mini.starten(st, tag, app.jetzt())) }, ico(FEDER), 'Sanfter Tag'),
+        h('button', { class: 'pille', title: 'Was du sonst noch gemacht hast', onclick: () => auchGemacht(tag) }, ico(PLUS), 'Nachtragen')),
+      h('a', { class: 'abend-karte' + (stunde >= 18 || stunde < 4 ? ' abends' : ''), href: '#/abend' },
+        h('span', { class: 'abend-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + MOND + '</svg>' }),
+        h('span', { class: 'abend-text' }, h('strong', {}, 'Abendritual'), h('span', {}, 'Tag abschließen · ' + voll + ' von ' + kreise.length + ' Bereichen')),
+        h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›'))));
   }
 
   // Das Widget öffnet die App beim Frosch: #/heute?frosch=<id>

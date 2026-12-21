@@ -60,7 +60,7 @@ button { cursor: pointer; }
 nav.unten { position: fixed; bottom: 0; left: 0; right: 0; display: flex; justify-content: center; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -2px 12px rgba(60,40,20,.05); z-index: 10; }
 nav.unten .innen { display: flex; width: 100%; max-width: 560px; }
 nav.unten a { flex: 1; text-align: center; padding: 8px 0 10px; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; }
-nav.unten a .sym { display: block; font-size: 20px; line-height: 1.2; }
+nav.unten a .sym { display: block; margin: 0 auto 2px; width: 24px; height: 24px; }
 nav.unten a.aktiv { color: var(--thema); }
 
 .karte { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 13px; margin-bottom: 12px; }
@@ -289,3 +289,19 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .schritte-link { margin: 0 0 4px 22px; font-size: 12px; color: var(--muted); background: none; border: none; padding: 2px 0; cursor: pointer; }
 .wahl { display: grid; gap: 8px; }
 .wahl-knopf { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+/* Tagesende: Sanfter Tag · Nachtragen, darunter die Abendritual-Karte */
+.tagesende { margin: 18px 0 8px; display: grid; gap: 12px; }
+.pillen { display: flex; gap: 8px; }
+.pille { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer; }
+.pille-ico { display: inline-flex; color: var(--muted); }
+.abend-karte { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 16px; text-decoration: none; background: var(--fuji-soft); color: var(--fuji); border: 1px solid transparent; opacity: .8; }
+.abend-karte.abends { opacity: 1; border-color: var(--fuji); box-shadow: 0 2px 10px rgba(60, 40, 90, .08); }
+.abend-ico { display: inline-flex; }
+.abend-text { flex: 1; display: grid; gap: 1px; }
+.abend-text strong { font-size: 15.5px; }
+.abend-text span { font-size: 12.5px; opacity: .85; }
+.abend-pfeil { font-size: 22px; line-height: 1; }
+/* Monat: Gewohnheiten je Bereich einklappen */
+.tr-pfeil { display: inline-block; width: 14px; margin-right: 2px; color: var(--muted); font-size: 11px; transition: transform .15s; padding: 6px 0; }
+.tr-pfeil.auf { transform: rotate(90deg); }
+.tr-pfeil.leer { visibility: hidden; }
