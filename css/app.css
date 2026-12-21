@@ -277,3 +277,15 @@ button.tr-zeile.bereich-zeile { all: unset; display: flex; align-items: center; 
 .karte-zeile.ist-mini { outline: 1.5px dashed currentColor; outline-offset: -4px; }
 @media (prefers-reduced-motion: reduce) { .karte-zeile.dreht { animation: none; } }
 a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
+/* Ganze Karte ist der Knopf: kein Markieren, kein Kontextmenü beim langen Drücken */
+.karte-zeile.tippbar { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+/* Einstellungen nach Bereichen */
+.bereich-karte { border-top: 3px solid var(--f); }
+.bereich-karte h3 { display: flex; align-items: center; justify-content: space-between; }
+.bereich-name { all: unset; cursor: pointer; color: var(--f); font-weight: 700; }
+.art-kopf { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 10px 2px 2px; }
+.unter-eintrag { padding-left: 18px; }
+.farbpunkt.ziel { background: transparent !important; border: 2px solid var(--f); box-sizing: border-box; }
+.schritte-link { margin: 0 0 4px 22px; font-size: 12px; color: var(--muted); background: none; border: none; padding: 2px 0; cursor: pointer; }
+.wahl { display: grid; gap: 8px; }
+.wahl-knopf { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }

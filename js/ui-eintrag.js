@@ -49,7 +49,7 @@
     }
     if (e.art !== 'mensch') zeilen.push(feld('Gehört zu Ziel', f.ziel));
     if (e.art !== 'schritt') zeilen.push(feld('Link (optional, z. B. andere App)', f.link));
-    if (e.art === 'gewohnheit' || e.art === 'mensch') zeilen.push(h('label', { class: 'schalter' }, f.imTracker, ' Auf der Monatsseite als Punkt-Reihe'), feld('Kurzname für die Monatsseite (optional)', f.kurz));
+    if (e.art === 'gewohnheit' || e.art === 'mensch') zeilen.push(h('label', { class: 'schalter' }, f.imTracker, ' Eigene Punkt-Reihe auf der Monatsseite (Strähne)'), feld('Kurzname für die Monatsseite (optional)', f.kurz));
 
     const speichern = () => {
       const felder = {
@@ -172,6 +172,18 @@
     try { r.start(); } catch (e) { schliesse(); schnellOeffnen(); }
   }
 
+  // ＋ in einem Bereich: erst fragen, was es wird – dann das Formular mit dem Bereich schon gewählt
+  const aufgeklappt = new Set();
+  function neuIn(bereich) {
+    const wahl = (art, text, erklaerung) => h('button', { class: 'wahl-knopf', onclick: () => { schliesse(); art === 'ziel' ? zielFormular({ bereich: bereich || null }) : formular({ art, bereich: bereich || null }); } },
+      h('strong', {}, text), h('span', { class: 'leise' }, erklaerung));
+    oeffne([h('div', { class: 'wahl' },
+      wahl('gewohnheit', 'Gewohnheit', 'regelmäßig, z. B. 3× pro Woche'),
+      wahl('aufgabe', 'Aufgabe', 'einmal erledigen, gern mit Termin'),
+      wahl('mensch', 'Mensch', 'melden alle … Tage'),
+      wahl('ziel', 'Jahresziel', 'z. B. 450 km oder 4 Projekte'))], 'Was möchtest du anlegen?');
+  }
+
   // --- Liste ---
   function zeile(e) {
     const st = app().state;
@@ -187,21 +199,50 @@
     const s = app().state;
     const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei);
     el.append(h('h1', { class: 'tag-titel' }, 'Einstellungen'));
-    for (const art of ['gewohnheit', 'mensch', 'aufgabe', 'schritt']) {
-      const liste = aktiv.filter(e => e.art === art).sort((a, b) => Number(!!KU.rhythmus.letzte(s, a.id) && a.art !== 'gewohnheit') - Number(!!KU.rhythmus.letzte(s, b.id) && b.art !== 'gewohnheit'));
-      el.append(h('div', { class: 'karte' },
-        h('h3', {}, { gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'Aufgaben', schritt: 'Ziel-Schritte' }[art],
-          h('button', { class: 'knopf klein', onclick: () => formular({ art }) }, '＋')),
-        liste.length ? liste.map(zeile) : h('p', { class: 'leise' }, 'Noch nichts.')));
-    }
-    el.append(h('div', { class: 'karte' },
-      h('h3', {}, 'Jahresziele', h('button', { class: 'knopf klein', onclick: () => zielFormular() }, '＋')),
-      s.ziele.filter(z => z.aktiv).map(z => h('button', { class: 'liste-zeile', onclick: () => zielFormular(z) },
-        h('span', { class: 'liste-titel' }, z.titel), h('span', { class: 'leise' }, KU.ziele.stand(s, z).text))),
-      s.ziele.some(z => z.aktiv) ? null : h('p', { class: 'leise' }, 'Noch keine.')));
-    el.append(h('div', { class: 'karte' },
-      h('h3', {}, 'Bereiche', h('button', { class: 'knopf klein', onclick: () => bereichFormular() }, '＋')),
-      h('div', { class: 'bereiche' }, s.einstellungen.bereiche.map(b => h('button', { class: 'bereich-chip', style: farbStil(b.farbe), onclick: () => bereichFormular(b) }, b.name)))));
+    // Nach Bereichen: alles, was zu einem Lebensbereich gehört, an einem Ort, mit eigenem ＋
+    const ARTNAME = { gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'Aufgaben', schritt: 'Ziel-Schritte' };
+    const erledigtUnten = (a, b) => Number(!!KU.rhythmus.letzte(s, a.id) && a.art !== 'gewohnheit') - Number(!!KU.rhythmus.letzte(s, b.id) && b.art !== 'gewohnheit');
+    const bereichVon = e => KU.tracker.bereichVon(s, e) || '';
+    const karteFuer = (b) => {
+      const id = b ? b.id : '';
+      const hier = aktiv.filter(e => bereichVon(e) === id);
+      const ziele = s.ziele.filter(z => z.aktiv && (z.bereich || '') === id);
+      if (!b && !hier.length && !ziele.length) return null;
+      const teile = [];
+      for (const art of ['gewohnheit', 'mensch', 'aufgabe']) {
+        const liste = hier.filter(e => e.art === art && !e.gruppe && !(e.zaehler && e.zielId)).sort(erledigtUnten);
+        if (!liste.length) continue;
+        teile.push(h('div', { class: 'art-kopf' }, ARTNAME[art]));
+        for (const e of liste) {
+          teile.push(zeile(e));
+          const kinder = hier.filter(x => x.gruppe === e.id);
+          const auf = kinder.length <= 5 || aufgeklappt.has(e.id);
+          if (kinder.length > 5) teile.push(h('button', { class: 'link klein schritte-link', onclick: () => { auf ? aufgeklappt.delete(e.id) : aufgeklappt.add(e.id); app().zeichnen(); } }, (auf ? '▴ ' : '▾ ') + kinder.length + ' Unterpunkte'));
+          if (auf) for (const k of kinder) teile.push(h('div', { class: 'unter-eintrag' }, zeile(k)));
+        }
+      }
+      if (ziele.length) {
+        teile.push(h('div', { class: 'art-kopf' }, 'Jahresziele'));
+        for (const z of ziele) {
+          const schritte = s.eintraege.filter(e => e.aktiv && e.zielId === z.id && (e.art === 'schritt' || e.zaehler));
+          const offen = aufgeklappt.has(z.id);
+          teile.push(h('button', { class: 'liste-zeile', onclick: () => zielFormular(z) },
+            h('span', { class: 'farbpunkt ziel' }), h('span', { class: 'liste-titel' }, z.titel), h('span', { class: 'leise' }, KU.ziele.stand(s, z).text)));
+          if (schritte.length) {
+            teile.push(h('button', { class: 'link klein schritte-link', onclick: () => { offen ? aufgeklappt.delete(z.id) : aufgeklappt.add(z.id); app().zeichnen(); } }, (offen ? '▴ ' : '▾ ') + schritte.length + ' Schritte'));
+            if (offen) for (const e of schritte) teile.push(h('div', { class: 'unter-eintrag' }, zeile(e)));
+          }
+        }
+      }
+      return h('div', { class: 'karte bereich-karte', style: { '--f': 'var(--' + (b ? b.farbe : 'cha') + ')' } },
+        h('h3', {}, b ? h('button', { class: 'bereich-name', onclick: () => bereichFormular(b), title: 'Bereich bearbeiten' }, b.name, b.alltag === false ? h('span', { class: 'leise' }, ' · Projekt') : null) : 'Ohne Bereich',
+          h('button', { class: 'knopf klein', 'aria-label': 'Hinzufügen zu ' + (b ? b.name : 'ohne Bereich'), onclick: () => neuIn(id) }, '＋')),
+        teile.length ? teile : h('p', { class: 'leise' }, 'Noch nichts. Mit ＋ legst du etwas an.'));
+    };
+    for (const b of s.einstellungen.bereiche) el.append(karteFuer(b));
+    const ohne = karteFuer(null);
+    if (ohne) el.append(ohne);
+    el.append(h('button', { class: 'knopf', onclick: () => bereichFormular() }, '＋ Neuer Bereich'));
     const groesse = h('div', { class: 'groessen' }, [1, 2, 3, 4, 5, 6, 0].map(i => h('label', {}, TAGE[i],
       h('input', { type: 'number', min: '1', max: '15', value: s.einstellungen.reihengroesse[i], onchange: ev => {
         const n = Math.max(1, Math.min(15, Math.round(Number(ev.target.value)) || 7));

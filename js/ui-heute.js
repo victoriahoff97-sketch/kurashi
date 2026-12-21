@@ -70,25 +70,24 @@
     const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
     const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini);
     const kannMini = !erledigt && !istFrosch && !hatKinder && e.mini && e.mini.trim() && !(KU.app.state.tage[tag] || {}).miniTag;
-    const klick = () => {
-      if (hatKinder) { zu.has(e.id) ? zu.delete(e.id) : zu.add(e.id); KU.app.zeichnen(); return; }
-      if (erledigt) return;
-      // Karte antippen dreht sie auf ihre Mini-Variante (und zurück)
-      if (kannMini) { gedreht = e.id; KU.app.aendern(s => KU.mini.miniUmschalten(s, tag, e.id, KU.app.jetzt())); return; }
-      if (e.link) root.open(e.link, '_blank');
-      else haken(e, tag);
-    };
+    // Ganze Karte: kurz tippen = geschafft (umgedreht: die Mini-Variante), lang drücken = umdrehen.
+    // Ohne Mini-Variante heißt lang drücken „nur ein bisschen“. Sammelkarten klappen nur auf und zu.
+    const umdrehen = () => { gedreht = e.id; KU.app.aendern(s => KU.mini.miniUmschalten(s, tag, e.id, KU.app.jetzt())); };
+    const bedienung = erledigt ? {} : hatKinder
+      ? { onclick: () => { zu.has(e.id) ? zu.delete(e.id) : zu.add(e.id); KU.app.zeichnen(); } }
+      : druck(() => haken(e, tag), kannMini ? umdrehen : istFrosch ? null : () => haken(e, tag, { mini: true }));
+    const halt = { onpointerdown: ev => ev.stopPropagation(), onclick: ev => ev.stopPropagation() };
     const dreht = gedreht === e.id;
     if (dreht) gedreht = null;
-    const zeile = h('div', { class: 'karte-zeile' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt ? ' ist-mini' : ''), style: istFrosch ? null : farbStil(farbe) },
-      h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt (lang drücken: nur ein bisschen)' },
-        erledigt ? { onclick: () => zurueck(e, tag) } : druck(() => haken(e, tag), () => haken(e, tag, { mini: true }))), erledigt ? (warMini ? '·' : '✓') : ''),
-      h('div', { class: 'zeile-text', onclick: klick },
-        h('div', {}, text, e.link ? (kannMini ? h('a', { class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', onclick: ev => ev.stopPropagation(), 'aria-label': 'Öffnen' }, ' ↗') : h('span', { class: 'link-pfeil' }, ' ↗')) : null),
+    const zeile = h('div', Object.assign({ class: 'karte-zeile tippbar' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt ? ' ist-mini' : ''), style: istFrosch ? null : farbStil(farbe) }, bedienung),
+      h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt' },
+        erledigt ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); zurueck(e, tag); } }) : {}), erledigt ? (warMini ? '·' : '✓') : ''),
+      h('div', { class: 'zeile-text' },
+        h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : null),
         unter ? h('div', { class: 'unter' }, unter) : null,
         hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (zu.has(e.id) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
       erledigt ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Kommt morgen wieder, wenn es noch dran ist',
-        onclick: () => KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())) }, 'heute nicht'));
+        onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); } }, 'heute nicht'));
     return hatKinder ? h('div', { class: 'sammel', style: { '--f': 'var(--' + farbe + ')' } }, zeile, unterliste(e, tag)) : zeile;
   }
 
@@ -198,7 +197,7 @@
     }
     fertig.forEach(e => liste.append(karte(e, tag, true)));
     offen.forEach(e => liste.append(karte(e, tag, false)));
-    if (offen.length) liste.append(h('p', { class: 'hinweis-leise' }, 'Karte antippen: Mini-Variante · Kreis lang drücken: nur ein bisschen. Zählt beides.'));
+    if (offen.length) liste.append(h('p', { class: 'hinweis-leise' }, 'Antippen: geschafft · lang drücken: Mini-Variante. Zählt beides.'));
     if (gesamt && !offen.length) liste.append(h('p', { class: 'geschafft' }, 'Deine Reihe ist geschafft. Fertig ist fertig.'));
     el.append(liste);
 
