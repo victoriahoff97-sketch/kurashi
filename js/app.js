@@ -49,7 +49,7 @@
     zeichnen();
   }
 
-  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', eintraege: 'uiEintrag', abend: 'uiAbend', anmelden: 'uiAnmelden' };
+  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', demnaechst: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', anmelden: 'uiAnmelden' };
   function ansicht() {
     const name = (location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
     return ANSICHTEN[name] ? name : 'heute';
@@ -61,11 +61,11 @@
     el.innerHTML = '';
     const modul = KU[ANSICHTEN[name]];
     if (modul && modul.render) modul.render(el);
-    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === name));
+    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'demnaechst' ? 'heute' : name)));
     themaSetzen();
     if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
       const st = KU.wolke.status();
-      if (st !== 'verbunden') el.prepend(KU.dom.h('a', { id: 'kopf-status', href: '#/anmelden' }, st === 'offline' ? 'offline – gleicht später ab' : st === 'fehler' ? 'Abgleich gestört' : 'nicht verbunden'));
+      if (st !== 'verbunden' && !document.getElementById('kopf-status')) el.prepend(KU.dom.h('a', { id: 'kopf-status', href: '#/anmelden' }, st === 'offline' ? 'offline – gleicht später ab' : st === 'fehler' ? 'Abgleich gestört' : 'nicht verbunden'));
     }
   }
 
@@ -105,7 +105,7 @@
     state = laden();
     letzterTag = heute();
     aktionenUebernehmen();
-    root.addEventListener('hashchange', zeichnen);
+    root.addEventListener('hashchange', () => { zeichnen(); root.scrollTo(0, 0); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) auffrischen(); });
     setInterval(() => { if (heute() !== letzterTag) { letzterTag = heute(); zeichnen(); } }, 60000);
     zeichnen();

@@ -5,6 +5,7 @@
   const zeit = () => (inNode ? require('./zeit.js') : root.KU.zeit);
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
   const rhythmus = () => (inNode ? require('./rhythmus.js') : root.KU.rhythmus);
+  const turnus = () => (inNode ? require('./turnus.js') : root.KU.turnus);
   // Quelle 3 (eingeschlafene Ziele) kommt aus ziele.js, sobald es das Modul gibt
   const ziele = () => (inNode ? require('./ziele.js') : root.KU.ziele);
 
@@ -13,19 +14,61 @@
   const istTermin = e => e.art === 'aufgabe' && !!e.termin;
   const istFrosch = e => e.art === 'aufgabe' && e.frosch && !e.termin;
 
+  // Aufgabe (muss halt gemacht werden) oder Gewohnheit (bringt mich dahin, wer ich sein will)?
+  // Eigene Wahl zuerst; sonst zählen Haushalt und seltene Pflichten als Aufgabe, Menschen und Zielschritte nicht.
+  function istAufgabe(state, e) {
+    if (typeof e.pflicht === 'boolean') return e.pflicht;
+    if (e.art === 'aufgabe') return true;
+    if (e.art !== 'gewohnheit') return false;
+    const b = state.einstellungen.bereiche.find(x => x.id === e.bereich);
+    return !!(b && /haus/i.test(b.name)) || (!e.imTracker && (e.alleTage || 0) >= 14);
+  }
+
+  // An einen Tag Gebundenes, das heute dran ist: Termine und feste Turnusse. Wird nie festgeschrieben,
+  // damit auch erscheint, was erst heute eingetragen wurde. lage: {soll, phase, ueberfaellig}
   function termine(state, tag) {
-    const bis = zeit().plusTage(tag, 7);
-    return state.eintraege
-      // „darf ausfallen“ (etwa Buchclub): nach dem Tag still weg statt rot
-      .filter(e => e.aktiv && istTermin(e) && e.termin <= bis && !(e.darfAusfallen && e.termin < tag) && rhythmus().faellig(state, e, tag))
-      .sort((a, b) => (a.termin < b.termin ? -1 : a.termin > b.termin ? 1 : 0))
-      .map(e => Object.assign({}, e, { ueberfaellig: e.termin < tag }));
+    const t = state.tage[tag] || {};
+    const nicht = new Set(t.nicht || []);
+    const aus = [];
+    for (const e of state.eintraege) {
+      if (!e.aktiv || e.gruppe || nicht.has(e.id) || !rhythmus().faellig(state, e, tag)) continue;
+      if (istTermin(e)) {
+        // „darf ausfallen“ (etwa Buchclub): nach dem Tag still weg statt rot
+        if (e.darfAusfallen && e.termin < tag) continue;
+        if (tag < zeit().plusTage(e.termin, -(e.vorlauf || 0))) continue;
+        aus.push(Object.assign({}, e, { ueberfaellig: e.termin < tag, lage: { soll: e.termin, phase: e.termin > tag ? 'vorher' : 'tag', ueberfaellig: e.termin < tag } }));
+      } else if (e.turnus) {
+        if (t.miniTag && e.turnus.art !== 'jahr') continue; // Sanfter Tag: das hat Zeit bis morgen
+        const lage = turnus().lage(state, e, tag);
+        aus.push(Object.assign({}, e, { ueberfaellig: lage.ueberfaellig, lage }));
+      }
+    }
+    return aus.sort((a, b) => (a.lage.soll < b.lage.soll ? -1 : a.lage.soll > b.lage.soll ? 1 : 0));
+  }
+
+  // Was kommt in den nächsten Tagen? [{tag, eintrag}] ab morgen; Alltägliches (öfter als alle 5 Tage) bleibt draußen
+  function vorschau(state, tag, tage = 7) {
+    const z = zeit();
+    const r = rhythmus();
+    const bis = z.plusTage(tag, tage);
+    const aus = [];
+    for (const e of state.eintraege) {
+      if (!e.aktiv || e.zaehler || e.frei || e.nurNachtragen) continue;
+      if (e.turnus) { for (const t of turnus().kommende(state, e, tag, bis)) aus.push({ tag: t, eintrag: e }); continue; }
+      const l = r.letzte(state, e.id);
+      let wann = null;
+      if (e.art === 'aufgabe' || e.art === 'schritt') wann = l ? null : e.termin || e.ab || null;
+      else if ((e.alleTage || 0) >= 5) wann = l ? z.plusTage(l, e.alleTage) : e.ab || null;
+      if (wann && e.ab && e.ab > wann) wann = e.ab;
+      if (wann && wann > tag && wann <= bis) aus.push({ tag: wann, eintrag: e });
+    }
+    return aus.map((x, i) => [x, i]).sort((a, b) => (a[0].tag < b[0].tag ? -1 : a[0].tag > b[0].tag ? 1 : a[1] - b[1])).map(x => x[0]);
   }
 
   function kandidaten(state, tag) {
     const r = rhythmus();
     // Unterpunkte (Haushalt) laufen über ihre Sammelkarte, Zähler (WaniKani-Level) über die Zielseite
-    const offen = state.eintraege.filter(e => e.aktiv && !e.gruppe && !e.zaehler && !e.nurNachtragen && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
+    const offen = state.eintraege.filter(e => e.aktiv && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
     const gewohnheiten = offen.filter(e => e.art === 'gewohnheit')
       .sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
     const seit = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) : Infinity; };
@@ -132,7 +175,7 @@
   // Fällige Unterpunkte einer Sammelkarte, am längsten liegengebliebene zuerst
   function unterpunkte(state, gruppeId, tag) {
     const r = rhythmus();
-    const ueber = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) - (e.alleTage || 1) : Infinity; };
+    const ueber = e => { if (e.turnus) return Infinity; const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) - (e.alleTage || 1) : Infinity; };
     return state.eintraege.filter(e => e.aktiv && e.gruppe === gruppeId && r.faellig(state, e, tag))
       .map((e, i) => [e, i]).sort((a, b) => (ueber(b[0]) - ueber(a[0])) || (a[1] - b[1])).map(x => x[0]);
   }
@@ -156,7 +199,7 @@
     return s;
   }
 
-  const api = { heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

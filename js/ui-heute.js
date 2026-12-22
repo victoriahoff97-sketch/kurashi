@@ -56,6 +56,17 @@
       !faellig.length ? h('div', { class: 'unter leise' }, 'Heute ist nichts weiter fällig.') : null);
   }
 
+  // Warum es heute hier steht: Vorlauf, liegen geblieben, einmal im Monat
+  function lageText(e, tag) {
+    const l = e.lage;
+    if (!l) return null;
+    const kurz = l.soll.slice(8).replace(/^0/, '') + '.' + l.soll.slice(5, 7).replace(/^0/, '') + '.';
+    if (l.phase === 'vorher') { const n = KU.zeit.abstand(tag, l.soll); return (e.vorher ? e.titel + ' ' : '') + (n === 1 ? 'morgen' : 'in ' + n + ' Tagen') + ' · ' + kurz; }
+    if (l.frei) return 'einmal im ' + KU.zeit.monatName(l.soll);
+    const seit = KU.zeit.abstand(l.soll, tag);
+    return seit <= 0 ? null : seit < 7 ? 'seit ' + KU.zeit.wochentagName(l.soll) : 'seit ' + kurz;
+  }
+
   let gedreht = null;
 
   function karte(e, tag, erledigt) {
@@ -63,10 +74,10 @@
     const istFrosch = e.frosch && !erledigt;
     const stat = istFrosch ? KU.frosch.statistik(KU.app.state) : null;
     const mini = KU.mini.istMiniKarte(KU.app.state, tag, e.id);
-    const text = istFrosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? e.mini : e.titel;
+    const text = istFrosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? e.mini : e.lage && e.lage.phase === 'vorher' && e.vorher ? e.vorher : e.titel;
     const unter = istFrosch
       ? 'Frosch' + (e.ersterSchritt ? ' · ' + e.titel : '') + (stat && stat.anzahl ? ' · deine Frösche ⌀ ' + stat.schnittEcht + ' Min' : '')
-      : mini ? 'Mini · ' + e.titel : null;
+      : mini ? 'Mini · ' + e.titel : lageText(e, tag);
     const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
     const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini);
     const kannMini = !erledigt && !istFrosch && !hatKinder && e.mini && e.mini.trim() && !(KU.app.state.tage[tag] || {}).miniTag;
@@ -79,7 +90,7 @@
     const halt = { onpointerdown: ev => ev.stopPropagation(), onclick: ev => ev.stopPropagation() };
     const dreht = gedreht === e.id;
     if (dreht) gedreht = null;
-    const zeile = h('div', Object.assign({ class: 'karte-zeile tippbar' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt ? ' ist-mini' : ''), style: istFrosch ? null : farbStil(farbe) }, bedienung),
+    const zeile = h('div', Object.assign({ class: 'karte-zeile tippbar' + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt ? ' ist-mini' : '') + (e.ueberfaellig ? ' ueberfaellig' : ''), style: istFrosch ? null : farbStil(farbe) }, bedienung),
       h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt' },
         erledigt ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); zurueck(e, tag); } }) : {}), erledigt ? (warMini ? '·' : '✓') : ''),
       h('div', { class: 'zeile-text' },
@@ -122,7 +133,7 @@
     const app = KU.app;
     const s = app.state;
     const fertig = new Set(KU.daten.erledigungen(s).filter(x => x.tag === tag).map(x => x.eintragId));
-    const liste = s.eintraege.filter(e => e.aktiv && !e.gruppe && !e.zaehler && (e.art === 'gewohnheit' || e.art === 'mensch') && (!fertig.has(e.id) || e.menge))
+    const liste = s.eintraege.filter(e => e.aktiv && !e.gruppe && !e.zaehler && !(e.turnus && e.turnus.art === 'jahr') && (e.art === 'gewohnheit' || e.art === 'mensch') && (!fertig.has(e.id) || e.menge))
       .sort((a, b) => (b.nurNachtragen ? 1 : 0) - (a.nurNachtragen ? 1 : 0));
     const knopf = e => h('button', { class: 'chip', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => {
       KU.dom.schliesse();
@@ -150,10 +161,10 @@
     }
     const s = app.state;
     const t = s.tage[tag];
-    const offen = KU.reihe.offeneReihe(s, tag);
+    const termine = KU.reihe.termine(s, tag);
+    const offen = [...termine, ...KU.reihe.offeneReihe(s, tag).filter(e => !termine.some(x => x.id === e.id))];
     const fertig = KU.reihe.erledigteHeute(s, tag);
     const gesamt = offen.length + fertig.length;
-    const termine = KU.reihe.termine(s, tag);
     const monat = KU.zeit.monat(tag);
     const thema = (s.monate[monat] && s.monate[monat].thema) || KU.themen.vorschlag(monat);
     const ort = t.ort === 'buero' ? ' · Büro' : t.ort === 'zuhause' ? ' · Zuhause' : '';
@@ -181,25 +192,23 @@
           h('button', { class: 'knopf haupt', onclick: () => KU.uiMonat.monatszielFormular(planMonat) }, '＋ Monatsziel'))));
     }
 
-    for (const e of termine) {
-      const bis = e.termin === tag ? 'heute' : e.ueberfaellig ? 'überfällig' : 'bis ' + KU.zeit.wochentagName(e.termin).slice(0, 2);
-      el.append(h('div', { class: 'termin' + (e.ueberfaellig ? ' ueberfaellig' : '') },
-        h('button', { class: 'kreis-knopf', 'aria-label': 'Erledigt', onclick: () => haken(e, tag) }),
-        h('span', { class: 'zeile-text' }, e.titel), h('b', {}, bis)));
-    }
-
-    const liste = h('div', { class: 'karte reihe' },
-      h('h3', {}, t.miniTag ? 'Mini-Tag' : 'Deine Reihe', h('span', { class: 'leise' }, fertig.length + ' von ' + gesamt)));
+    // Zwei Gruppen: was mich weiterbringt und was halt gemacht werden muss
+    const gruppe = (titel, klasse, wahl) => {
+      const f = fertig.filter(wahl), o = offen.filter(wahl);
+      if (!f.length && !o.length) return;
+      el.append(h('div', { class: 'karte reihe ' + klasse },
+        h('h3', {}, titel, h('span', { class: 'leise' }, f.length + ' von ' + (f.length + o.length))),
+        o.map(e => karte(e, tag, false)), f.map(e => karte(e, tag, true))));
+    };
     if (!gesamt) {
-      liste.append(h('p', { class: 'leise' }, t.miniTag
+      el.append(h('div', { class: 'karte reihe' }, h('p', { class: 'leise' }, t.miniTag
         ? 'Heute ist Ruhetag – das zählt auch. Leg dir für schwere Tage Mini-Varianten an (z. B. „1 Seite lesen“).'
-        : 'Noch nichts in der Reihe. Über das Zahnrad ⚙ legst du an, was in dein Jahr gehört.'));
+        : 'Noch nichts in der Reihe. Über das Zahnrad ⚙ legst du an, was in dein Jahr gehört.')));
     }
-    fertig.forEach(e => liste.append(karte(e, tag, true)));
-    offen.forEach(e => liste.append(karte(e, tag, false)));
-    if (offen.length) liste.append(h('p', { class: 'hinweis-leise' }, 'Antippen: geschafft · lang drücken: Mini-Variante. Zählt beides.'));
-    if (gesamt && !offen.length) liste.append(h('p', { class: 'geschafft' }, 'Deine Reihe ist geschafft. Fertig ist fertig.'));
-    el.append(liste);
+    gruppe('Gewohnheiten', 'gewohnheiten', e => !KU.reihe.istAufgabe(s, e));
+    gruppe('Aufgaben', 'aufgaben', e => KU.reihe.istAufgabe(s, e));
+    if (offen.length) el.append(h('p', { class: 'hinweis-leise' }, 'Antippen: geschafft · lang drücken: Mini-Variante. Zählt beides.'));
+    if (gesamt && !offen.length) el.append(h('p', { class: 'geschafft' }, 'Alles für heute ist geschafft. Fertig ist fertig.'));
 
     el.append(h('div', { class: 'aktionen' },
       t.miniTag ? null : h('button', { class: 'knopf breit', onclick: () => {
@@ -209,6 +218,8 @@
       } }, 'Mehr?'),
       h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag && KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
       h('button', { class: 'knopf rund haupt', 'aria-label': 'Schnell festhalten', onclick: () => KU.uiEintrag && KU.uiEintrag.schnellOeffnen() }, '＋')));
+
+    if (KU.uiPlan) el.append(KU.uiPlan.kurz());
 
     // Tagesende: zwei ruhige Pillen, darunter das Abendritual als Karte (abends kräftiger)
     const kreise = KU.tracker.bereichsKreise(s, tag);
@@ -237,5 +248,5 @@
     if (KU.uiFrosch) KU.uiFrosch.oeffnen(decodeURIComponent(m[1]));
   }
 
-  root.KU.uiHeute = { auchGemacht, render: el => { render(el); setTimeout(froschAusAdresse, 0); } };
+  root.KU.uiHeute = { auchGemacht, haken, render: el => { render(el); setTimeout(froschAusAdresse, 0); } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

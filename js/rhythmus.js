@@ -4,6 +4,8 @@
   const zeit = () => (inNode ? require('./zeit.js') : root.KU.zeit);
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
 
+  const turnus = () => (inNode ? require('./turnus.js') : root.KU.turnus);
+
   const von = (state, eintragId) => daten().erledigungen(state).filter(e => e.eintragId === eintragId);
 
   function letzte(state, eintragId) {
@@ -30,6 +32,7 @@
 
   function faellig(state, eintrag, tag) {
     if (!eintrag.aktiv) return false;
+    if (eintrag.turnus) return !heuteErledigt(state, eintrag.id, tag) && turnus().lage(state, eintrag, tag).faellig;
     if (eintrag.ab && tag < eintrag.ab) return false; // gestaffelter Start
     if (eintrag.art === 'aufgabe' || eintrag.art === 'schritt') return !letzte(state, eintrag.id);
     if (heuteErledigt(state, eintrag.id, tag)) return false;

@@ -37,34 +37,28 @@
     melde('✓ ' + seg[n].titel);
   }
 
-  function zielKarte(s, z) {
+  // Eine schlanke Zeile je Ziel: Name und Stand, darunter der Balken (Schritte zum Antippen)
+  function zielZeile(s, z) {
     const st = KU.ziele.stand(s, z);
-    const b = s.einstellungen.bereiche.find(x => x.id === z.bereich);
-    const farbe = b ? b.farbe : 'cha';
     const seg = KU.ziele.segmente(s, z);
-    const teile = [];
-    if (seg) {
-      teile.push(h('div', { class: 'segmente' }, seg.map((x, i) => h('button', {
-        class: 'seg' + (x.fertig ? ' an' : '') + (x.id ? '' : ' still'), title: x.titel || '',
-        'aria-label': (x.titel || 'Schritt') + (x.fertig ? ' – geschafft, antippen zum Zurücknehmen' : ''),
-        disabled: !x.id, onclick: () => segmentTippen(z, seg, i),
-      }))));
-    } else {
-      teile.push(h('div', { class: 'balken' }, h('div', { style: { width: Math.round(st.anteil * 100) + '%' } })));
-    }
+    const plus = (text, onclick) => h('button', { class: 'ziel-plus', 'aria-label': text, title: text, onclick }, '＋');
+    let knopf = null;
     if (z.mass.art === 'kontostand') {
-      const k = z.kontostand;
-      teile.push(h('div', { class: 'ziel-aktion' },
-        h('button', { class: 'pille klein', onclick: () => KU.dom.frageZahl('Wie viel ist gerade in der ' + z.titel.replace(/\s*[\d.,]+\s*€?\s*$/, '') + '? (€)', n => app().aendern(y => KU.ziele.kontostandSetzen(y, z.id, n, app().jetzt()))) }, '＋ Stand eintragen'),
-        k ? h('span', { class: 'leise klein' }, 'zuletzt am ' + k.tag.slice(8, 10) + '.' + k.tag.slice(5, 7) + '.') : null));
+      knopf = plus('Stand eintragen', () => KU.dom.frageZahl('Wie viel ist gerade in der ' + z.titel.replace(/\s*[\d.,]+\s*€?\s*$/, '') + '? (€)', n => app().aendern(y => KU.ziele.kontostandSetzen(y, z.id, n, app().jetzt()))));
+    } else if (!seg) {
+      const x = s.eintraege.find(e => e.aktiv && e.zaehler && e.zielId === z.id && e.art !== 'schritt');
+      if (x) knopf = plus(x.titel, () => { app().aendern(y => KU.daten.erledigen(y, x.id, app().jetzt())); melde('＋1 ' + x.titel); });
     }
-    const zaehler = s.eintraege.filter(x => x.aktiv && x.zaehler && x.zielId === z.id && x.art !== 'schritt');
-    if (zaehler.length && !seg) teile.push(h('div', { class: 'ziel-aktion' }, zaehler.map(x => h('button', { class: 'pille klein', onclick: () => { app().aendern(y => KU.daten.erledigen(y, x.id, app().jetzt())); melde('＋1 ' + x.titel); } }, '＋ ' + x.titel))));
-    return h('div', { class: 'ziel-karte' + (st.anteil >= 1 ? ' fertig' : ''), style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
-      h('div', { class: 'ziel-oben' },
-        h('div', {}, b ? h('div', { class: 'ziel-bereich' }, b.name) : null, h('div', { class: 'ziel-titel' }, z.titel)),
-        h('div', { class: 'ziel-stand' }, st.anteil >= 1 ? '✓ ' : '', st.text.replace(/(\d)\.(\d)(?=\D|$)/g, '$1,$2'))),
-      ...teile);
+    const fertig = st.anteil >= 1;
+    return h('div', { class: 'ziel-zeile2' + (fertig ? ' fertig' : '') },
+      h('div', { class: 'ziel-oben' }, h('span', { class: 'ziel-titel' }, z.titel),
+        h('span', { class: 'ziel-stand' }, fertig ? '✓ ' : '', st.text.replace(/(\d)\.(\d)(?=\D|$)/g, '$1,$2'))),
+      h('div', { class: 'ziel-unten' }, seg
+        ? h('div', { class: 'segmente' }, seg.map((x, i) => h('button', {
+          class: 'seg' + (x.fertig ? ' an' : '') + (x.id ? '' : ' still'), title: x.titel || '',
+          'aria-label': (x.titel || 'Schritt') + (x.fertig ? ' – geschafft, antippen zum Zurücknehmen' : ''),
+          disabled: !x.id, onclick: () => segmentTippen(z, seg, i) })))
+        : h('div', { class: 'balken' }, h('div', { style: { width: Math.round(st.anteil * 100) + '%' } })), knopf));
   }
 
   function render(el) {
@@ -73,9 +67,12 @@
     el.append(kopf(heute));
     const ziele = s.ziele.filter(z => z.aktiv);
     if (!ziele.length) el.append(h('p', { class: 'leise' }, 'Noch keine Jahresziele. Über das Zahnrad ⚙ legst du welche an.'));
-    // nach Bereichen, in der Reihenfolge der Einstellungen
-    const reihe = id => { const i = s.einstellungen.bereiche.findIndex(b => b.id === id); return i < 0 ? 99 : i; };
-    el.append(h('div', { class: 'ziel-karten' }, [...ziele].sort((a, b) => reihe(a.bereich) - reihe(b.bereich)).map(z => zielKarte(s, z))));
+    // Ein Block je Bereich, in der Reihenfolge der Einstellungen
+    const bereiche = s.einstellungen.bereiche;
+    const block = (name, farbe, liste) => liste.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
+      h('div', { class: 'ziel-bereich' }, name), liste.map(z => zielZeile(s, z))) : null;
+    el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id))),
+      block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))));
 
     // Bisher: an wie vielen Tagen war in jedem Bereich etwas – antippen zeigt die Einzelheiten
     const jahr = heute.slice(0, 4);

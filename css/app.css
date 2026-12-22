@@ -310,18 +310,6 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .jahr-jp { font-weight: 400; color: var(--muted); font-size: .6em; }
 .jahr-lauf { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 6px 0 4px; }
 .jahr-lauf > div { height: 100%; background: var(--thema); border-radius: 99px; }
-.ziel-karten { display: grid; gap: 10px; }
-.ziel-karte { background: var(--f-soft); border-radius: 16px; padding: 14px 16px; display: grid; gap: 10px; }
-.ziel-karte.fertig { box-shadow: inset 0 0 0 1.5px var(--f); }
-.ziel-oben { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.ziel-bereich { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--f); opacity: .85; }
-.ziel-titel { font-weight: 700; color: var(--ink); font-size: 15.5px; }
-.ziel-stand { color: var(--f); font-weight: 700; font-size: 15px; white-space: nowrap; }
-.ziel-karte .balken { height: 12px; background: var(--card); }
-.ziel-karte .balken > div { background: var(--f); height: 100%; }
-.ziel-karte .seg { height: 14px; background: var(--card); border-color: transparent; }
-.ziel-karte .seg.an { background: var(--f); }
-.ziel-aktion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pille.klein { flex: 0 0 auto; padding: 6px 12px; font-size: 13px; color: var(--f); border-color: var(--f); background: var(--card); }
 h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
 .bisher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -330,3 +318,44 @@ h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
 .bisher-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
 .bisher-einheit { font-size: 11px; opacity: .8; }
 .rb-summe { margin-left: 6px; font-size: 12px; color: var(--f); font-weight: 600; }
+
+/* Jahresziele: ein Block je Bereich, darin schlanke Zeilen */
+.ziel-bloecke { display: grid; gap: 10px; }
+.ziel-block { background: var(--card); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; padding-bottom: 6px; }
+.ziel-bereich { background: var(--f-soft); color: var(--f); font-size: 13px; font-weight: 700; padding: 7px 14px; margin-bottom: 4px; }
+.ziel-zeile2 { padding: 7px 14px; display: grid; gap: 5px; }
+.ziel-oben { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ziel-titel { font-weight: 600; font-size: 14.5px; }
+.ziel-stand { color: var(--f); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.ziel-unten { display: flex; align-items: center; gap: 10px; }
+.ziel-unten .balken, .ziel-unten .segmente { flex: 1; }
+.ziel-unten .balken { height: 9px; background: var(--f-soft); }
+.ziel-unten .balken > div { background: var(--f); height: 100%; }
+.ziel-unten .segmente { height: 26px; margin: -7px 0; }
+.ziel-unten .seg { height: 26px; padding: 0; border: none; border-radius: 0; background: linear-gradient(var(--f-soft), var(--f-soft)) center / 100% 10px no-repeat; }
+.ziel-unten .seg.an { background-image: linear-gradient(var(--f), var(--f)); }
+.ziel-plus { flex: 0 0 auto; width: 28px; height: 28px; margin: -2px 0 -4px; border-radius: 99px; border: 1.5px solid var(--f); background: var(--card); color: var(--f); font-size: 15px; line-height: 1; cursor: pointer; }
+/* Formular: Wahl per Knopf, Rest eingeklappt */
+[hidden] { display: none !important; }
+.wahl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.wahl-chip { border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); border-radius: 99px; padding: 7px 13px; font: inherit; font-size: 13.5px; cursor: pointer; }
+.wahl-chip[aria-pressed="true"] { background: var(--thema); border-color: var(--thema); color: #fff; font-weight: 600; }
+.rolle-text { margin: 4px 2px 0; }
+.naechstes { margin: 4px 0 8px; font-weight: 600; font-size: 13.5px; }
+.mehr-felder { margin: 6px 0; }
+.mehr-felder summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
+.wann-wahl { margin-top: 12px; }
+/* Heute: Aufgaben ruhiger als Gewohnheiten; Liegengebliebenes mit Rand */
+.karte-zeile.ueberfaellig { box-shadow: inset 3px 0 0 var(--shu); }
+.karte-zeile.ueberfaellig .unter { color: var(--shu); }
+/* Demnächst */
+.plan-zeile { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.plan-zeile + .plan-zeile { border-top: 1px solid var(--line); }
+.plan-tag { flex: 0 0 62px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.plan-titel { all: unset; flex: 1; cursor: pointer; font-size: 14.5px; }
+.plan-titel small { display: block; color: var(--muted); font-size: 12px; }
+.plan-zeile .kreis-knopf { color: var(--f); }
+.plan-kopf { display: flex; justify-content: space-between; align-items: baseline; }
+.hinweis-leise { margin: 0 2px 10px; }
+.demnaechst { margin-top: 14px; }
+div.feld { margin-bottom: 12px; }

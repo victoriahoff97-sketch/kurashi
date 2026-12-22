@@ -1,8 +1,8 @@
 // Service Worker der Web-Fassung: hält die App auf dem Gerät, damit sie ohne Netz startet.
 // Version und Dateiliste trägt tools/web.js beim Bauen ein.
-const VERSION = '2d350f5a88';
+const VERSION = '1e8f15b70f';
 const CACHE = 'kurashi-' + VERSION;
-const DATEIEN = ['./', "index.html", "manifest.webmanifest", "css/app.css", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/firebase/README.txt", "vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "js/abgleich.js", "js/ablage.js", "js/app.js", "js/daten.js", "js/dom.js", "js/frosch.js", "js/mini.js", "js/monatsziele.js", "js/reihe.js", "js/rhythmus.js", "js/startdaten.js", "js/themen.js", "js/tracker.js", "js/ui-abend.js", "js/ui-anmelden.js", "js/ui-eintrag.js", "js/ui-frosch.js", "js/ui-heute.js", "js/ui-jahr.js", "js/ui-monat.js", "js/ui-startdaten.js", "js/widgetdaten.js", "js/wolke-config.js", "js/wolke.js", "js/zeit.js", "js/ziele.js"];
+const DATEIEN = ['./', "index.html", "manifest.webmanifest", "css/app.css", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "vendor/firebase/README.txt", "vendor/firebase/firebase-app-compat.js", "vendor/firebase/firebase-auth-compat.js", "vendor/firebase/firebase-firestore-compat.js", "js/abgleich.js", "js/ablage.js", "js/app.js", "js/daten.js", "js/dom.js", "js/frosch.js", "js/mini.js", "js/monatsziele.js", "js/reihe.js", "js/rhythmus.js", "js/startdaten.js", "js/themen.js", "js/tracker.js", "js/turnus.js", "js/ui-abend.js", "js/ui-anmelden.js", "js/ui-eintrag.js", "js/ui-frosch.js", "js/ui-heute.js", "js/ui-jahr.js", "js/ui-monat.js", "js/ui-plan.js", "js/ui-startdaten.js", "js/widgetdaten.js", "js/wolke-config.js", "js/wolke.js", "js/zeit.js", "js/ziele.js"];
 
 self.addEventListener('install', e => {
   // cache: 'reload' holt jede Datei frisch vom Server, vorbei am Zwischenspeicher des Browsers.
