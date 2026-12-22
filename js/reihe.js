@@ -199,7 +199,35 @@
     return s;
   }
 
-  const api = { istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const istEinmalig = e => e.aktiv && e.art === 'aufgabe' && !e.zaehler && !e.frei;
+
+  // Die Sammlung: offene einmalige Aufgaben ohne Datum in der Zukunft. Fälliges zuerst, dann die neuesten.
+  function gesammelt(state, tag) {
+    const r = rhythmus();
+    return state.eintraege.map((e, i) => [e, i])
+      .filter(([e]) => istEinmalig(e) && !(e.termin && (e.termin > tag || (e.darfAusfallen && e.termin < tag))) && !r.letzte(state, e.id))
+      .sort(([a, i], [b, k]) => (a.termin && b.termin ? (a.termin < b.termin ? -1 : a.termin > b.termin ? 1 : 0) : a.termin ? -1 : b.termin ? 1 : -nachErstellt(a, b) || k - i))
+      .map(([e]) => e);
+  }
+
+  // Abgehakte einmalige Aufgaben der letzten Tage: [{tag, eintrag}], neueste zuerst
+  function zuletztErledigt(state, tag, tage) {
+    const ab = zeit().plusTage(tag, -tage);
+    return state.eintraege.filter(istEinmalig).map(e => ({ tag: rhythmus().letzte(state, e.id), eintrag: e }))
+      .filter(x => x.tag && x.tag > ab).sort((a, b) => (a.tag < b.tag ? 1 : a.tag > b.tag ? -1 : 0));
+  }
+
+  // Aus der Sammlung in den heutigen Tag holen; ohne Datum, morgen liegt sie einfach wieder in der Sammlung
+  function holen(state, tag, id, jetzt) {
+    const s = daten().kopie(festschreiben(state, tag, jetzt));
+    const t = s.tage[tag];
+    t.nicht = (t.nicht || []).filter(x => x !== id);
+    if (![...t.reihe, ...t.extra].includes(id)) t.extra.push(id);
+    t.geaendert = jetzt.getTime();
+    return s;
+  }
+
+  const api = { gesammelt, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

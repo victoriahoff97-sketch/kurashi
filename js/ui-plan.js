@@ -1,4 +1,4 @@
-// Demnächst: was in den nächsten Tagen kommt – kurz auf der Heute-Seite, ausführlich als eigene Ansicht.
+// Aufgaben: die Sammlung (irgendwann) und was demnächst kommt. „Demnächst“ steht kurz auch auf der Heute-Seite.
 (function (root) {
   const KU = root.KU;
   const { h, melde } = KU.dom;
@@ -6,6 +6,8 @@
   const TAGE_KURZ = 7;
   const TAGE_LANG = 60;
   let ganzesJahr = false;
+  let reiter = 'gesammelt';
+  let fertigOffen = false;
 
   function zeile(x) {
     const s = app().state;
@@ -31,7 +33,7 @@
   function kurz() {
     const liste = KU.reihe.vorschau(app().state, app().heute(), TAGE_KURZ);
     return h('div', { class: 'karte demnaechst' },
-      h('h3', { class: 'plan-kopf' }, 'Demnächst', h('a', { class: 'link', href: '#/demnaechst' }, liste.length > 4 ? 'alle ' + liste.length + ' ›' : 'mehr ›')),
+      h('h3', { class: 'plan-kopf' }, 'Demnächst', h('a', { class: 'link', href: '#/aufgaben', onclick: () => { reiter = 'demnaechst'; } }, liste.length > 4 ? 'alle ' + liste.length + ' ›' : 'mehr ›')),
       liste.length ? liste.slice(0, 4).map(zeile) : h('p', { class: 'leise' }, 'In den nächsten 7 Tagen steht nichts Festes an.'));
   }
 
@@ -43,15 +45,58 @@
       h('button', { class: 'knopf haupt', onclick: () => { app().aendern(s => KU.turnus.jaehrlichMachen(s, app().jetzt())); melde('Geburtstage kommen jetzt jedes Jahr'); } }, 'Jedes Jahr wiederholen'));
   }
 
+  // Eine gesammelte Aufgabe: abhaken, bearbeiten oder in den heutigen Tag holen
+  function sammelZeile(e) {
+    const s = app().state;
+    const heute = app().heute();
+    const t = s.tage[heute] || {};
+    const b = s.einstellungen.bereiche.find(x => x.id === e.bereich);
+    const steht = !(t.nicht || []).includes(e.id) && (!!e.termin || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
+    const tage = e.termin ? KU.zeit.abstand(e.termin, heute) : 0;
+    const klein = [b ? b.name : null, e.frosch ? 'Frosch' : null, tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
+    return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(s, e) + ')' } },
+      h('button', { class: 'kreis-knopf klein', 'aria-label': 'Erledigt: ' + e.titel, onclick: () => { KU.uiHeute.haken(e, heute); if (!e.frosch) melde('✓ ' + e.titel); } }),
+      h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(e) }, e.titel, klein ? h('small', {}, klein) : null),
+      steht ? h('span', { class: 'steht-heute' }, 'steht heute')
+        : h('button', { class: 'pille klein', onclick: () => { app().aendern(st => KU.reihe.holen(st, heute, e.id, app().jetzt())); melde('Steht jetzt bei Heute'); } }, '→ Heute'));
+  }
+
+  function gesammeltSeite(el) {
+    const s = app().state;
+    const heute = app().heute();
+    const feld = h('input', { type: 'text', placeholder: 'Neue Aufgabe festhalten …', 'aria-label': 'Neue Aufgabe', enterkeyhint: 'done' });
+    const dazu = () => { const v = feld.value.trim(); if (!v) return feld.focus(); KU.uiEintrag.schnell(v); const neu = document.querySelector('.sammel-neu input'); if (neu) neu.focus(); };
+    feld.addEventListener('keydown', ev => { if (ev.key === 'Enter') dazu(); });
+    el.append(h('div', { class: 'sammel-neu' }, feld, h('button', { class: 'knopf rund haupt', 'aria-label': 'Festhalten', onclick: dazu }, '＋')));
+    const liste = KU.reihe.gesammelt(s, heute);
+    el.append(h('div', { class: 'karte' }, h('h3', {}, 'Offen', h('span', { class: 'leise' }, String(liste.length))),
+      liste.length ? liste.map(sammelZeile) : h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, sammelst du hier, ohne dass es schon einen Tag braucht.')));
+    const fertig = KU.reihe.zuletztErledigt(s, heute, 14);
+    if (fertig.length) {
+      el.append(h('div', { class: 'karte' },
+        h('button', { class: 'link', 'aria-expanded': String(fertigOffen), onclick: () => { fertigOffen = !fertigOffen; app().zeichnen(); } }, (fertigOffen ? '▾ ' : '▸ ') + fertig.length + ' erledigt in den letzten 2 Wochen'),
+        fertigOffen ? fertig.map(x => h('div', { class: 'plan-zeile fertig', style: { '--f': 'var(--' + KU.tracker.farbe(s, x.eintrag) + ')' } },
+          h('button', { class: 'kreis-knopf klein an', 'aria-label': 'Doch nicht erledigt: ' + x.eintrag.titel, onclick: () => app().aendern(st => KU.daten.rueckgaengig(st, x.eintrag.id, x.tag, app().jetzt())) }, '✓'),
+          h('span', { class: 'plan-titel' }, x.eintrag.titel))) : null));
+    }
+    el.append(h('p', { class: 'leise klein' }, 'Titel antippen: bearbeiten, Datum geben oder entfernen · Kreis: erledigt · „→ Heute“ holt sie in den heutigen Tag.'));
+  }
+
   function render(el) {
+    const n = KU.reihe.gesammelt(app().state, app().heute()).length;
+    const knopf = (id, text) => h('button', { class: 'wahl-chip', 'aria-pressed': String(reiter === id), onclick: () => { reiter = id; app().zeichnen(); } }, text);
+    el.append(h('h1', { class: 'tag-titel' }, 'Aufgaben'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('gesammelt', 'Gesammelt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst')));
+    (reiter === 'gesammelt' ? gesammeltSeite : demnaechstSeite)(el);
+  }
+
+  function demnaechstSeite(el) {
     const heute = app().heute();
     const z = KU.zeit;
     // Wöchentliches nur für 2 Wochen zeigen, sonst verdeckt es die Termine
     const nah = z.plusTage(heute, 14);
     const liste = KU.reihe.vorschau(app().state, heute, ganzesJahr ? 366 : TAGE_LANG)
       .filter(x => x.tag <= nah || !(x.eintrag.turnus && x.eintrag.turnus.art === 'wochentage') );
-    el.append(h('a', { class: 'link', href: '#/heute' }, '‹ Heute'), h('h1', { class: 'tag-titel' }, 'Demnächst'),
-      h('button', { class: 'knopf haupt', onclick: () => KU.uiEintrag.schnellOeffnen('datum') }, '＋ Etwas planen'));
+    el.append(h('button', { class: 'knopf haupt', onclick: () => KU.uiEintrag.schnellOeffnen('datum') }, '＋ Etwas planen'));
     const hinweis = geburtstagsHinweis();
     if (hinweis) el.append(hinweis);
     const woche = z.montag(heute), naechste = z.plusTage(woche, 7), danach = z.plusTage(woche, 14);

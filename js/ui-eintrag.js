@@ -238,7 +238,7 @@
     const t = String(textWert || '').trim();
     if (!t) return;
     app().aendern(s => KU.daten.eintragSpeichern(s, { art: 'aufgabe', titel: t, termin: termin || null }, app().jetzt()).state);
-    melde(!termin ? 'Ist drin – kommt ab morgen in die Reihe' : termin === app().heute() ? 'Steht heute bei den Aufgaben' : 'Geplant für ' + wannLang(termin));
+    melde(!termin ? 'Gesammelt unter „Aufgaben“' : termin === app().heute() ? 'Steht heute bei den Aufgaben' : 'Geplant für ' + wannLang(termin));
   }
 
   // Text + Wann: heute, morgen, übermorgen, ein Datum oder irgendwann

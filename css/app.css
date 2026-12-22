@@ -359,3 +359,11 @@ h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
 .hinweis-leise { margin: 0 2px 10px; }
 .demnaechst { margin-top: 14px; }
 div.feld { margin-bottom: 12px; }
+/* Aufgaben: Sammlung */
+.plan-reiter { margin: 8px 0 14px; }
+.sammel-neu { display: flex; gap: 8px; margin-bottom: 12px; }
+.sammel-neu input { flex: 1; min-width: 0; }
+.steht-heute { flex: none; font-size: 12px; color: var(--muted); }
+.plan-zeile .pille.klein { white-space: nowrap; padding: 5px 10px; font-size: 12.5px; }
+.plan-zeile.fertig .plan-titel { color: var(--muted); text-decoration: line-through; cursor: default; }
+.sammel-neu input { padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; }

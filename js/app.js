@@ -49,7 +49,7 @@
     zeichnen();
   }
 
-  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', demnaechst: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', anmelden: 'uiAnmelden' };
+  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', aufgaben: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', anmelden: 'uiAnmelden' };
   function ansicht() {
     const name = (location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
     return ANSICHTEN[name] ? name : 'heute';
@@ -61,7 +61,7 @@
     el.innerHTML = '';
     const modul = KU[ANSICHTEN[name]];
     if (modul && modul.render) modul.render(el);
-    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'demnaechst' ? 'heute' : name)));
+    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === name));
     themaSetzen();
     if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
       const st = KU.wolke.status();
