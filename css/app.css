@@ -367,3 +367,12 @@ div.feld { margin-bottom: 12px; }
 .plan-zeile .pille.klein { white-space: nowrap; padding: 5px 10px; font-size: 12.5px; }
 .plan-zeile.fertig .plan-titel { color: var(--muted); text-decoration: line-through; cursor: default; }
 .sammel-neu input { padding: 10px 14px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; }
+/* Vorschläge für passendere Abstände */
+.vorschlag { padding: 10px 0; }
+.vorschlag + .vorschlag { border-top: 1px solid var(--line); }
+.vorschlag small { display: block; color: var(--muted); font-size: 12.5px; }
+.vorschlag small.neu { color: var(--ink); }
+.vorschlag-knoepfe { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 6px; }
+.plan-zeile.ist-termin .plan-tag { color: var(--f); }
+.planen-knopf { margin-bottom: 12px; }
+.wann-wahl input { margin-top: 8px; }

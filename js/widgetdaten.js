@@ -19,7 +19,7 @@
     const tage = {};
     // heute: die festgelegte Reihe (fehlt sie, wie sie beim Öffnen entstünde); morgen: Vorschau, nichts festgeschrieben
     const heuteState = state.tage[heute] && state.tage[heute].festgelegt ? state : mod('reihe').festschreiben(state, heute, jetzt);
-    const fest = (st, tag) => mod('reihe').termine(st, tag).map(e => (e.lage.phase === 'vorher' && e.vorher ? Object.assign({}, e, { titel: e.vorher }) : e));
+    const fest = (st, tag) => mod('reihe').termine(st, tag).map(e => (e.lage.phase === 'vorher' && e.vorher ? Object.assign({}, e, { titel: e.vorher }) : e.verabredung && e.uhrzeit ? Object.assign({}, e, { titel: e.uhrzeit + ' ' + e.titel }) : e));
     const offen = [...fest(heuteState, heute), ...mod('reihe').offeneReihe(heuteState, heute)];
     tage[heute] = {
       karten: offen.map(e => karte(state, e, mod('mini').istMiniKarte(heuteState, heute, e.id))),

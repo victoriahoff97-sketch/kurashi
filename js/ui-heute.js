@@ -61,7 +61,9 @@
     const l = e.lage;
     if (!l) return null;
     const kurz = l.soll.slice(8).replace(/^0/, '') + '.' + l.soll.slice(5, 7).replace(/^0/, '') + '.';
+    const uhr = e.verabredung && e.uhrzeit ? e.uhrzeit + ' Uhr' : null;
     if (l.phase === 'vorher') { const n = KU.zeit.abstand(tag, l.soll); return (e.vorher ? e.titel + ' ' : '') + (n === 1 ? 'morgen' : 'in ' + n + ' Tagen') + ' · ' + kurz; }
+    if (e.verabredung) return uhr;
     if (l.frei) return 'einmal im ' + KU.zeit.monatName(l.soll);
     const seit = KU.zeit.abstand(l.soll, tag);
     return seit <= 0 ? null : seit < 7 ? 'seit ' + KU.zeit.wochentagName(l.soll) : 'seit ' + kurz;
@@ -205,8 +207,9 @@
         ? 'Heute ist Ruhetag – das zählt auch. Leg dir für schwere Tage Mini-Varianten an (z. B. „1 Seite lesen“).'
         : 'Noch nichts in der Reihe. Über das Zahnrad ⚙ legst du an, was in dein Jahr gehört.')));
     }
-    gruppe('Gewohnheiten', 'gewohnheiten', e => !KU.reihe.istAufgabe(s, e));
-    gruppe('Aufgaben', 'aufgaben', e => KU.reihe.istAufgabe(s, e));
+    gruppe('Termine', 'termine', e => !!e.verabredung);
+    gruppe('Gewohnheiten', 'gewohnheiten', e => !e.verabredung && !KU.reihe.istAufgabe(s, e));
+    gruppe('Aufgaben', 'aufgaben', e => !e.verabredung && KU.reihe.istAufgabe(s, e));
     if (offen.length) el.append(h('p', { class: 'hinweis-leise' }, 'Antippen: geschafft · lang drücken: Mini-Variante. Zählt beides.'));
     if (gesamt && !offen.length) el.append(h('p', { class: 'geschafft' }, 'Alles für heute ist geschafft. Fertig ist fertig.'));
 

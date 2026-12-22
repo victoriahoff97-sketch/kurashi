@@ -6,6 +6,7 @@
   const TAGE_KURZ = 7;
   const TAGE_LANG = 60;
   let ganzesJahr = false;
+  let kleinkram = false;
   let reiter = 'gesammelt';
   let fertigOffen = false;
 
@@ -23,15 +24,16 @@
       else KU.uiHeute.haken(e, heute, extra);
       if (!e.menge && !e.frosch) melde('✓ ' + e.titel + ' – vorgezogen');
     };
-    return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + farbe + ')' } },
+    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, KU.turnus.text(e)].filter(Boolean).join(' · ');
+    return h('div', { class: 'plan-zeile' + (e.verabredung ? ' ist-termin' : ''), style: { '--f': 'var(--' + farbe + ')' } },
       h('span', { class: 'plan-tag' }, wann),
-      h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(s.eintraege.find(y => y.id === e.id)) }, e.titel, KU.turnus.text(e) ? h('small', {}, KU.turnus.text(e)) : null),
-      h('button', { class: 'kreis-knopf klein', 'aria-label': 'Schon erledigt: ' + e.titel, onclick: schon }));
+      h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(s.eintraege.find(y => y.id === e.id)) }, e.titel, klein ? h('small', {}, klein) : null),
+      e.verabredung ? null : h('button', { class: 'kreis-knopf klein', 'aria-label': 'Schon erledigt: ' + e.titel, onclick: schon }));
   }
 
   // Auf der Heute-Seite: die nächsten 7 Tage, höchstens 4 Zeilen
   function kurz() {
-    const liste = KU.reihe.vorschau(app().state, app().heute(), TAGE_KURZ);
+    const liste = KU.reihe.vorschau(app().state, app().heute(), TAGE_KURZ).filter(x => !KU.reihe.istKleinkram(x.eintrag));
     return h('div', { class: 'karte demnaechst' },
       h('h3', { class: 'plan-kopf' }, 'Demnächst', h('a', { class: 'link', href: '#/aufgaben', onclick: () => { reiter = 'demnaechst'; } }, liste.length > 4 ? 'alle ' + liste.length + ' ›' : 'mehr ›')),
       liste.length ? liste.slice(0, 4).map(zeile) : h('p', { class: 'leise' }, 'In den nächsten 7 Tagen steht nichts Festes an.'));
@@ -43,6 +45,19 @@
     return h('div', { class: 'karte' }, h('h3', {}, n + (n === 1 ? ' Geburtstag steht' : ' Geburtstage stehen') + ' nur einmal drin'),
       h('p', { class: 'leise' }, 'Umgestellt kommen sie jedes Jahr am selben Tag, mit der Geschenkfrage 4 Wochen vorher.'),
       h('button', { class: 'knopf haupt', onclick: () => { app().aendern(s => KU.turnus.jaehrlichMachen(s, app().jetzt())); melde('Geburtstage kommen jetzt jedes Jahr'); } }, 'Jedes Jahr wiederholen'));
+  }
+
+  // Einträge mit unpassendem Abstand: Vorschlag annehmen oder so lassen
+  function vorschlagsKarte() {
+    const liste = KU.turnus.vorschlaege(app().state, app().heute());
+    const geburtstage = geburtstagsHinweis();
+    if (!liste.length) return geburtstage;
+    return h('div', {}, geburtstage, h('div', { class: 'karte' }, h('h3', {}, 'Passendere Abstände'),
+      liste.map(v => h('div', { class: 'vorschlag' },
+        h('div', {}, h('strong', {}, v.titel), h('small', {}, 'bisher: ' + v.alt), h('small', { class: 'neu' }, 'besser: ' + v.neu)),
+        h('div', { class: 'vorschlag-knoepfe' },
+          h('button', { class: 'link', onclick: () => app().aendern(s => KU.turnus.vorschlagAblehnen(s, v.id, app().jetzt())) }, 'So lassen'),
+          h('button', { class: 'pille klein', onclick: () => { app().aendern(s => KU.turnus.vorschlagAnnehmen(s, v.id, app().jetzt())); melde('Umgestellt: ' + v.neu); } }, 'Umstellen'))))));
   }
 
   // Eine gesammelte Aufgabe: abhaken, bearbeiten oder in den heutigen Tag holen
@@ -94,10 +109,12 @@
     const z = KU.zeit;
     // Wöchentliches nur für 2 Wochen zeigen, sonst verdeckt es die Termine
     const nah = z.plusTage(heute, 14);
-    const liste = KU.reihe.vorschau(app().state, heute, ganzesJahr ? 366 : TAGE_LANG)
+    const alles = KU.reihe.vorschau(app().state, heute, ganzesJahr ? 366 : TAGE_LANG);
+    const klein = alles.filter(x => KU.reihe.istKleinkram(x.eintrag)).length;
+    const liste = alles.filter(x => kleinkram || !KU.reihe.istKleinkram(x.eintrag))
       .filter(x => x.tag <= nah || !(x.eintrag.turnus && x.eintrag.turnus.art === 'wochentage') );
-    el.append(h('button', { class: 'knopf haupt', onclick: () => KU.uiEintrag.schnellOeffnen('datum') }, '＋ Etwas planen'));
-    const hinweis = geburtstagsHinweis();
+    el.append(h('button', { class: 'knopf haupt planen-knopf', onclick: () => KU.uiEintrag.schnellOeffnen('datum') }, '＋ Etwas planen'));
+    const hinweis = vorschlagsKarte();
     if (hinweis) el.append(hinweis);
     const woche = z.montag(heute), naechste = z.plusTage(woche, 7), danach = z.plusTage(woche, 14);
     const gruppen = new Map();
@@ -110,8 +127,9 @@
     for (const [name, xs] of gruppen) el.append(h('div', { class: 'karte' }, h('h3', {}, name), xs.map(zeile)));
     if (!liste.length) el.append(h('p', { class: 'leise' }, 'Hier erscheinen Termine, feste Tage und alles, was seltener als alle paar Tage dran ist.'));
     el.append(h('p', { class: 'leise klein' }, 'Titel antippen: bearbeiten oder verschieben · Kreis: schon erledigt. Wöchentliches steht hier nur für die nächsten 14 Tage.'),
-      h('button', { class: 'link', onclick: () => { ganzesJahr = !ganzesJahr; app().zeichnen(); } }, ganzesJahr ? 'Nur 2 Monate zeigen' : 'Das ganze Jahr zeigen'));
+      h('button', { class: 'link', onclick: () => { ganzesJahr = !ganzesJahr; app().zeichnen(); } }, ganzesJahr ? 'Nur 2 Monate zeigen' : 'Das ganze Jahr zeigen'),
+      klein ? h('button', { class: 'link', onclick: () => { kleinkram = !kleinkram; app().zeichnen(); } }, kleinkram ? 'Haushalts-Unterpunkte ausblenden' : 'Haushalts-Unterpunkte zeigen (' + klein + ')') : null);
   }
 
-  root.KU.uiPlan = { render, kurz, geburtstagsHinweis };
+  root.KU.uiPlan = { render, kurz, vorschlagsKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

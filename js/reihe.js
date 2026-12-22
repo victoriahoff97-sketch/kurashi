@@ -24,6 +24,9 @@
     return !!(b && /haus/i.test(b.name)) || (!e.imTracker && (e.alleTage || 0) >= 14);
   }
 
+  // Unterpunkte mit bloßem Abstand (Haushalt): in der Vorschau zusammengefasst, feste Tage nicht
+  const istKleinkram = e => !!e.gruppe && !e.turnus;
+
   // An einen Tag Gebundenes, das heute dran ist: Termine und feste Turnusse. Wird nie festgeschrieben,
   // damit auch erscheint, was erst heute eingetragen wurde. lage: {soll, phase, ueberfaellig}
   function termine(state, tag) {
@@ -34,16 +37,16 @@
       if (!e.aktiv || e.gruppe || nicht.has(e.id) || !rhythmus().faellig(state, e, tag)) continue;
       if (istTermin(e)) {
         // „darf ausfallen“ (etwa Buchclub): nach dem Tag still weg statt rot
-        if (e.darfAusfallen && e.termin < tag) continue;
+        if ((e.darfAusfallen || e.verabredung) && e.termin < tag) continue;
         if (tag < zeit().plusTage(e.termin, -(e.vorlauf || 0))) continue;
         aus.push(Object.assign({}, e, { ueberfaellig: e.termin < tag, lage: { soll: e.termin, phase: e.termin > tag ? 'vorher' : 'tag', ueberfaellig: e.termin < tag } }));
       } else if (e.turnus) {
-        if (t.miniTag && e.turnus.art !== 'jahr') continue; // Sanfter Tag: das hat Zeit bis morgen
+        if (t.miniTag && e.turnus.art !== 'jahr' && !e.verabredung) continue; // Sanfter Tag: das hat Zeit bis morgen
         const lage = turnus().lage(state, e, tag);
         aus.push(Object.assign({}, e, { ueberfaellig: lage.ueberfaellig, lage }));
       }
     }
-    return aus.sort((a, b) => (a.lage.soll < b.lage.soll ? -1 : a.lage.soll > b.lage.soll ? 1 : 0));
+    return aus.sort((a, b) => (a.lage.soll < b.lage.soll ? -1 : a.lage.soll > b.lage.soll ? 1 : (a.uhrzeit || '') < (b.uhrzeit || '') ? -1 : (a.uhrzeit || '') > (b.uhrzeit || '') ? 1 : 0));
   }
 
   // Was kommt in den nächsten Tagen? [{tag, eintrag}] ab morgen; Alltägliches (öfter als alle 5 Tage) bleibt draußen
@@ -62,7 +65,8 @@
       if (wann && e.ab && e.ab > wann) wann = e.ab;
       if (wann && wann > tag && wann <= bis) aus.push({ tag: wann, eintrag: e });
     }
-    return aus.map((x, i) => [x, i]).sort((a, b) => (a[0].tag < b[0].tag ? -1 : a[0].tag > b[0].tag ? 1 : a[1] - b[1])).map(x => x[0]);
+    const uhr = x => x.eintrag.uhrzeit || '';
+    return aus.map((x, i) => [x, i]).sort((a, b) => (a[0].tag < b[0].tag ? -1 : a[0].tag > b[0].tag ? 1 : uhr(a[0]) < uhr(b[0]) ? -1 : uhr(a[0]) > uhr(b[0]) ? 1 : a[1] - b[1])).map(x => x[0]);
   }
 
   function kandidaten(state, tag) {
@@ -199,7 +203,7 @@
     return s;
   }
 
-  const istEinmalig = e => e.aktiv && e.art === 'aufgabe' && !e.zaehler && !e.frei;
+  const istEinmalig = e => e.aktiv && e.art === 'aufgabe' && !e.zaehler && !e.frei && !e.verabredung;
 
   // Die Sammlung: offene einmalige Aufgaben ohne Datum in der Zukunft. Fälliges zuerst, dann die neuesten.
   function gesammelt(state, tag) {
@@ -227,7 +231,7 @@
     return s;
   }
 
-  const api = { gesammelt, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { istKleinkram, gesammelt, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;
