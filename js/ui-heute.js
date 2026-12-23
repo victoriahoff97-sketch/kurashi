@@ -143,9 +143,17 @@
       if (e.menge) frageZahl('Wie viele ' + e.menge + '?' + (fertig.has(e.id) ? ' (kommt dazu)' : ''), n => los({ menge: n }));
       else { los(); melde('✓ ' + e.titel); }
     } }, (fertig.has(e.id) ? '＋ ' : '') + (e.kurz || e.titel));
+    // Haushalts-Unterpunkte, auch wenn sie gerade nicht dran sind (Vorhänge): zugeklappt, damit es kurz bleibt
+    const sammel = s.eintraege.filter(e => e.aktiv && !e.gruppe).map(e => [e, s.eintraege.filter(x => x.aktiv && x.gruppe === e.id && !fertig.has(x.id))]).filter(([, k]) => k.length)
+      .map(([e, kinder]) => h('details', { class: 'mehr-felder' }, h('summary', {}, e.titel + ': einzelne Sache (' + kinder.length + ')'),
+        h('div', { class: 'chips' }, kinder.map(x => h('button', { class: 'chip', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => {
+          KU.dom.schliesse();
+          const los = (opt = {}) => { app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), opt)); melde('✓ ' + x.titel); };
+          if (x.menge) frageZahl('Wie viele ' + x.menge + '?', n => los({ menge: n })); else los();
+        } }, x.titel)))));
     KU.dom.oeffne(h('div', {},
       h('p', { class: 'leise' }, 'Zählt für Kreise, Monats- und Jahresziele.'),
-      h('div', { class: 'chips' }, liste.map(knopf)), freiFeld(tag)), 'Auch gemacht');
+      h('div', { class: 'chips' }, liste.map(knopf)), sammel, freiFeld(tag)), 'Auch gemacht');
   }
 
   function wochenpunkte(tag) {

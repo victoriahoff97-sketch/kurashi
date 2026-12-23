@@ -342,6 +342,10 @@ h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
 .wahl-chip[aria-pressed="true"] { background: var(--thema); border-color: var(--thema); color: #fff; font-weight: 600; }
 .rolle-text { margin: 4px 2px 0; }
 .naechstes { margin: 4px 0 8px; font-weight: 600; font-size: 13.5px; }
+.zuletzt-zeile { display: flex; align-items: flex-end; gap: 10px; }
+.zuletzt-zeile .feld { flex: 1; }
+.zuletzt-zeile .pille { margin-bottom: 12px; --f: var(--ink-2); }
+.zuletzt-zeile[hidden] { display: none; }
 .mehr-felder { margin: 6px 0; }
 .mehr-felder summary { cursor: pointer; color: var(--muted); padding: 6px 0; }
 .wann-wahl { margin-top: 12px; }

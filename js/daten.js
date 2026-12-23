@@ -44,7 +44,7 @@
 
   function erledigen(state, eintragId, jetzt, opt = {}) {
     const s = kopie(state);
-    const tag = tagVon(jetzt);
+    const tag = opt.tag || tagVon(jetzt); // opt.tag: für einen früheren Tag nachgetragen
     const felder = { mini: !!opt.mini, menge: opt.menge ?? null, gefuehltMin: opt.gefuehltMin ?? null, echtMin: opt.echtMin ?? null, geloescht: false, geaendert: jetzt.getTime() };
     if (opt.fuer) felder.fuer = opt.fuer; // vorgezogen: zählt für diesen Tag eines festen Turnus
     const da = s.erledigt.find(e => e.eintragId === eintragId && e.tag === tag);

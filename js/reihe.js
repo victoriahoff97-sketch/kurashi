@@ -193,6 +193,19 @@
     return s;
   }
 
+  // „Zuletzt gemacht am …“: ab diesem Tag zählt der Abstand. Spätere Haken fallen weg, leer nimmt nur den letzten zurück.
+  function zuletztGemacht(state, id, tag, jetzt) {
+    const heute = zeit().tagUndStunde(jetzt).tag;
+    const l = rhythmus().letzte(state, id);
+    if (tag === l || (tag && tag > heute)) return state;
+    if (!tag) return daten().rueckgaengig(state, id, l, jetzt);
+    let s = daten().kopie(state);
+    for (const x of s.erledigt) if (x.eintragId === id && x.tag > tag && !x.geloescht) Object.assign(x, { geloescht: true, geaendert: jetzt.getTime() });
+    if (tag === heute) return unterErledigen(s, id, jetzt);
+    if (rhythmus().heuteErledigt(s, id, tag)) return s;
+    return daten().erledigen(s, id, jetzt, { tag });
+  }
+
   // „Heute nicht“: still aus der heutigen Reihe, morgen entscheidet der Rhythmus neu
   function heuteNicht(state, tag, id, jetzt) {
     const s = daten().kopie(state);
@@ -231,7 +244,7 @@
     return s;
   }
 
-  const api = { istKleinkram, gesammelt, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { zuletztGemacht, istKleinkram, gesammelt, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;
