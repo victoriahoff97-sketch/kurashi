@@ -273,7 +273,6 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .wahl { display: grid; gap: 8px; }
 .wahl-knopf { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
 /* Tagesende: Nachtragen · Volle Tage, darunter die Abendritual-Karte */
-.tagesende { margin: 18px 0 8px; display: grid; gap: 12px; }
 .pillen { display: flex; gap: 8px; }
 .pille { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer; }
 .pille-ico { display: inline-flex; color: var(--muted); }
@@ -408,7 +407,6 @@ button.weg-stufe { cursor: pointer; }
 .weg-zahl strong { font-size: 22px; color: var(--thema); }
 .weg-zahl .leise { font-size: 12px; line-height: 1.25; }
 /* Schmale Handys: die drei Pillen bleiben in der Zeile */
-.tagesende { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 370px) { .pillen { gap: 5px; } .pillen .pille { font-size: 11.5px; padding-left: 3px; padding-right: 3px; gap: 4px; } }
 
 /* Heute: Batterie, Abschnitte in „Dein Tag“, kleine Haken, Monatsziele, Packen */
@@ -470,9 +468,6 @@ h2.abschnitt { font-size: 24px; }
 .tag-ort { margin: -6px 0 10px; font-size: 14px; color: var(--ink-2); }
 .karte { border-radius: 20px; padding: 15px; }
 
-.tag-stand { display: flex; align-items: center; gap: 7px; }
-.stand-zahl { font-family: var(--font-titel); font-size: 23px; line-height: 1; white-space: nowrap; }
-.stand-zahl small { font-size: 16px; color: var(--muted); }
 .ring { flex: none; display: inline-flex; width: 28px; height: 28px; color: var(--thema); }
 .ring svg { width: 100%; height: 100%; }
 .ring circle { fill: none; stroke: currentColor; stroke-width: 3; }
@@ -503,7 +498,6 @@ h2.abschnitt { font-size: 24px; }
 .monat-kopf { padding-right: 48px; }
 
 /* Dein Tag in Blöcken: morgens, mittags, abends */
-.stand-wort { display: block; font-size: 10.5px; line-height: 1.1; color: var(--muted); }
 .dein-tag .kleine-reihe { margin: 10px 0 4px; }
 .block { border-radius: 15px; }
 .block + .block { border-top: 1px solid var(--line); }
@@ -588,22 +582,18 @@ html { scrollbar-color: var(--line-2) transparent; scrollbar-width: thin; backgr
 .heute-kopf .tag-titel.gross { margin: 0; padding: 0; font-size: clamp(20px, 6.5vw, 34px); line-height: 1.1; white-space: nowrap; }
 .heute-kopf .tag-titel.lang { font-size: clamp(17px, 5.1vw, 34px); line-height: 1.35; }
 button.tag-ort { margin: 0; padding: 5px 0; font-size: 15px; color: var(--auf-wasser-2); text-shadow: inherit; }
-.tag-stand { flex: none; align-items: flex-start; }
-.tag-stand .ring { width: 26px; height: 26px; margin-top: 2px; color: var(--auf-wasser); }
-.stand-zahl { font-size: clamp(19px, 5.6vw, 34px); line-height: 1.15; }
-.stand-wort { font-size: 13px; color: var(--auf-wasser-2); text-align: right; }
 .heute-blatt { display: flex; flex-direction: column; margin: 0 -16px -96px; padding: 14px 16px 96px; border-radius: 24px 24px 0 0; background: var(--paper); }
 /* Kästchen: jedes hat oben in der Mitte einen kleinen Balken zum Ziehen */
 .kasten { position: relative; margin-bottom: 14px; }
-.kasten > .karte, .kasten > .tagesende, .kasten > .atem-kachel { margin: 0; }
+.kasten > .karte, .kasten > .atem-kachel, .kasten > .heute-oben > :last-child { margin: 0; }
 .kasten-griff { position: absolute; z-index: 2; top: -9px; left: 50%; width: 96px; height: 24px; margin-left: -48px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .kasten-griff::before { content: ""; position: absolute; top: 14px; left: 34px; width: 28px; height: 4px; border-radius: 4px; background: var(--ink); opacity: .2; }
 .kasten-griff:hover::before, .kasten-griff:focus-visible::before { opacity: .5; }
-.k-ende .kasten-griff { top: -23px; }
+.k-mehr .kasten-griff, .k-widget .kasten-griff { top: -23px; }
+.k-widget .pille { width: 100%; }
 .kasten-kopie { position: fixed; z-index: 60; max-height: 150px; overflow: hidden; margin: 0; padding: 10px; border-radius: 20px; background: var(--card); box-shadow: var(--shadow-lg); pointer-events: none; opacity: .94; }
 .kasten-linie { height: 4px; margin: 0 6px 10px; }
 .kasten-zieht .kasten.gezogen { opacity: .35; }
-.kopf-stand { flex: none; display: grid; justify-items: end; gap: 8px; }
 .heute-kopf .batterie { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 34px; padding: 0 11px; background: var(--batterie-grund); color: var(--auf-wasser); font-size: 13px; text-shadow: none; }
 .plan-titelzeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 50px; }
 .plan-titelzeile .tag-titel { padding-right: 0; }
@@ -688,23 +678,33 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 
   [data-seite="heute"] #ansicht { max-width: none; margin: 0; padding: 16px 20px 24px; background: none; border-radius: 0; }
   [data-seite="heute"] #kopf-status { top: 4px; left: 24px; }
-  #ansicht .heute-kopf { height: auto; padding: 4px 4px 16px; }
+  #ansicht .heute-kopf { height: 27vh; min-height: 170px; padding: 4px 4px 0; }
   .heute-kopf .tag-titel.gross, .heute-kopf .tag-titel.lang { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.1; }
-  .stand-zahl { font-size: 32px; } .stand-wort { font-size: 15px; }
-  .tag-stand .ring { width: 34px; height: 34px; margin-top: 4px; }
-  .heute-blatt { display: grid; grid-template-columns: minmax(300px, 390px) minmax(0, 1fr) minmax(240px, 300px); align-items: start; margin: 0; padding: 0; background: none; border-radius: 0; }
+  .heute-blatt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; align-items: start; margin: 0; padding: 0; background: none; border-radius: 0; }
   #ansicht > .heute-blatt { pointer-events: none; }
-  .heute-blatt > * { pointer-events: auto; }
-  .heute-spalte { grid-row: 1; min-height: 60vh; --kachel: var(--scheibe); }
-  .heute-links { grid-column: 1; } .heute-rechts { grid-column: 3; }
-  .kasten, .heute-oben .karte { margin-bottom: 12px; }
-  .k-tag { padding: 20px 16px 18px; border-radius: 22px; background: var(--scheibe); }
-  .k-tag .kasten-griff { top: -4px; }
+  .heute-spalte > * { pointer-events: auto; }
+  .heute-spalte { min-height: 80px; --kachel: var(--scheibe); }
+  .kasten, .heute-oben .karte { margin-bottom: 14px; }
+  .kasten > .dein-tag { padding: 14px 16px; }
+  .kasten > .dein-tag .block.leer { display: block; }
+  .kasten > .dein-tag .block-liste { padding-bottom: 2px; }
+  .kasten > .dein-tag > p:first-child { margin-top: 2px; }
+  .k-aktionen .aktionen { flex-wrap: wrap; }
   .heute-spalte .karte, .heute-spalte .pille { background: var(--scheibe); }
-  .heute-rechts .mz-reihe { grid-template-columns: minmax(0, 1fr); }
+  .heute-spalte .mz-reihe { grid-template-columns: minmax(0, 1fr); }
   .kasten-zieht .heute-spalte { border-radius: 22px; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--thema) 45%, transparent); }
   .plan-titelzeile { padding-right: 0; }
-  #teich-hinweis { position: fixed; top: auto; bottom: 22px; left: 52%; }
+  #teich-hinweis { position: absolute; top: 21vh; left: 52%; }
 }
+/* Schmaleres oder hochkant gehaltenes Tablet: links die eine Spalte, rechts die beiden anderen untereinander */
+@media (min-width: 900px) and (max-width: 1099px) {
+  .heute-blatt { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
+  .heute-links { grid-row: 1 / span 2; } .heute-mitte, .heute-rechts { grid-column: 2; }
+}
+.akku-stufen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.akku-stufe { display: grid; justify-items: center; gap: 5px; padding: 12px 4px 9px; border: 1px solid var(--line-2); border-radius: 15px; background: none; color: var(--ink-2); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.akku-stufe .batterie-bild svg { width: 46px; height: 25px; }
+.akku-stufe[aria-pressed="false"] .batterie-bild { opacity: .6; }
+.akku-stufe[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); }
 .fest-titel { margin: 18px 0 6px; }
 @media (max-width: 639px) { .voll-zeile .wahl-chip { padding: 5px 8px; } .voll-zeile .wahl-chips { gap: 5px; } .voll-zeile .plan-tag { flex-basis: 54px; } }

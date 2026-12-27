@@ -18,11 +18,12 @@
 
   function starte(ev, ablegen, beimZiehen) {
     const zeile = ev.currentTarget.closest('[data-id]');
-    const karte = zeile.closest('.dein-tag');
+    const karte = zeile.closest('.heute-blatt') || zeile.closest('.dein-tag');
     const gruppe = zeile.closest('[data-gruppe]').getAttribute('data-gruppe'); // „Will ich“ bleibt bei „Will ich“
     const finger = ev.pointerId;
     const startX = ev.clientX, startY = ev.clientY;
-    let y = startY, kopie = null, ziel = null, bild = 0;
+    const nebeneinander = karte.querySelectorAll('[data-spalte]').length > 1; // am Tablet liegen die Tageszeiten in Spalten
+    let x = startX, y = startY, kopie = null, ziel = null, bild = 0;
     const linie = h('div', { class: 'zieh-linie' });
 
     function los() {
@@ -39,7 +40,7 @@
     }
 
     function suche() {
-      const abstand = b => { const r = b.getBoundingClientRect(); return y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0; };
+      const abstand = b => { const r = b.getBoundingClientRect(); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); };
       const block = [...karte.querySelectorAll('[data-block]')].sort((a, b) => abstand(a) - abstand(b))[0];
       const liste = block.querySelector('[data-gruppe="' + gruppe + '"]');
       karte.querySelectorAll('.block.ziel').forEach(b => b.classList.remove('ziel'));
@@ -58,15 +59,15 @@
       if (!zeile.isConnected) return ende(); // inzwischen neu gezeichnet (Abgleich)
       const weg = y < RAND ? -Math.ceil((RAND - y) / 8) : y > innerHeight - RAND - 40 ? Math.ceil((y - innerHeight + RAND + 40) / 8) : 0;
       if (weg) root.scrollBy(0, weg);
-      kopie.style.transform = 'translateY(' + (y - startY) + 'px)';
+      kopie.style.transform = 'translate(' + (nebeneinander ? x - startX : 0) + 'px,' + (y - startY) + 'px)';
       suche();
       bild = requestAnimationFrame(rollen);
     }
 
     function bewegt(e) {
       if (e.pointerId !== finger) return;
-      y = e.clientY;
-      if (!kopie && Math.hypot(e.clientX - startX, y - startY) >= SCHWELLE) los();
+      x = e.clientX; y = e.clientY;
+      if (!kopie && Math.hypot(x - startX, y - startY) >= SCHWELLE) los();
     }
     function ende() {
       cancelAnimationFrame(bild);
@@ -133,7 +134,8 @@
     }
 
     function suche() {
-      const weit = s => { const r = s.getBoundingClientRect(); return x < r.left ? r.left - x : x > r.right ? x - r.right : 0; };
+      // Zuerst zählt, was nebeneinander liegt, dann erst oben und unten
+      const weit = s => { const r = s.getBoundingClientRect(); return Math.max(r.left - x, 0, x - r.right) * 1000 + Math.max(r.top - y, 0, y - r.bottom); };
       const spalte = [...blatt.querySelectorAll('[data-spalte]')].sort((a, b) => weit(a) - weit(b))[0];
       const andere = [...spalte.querySelectorAll(':scope > [data-kasten]')].filter(k => k !== kasten);
       const vor = andere.find(k => { const r = k.getBoundingClientRect(); return y < r.top + Math.min(r.height / 2, 90); });

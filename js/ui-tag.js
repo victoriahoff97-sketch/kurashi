@@ -16,6 +16,13 @@
       h('span', { class: 'batterie-bild', html: bild(st) }), h('span', { class: 'batterie-name' }, nameVon(st)));
   }
 
+  // Tablet: ein eigenes Kästchen, die drei Stufen direkt zum Antippen
+  function akku(tag) {
+    const jetzt = KU.batterie.stufe(app().state, tag);
+    return h('div', { class: 'karte akku' }, h('h3', {}, 'Wie viel geht heute?'), h('div', { class: 'akku-stufen', role: 'group', 'aria-label': 'Batterie' }, KU.batterie.STUFEN.map(([id, name, text]) =>
+      h('button', { class: 'akku-stufe b-' + id, 'aria-pressed': String(id === jetzt), title: text, onclick: () => { if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt())); } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, name)))));
+  }
+
   function batterieFenster(tag) {
     const jetzt = KU.batterie.stufe(app().state, tag);
     oeffne([h('div', { class: 'wahl' }, KU.batterie.STUFEN.map(([id, name, text]) => h('button', { class: 'wahl-knopf batterie-wahl b-' + id + (id === jetzt ? ' an' : ''), 'aria-pressed': String(id === jetzt), onclick: () => {
@@ -162,5 +169,5 @@
         h('button', { class: 'knopf haupt', onclick: () => { const t = feld.value.split('\n'); schliesse(); app().aendern(s => KU.packen.setzen(s, t, app().jetzt())); } }, 'Speichern'))], 'Packliste');
   }
 
-  root.KU.uiTag = { kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
+  root.KU.uiTag = { kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, akku, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

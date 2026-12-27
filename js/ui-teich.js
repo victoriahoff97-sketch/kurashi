@@ -12,6 +12,8 @@
   const leinwand = (w, h) => { const k = document.createElement('canvas'); k.width = Math.max(1, Math.round(w)); k.height = Math.max(1, Math.round(h)); return k; };
   const hell = () => document.documentElement.dataset.aussehen === 'hell';
   const schmal = () => innerWidth < SCHMAL && atem === null;
+  const aufHeute = () => document.body.dataset.seite === 'heute' && atem === null;
+  const FREI = 0.3; // am Tablet gehört auf Heute das obere knappe Drittel den Kois, darunter stehen die Kästchen
   const dreh = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
   // --- Aufbau ---
@@ -51,6 +53,8 @@
       blatt(W * 0.03, H * 0.47, 13, 1, 11); blatt(W * 0.46, H * 0.81, 16, 4.9, 9); blatt(W * 0.53, H * 0.775, 11, 0.7, 12); blatt(W * 0.99, H * 0.4, 14, 2.6, 13);
       bluete(W * 0.8, H * 0.71, 18, T.ROSA); bluete(W * 0.06, H * 0.745, 15, T.CREME); bluete(W * 0.475, H * 0.785, 10, T.ROSA); bluete(W * 0.965, H * 0.8, 11, T.CREME);
     } else {
+      blatt(W * 0.4, H * 0.27, m * 0.07, 0.9, 5); blatt(W * 0.455, H * 0.295, m * 0.05, 5.1, 8); bluete(W * 0.425, H * 0.25, m * 0.042, T.ROSA);
+      blatt(W * 0.985, H * 0.27, m * 0.08, 3.1, 12);
       blatt(W * 0.655, H * 0.02, m * 0.115, 1.9, 1); blatt(W * 0.565, -H * 0.005, m * 0.075, 1.2, 2); blatt(W * 0.64, H * 0.93, m * 0.13, 4.1, 3); blatt(W * 0.545, H * 0.99, m * 0.085, 5.4, 4); blatt(W * 0.7, H, m * 0.07, 0.6, 6);
       blatt(W * 0.95, H * 0.95, m * 0.13, 3.7, 7); blatt(W * 0.86, H, m * 0.075, 4.6, 9);
       bluete(W * 0.61, H * 0.075, m * 0.05, T.CREME); bluete(W * 0.6, H * 0.88, m * 0.07, T.ROSA); bluete(W * 0.9, H * 0.915, m * 0.055, T.CREME);
@@ -59,8 +63,8 @@
 
   function fisch(i, vonLinks) {
     const [art, nr] = ARTEN[i % ARTEN.length], L = laenge * (0.82 + ((i * 37) % 30) / 100);
-    const f = { b: T.koi(L * q, art, nr, i % 3 === 1 ? 0.2 : 0.06), L, x: W * (0.1 + 0.8 * ((i * 0.618) % 1)), y: H * (0.42 + 0.36 * zufall()), w: zufall() * 6.28, v: 12, ph: zufall() * 6, bieg: 0, dw: 0, z: zufall() * 99, nr: i };
-    if (vonLinks) Object.assign(f, { x: -L, y: H * (0.5 + 0.2 * zufall()), w: 0, eile: 1.6 });
+    const f = { b: T.koi(L * q, art, nr, i % 3 === 1 ? 0.2 : 0.06), L, x: W * (0.1 + 0.8 * ((i * 0.618) % 1)), y: H * (schmal() || !aufHeute() ? 0.42 + 0.36 * zufall() : 0.08 + 0.18 * zufall()), w: zufall() * 6.28, v: 12, ph: zufall() * 6, bieg: 0, dw: 0, z: zufall() * 99, nr: i };
+    if (vonLinks) Object.assign(f, { x: -L, y: H * (schmal() || !aufHeute() ? 0.5 + 0.2 * zufall() : 0.12 + 0.12 * zufall()), w: 0, eile: 1.6 });
     return f;
   }
 
@@ -72,7 +76,7 @@
     W = r.width; H = r.height;
     q = Math.min(devicePixelRatio || 1, 1.6);
     cv.width = Math.round(W * q); cv.height = Math.round(H * q);
-    laenge = schmal() ? 58 : Math.min(205, Math.max(W, H) * 0.16);
+    laenge = schmal() ? 58 : Math.min(130, Math.max(W, H) * 0.1);
     wasser();
     pflanze();
     fische = Array.from({ length: anzahl() }, (_, i) => fisch(i));
@@ -91,7 +95,7 @@
     const k = Math.max(0.5, f.L / 200), klein = schmal();
     let v = atem !== null ? 9 : 17;
     // Am Handy schwimmen sie unter der Schrift, sonst überall. Jeder hat sein eigenes nächstes Ziel, so verteilen sie sich
-    const rand = f.L * 0.7, oben = klein ? H * 0.33 : rand * 0.7, unten = klein ? H * 0.78 : H - rand * 0.7;
+    const rand = f.L * 0.7, oben = klein ? H * 0.33 : rand * 0.7, unten = klein ? H * 0.78 : aufHeute() ? H * FREI - f.L * 0.12 : H - rand * 0.7;
     f.bis = (f.bis || 0) - d;
     if (f.bis <= 0 || Math.hypot(f.zx - f.x, f.zy - f.y) < f.L * 0.6) Object.assign(f, { zx: rand + zufall() * (W - 2 * rand), zy: oben + zufall() * (unten - oben), bis: 9 + zufall() * 14 });
     let ziel = f.w + dreh(f.w, Math.atan2(f.zy - f.y, f.zx - f.x)) * 0.45 + Math.sin(f.z * 0.5 + f.nr * 2) * 0.35;

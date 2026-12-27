@@ -1,13 +1,14 @@
 // Die Kästchen auf Heute: in welcher Spalte und Reihenfolge sie stehen. Gilt je Gerät, denn Handy (eine Spalte)
-// und Tablet (zwei Spalten) brauchen Verschiedenes. Gespeichert wird {schmal: {eins: [ids]}, breit: {links: [ids], rechts: [ids]}}.
+// und Tablet (drei Spalten) brauchen Verschiedenes. Gespeichert wird {schmal: {eins: [ids]}, drei: {links: [ids], mitte: [ids], rechts: [ids]}}.
+// Am Handy ist „Dein Tag“ ein Kästchen und die Batterie steht im Kopf; am Tablet hat jede Tageszeit ihr eigenes.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const ORT = 'kurashi-kaesten';
   const START = {
-    schmal: { eins: ['tag', 'packen', 'atmen', 'monat', 'bewerbung', 'demnaechst', 'ende'] },
-    breit: { links: ['tag'], rechts: ['packen', 'atmen', 'monat', 'bewerbung', 'demnaechst', 'ende'] },
+    schmal: { eins: ['hinweise', 'tag', 'packen', 'atmen', 'monat', 'bewerbung', 'demnaechst', 'mehr', 'widget', 'ritual'] },
+    drei: { links: ['termine', 'morgens', 'aktionen', 'packen', 'demnaechst', 'monat'], mitte: ['hinweise', 'mittags', 'bewerbung'], rechts: ['akku', 'abends', 'atmen', 'mehr', 'widget', 'ritual'] },
   };
-  const art = breit => (breit ? 'breit' : 'schmal');
+  const art = breit => (breit ? 'drei' : 'schmal');
 
   // Die ganze Anordnung, auch mit Kästchen, die gerade nicht zu sehen sind. Neue kommen hinter ihren üblichen Vorgänger
   function anordnung(alles, breit) {
