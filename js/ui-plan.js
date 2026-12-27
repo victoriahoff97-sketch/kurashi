@@ -100,12 +100,7 @@
     const heute = app().heute();
     let a = KU.reihe.abgelegt(s, heute, filter);
     if (filter !== undefined && !a.jeBereich.get(filter)) { filter = undefined; a = KU.reihe.abgelegt(s, heute); }
-    const feld = h('input', { type: 'text', placeholder: 'Was geht dir im Kopf herum?', 'aria-label': 'Etwas ablegen', enterkeyhint: 'done' });
-    const dazu = () => { const v = feld.value.trim(); if (!v) return feld.focus(); KU.uiEintrag.schnell(v, null, filter ? { bereich: filter } : {}); const neu = document.querySelector('.sammel-neu input'); if (neu) neu.focus(); };
-    feld.addEventListener('keydown', ev => { if (ev.key === 'Enter') dazu(); });
-    el.append(h('div', { class: 'sammel-neu' }, feld,
-      h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
-      h('button', { class: 'knopf rund haupt', 'aria-label': 'Ablegen', onclick: dazu }, '＋')));
+    el.append(h('div', { class: 'karte' }, h('h3', {}, 'Kopf leeren'), KU.uiKopf.feld({ dazu: () => (filter ? { bereich: filter } : {}) })));
     if (a.jeBereich.size > 1) {
       const chip = (id, name, n) => h('button', { class: 'wahl-chip', 'aria-pressed': String(filter === id), onclick: () => { filter = id; app().zeichnen(); } }, name + ' ' + n);
       el.append(h('div', { class: 'wahl-chips ablage-filter' }, chip(undefined, 'Alles', a.anzahl),
@@ -133,7 +128,7 @@
   function render(el) {
     const n = KU.reihe.abgelegt(app().state, app().heute()).anzahl;
     const knopf = (id, text) => h('button', { class: 'wahl-chip', 'aria-pressed': String(reiter === id), onclick: () => { reiter = id; app().zeichnen(); } }, text);
-    el.append(h('h1', { class: 'tag-titel' }, 'Aufgaben'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Abgelegt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst'), knopf('bewerbung', 'Bewerbung')));
+    el.append(h('h1', { class: 'tag-titel' }, 'To-dos'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Abgelegt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst'), knopf('bewerbung', 'Bewerbung')));
     ({ abgelegt: abgelegtSeite, demnaechst: demnaechstSeite, bewerbung: KU.uiBewerbung.seite })[reiter](el);
   }
 

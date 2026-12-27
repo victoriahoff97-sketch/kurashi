@@ -49,7 +49,7 @@
     zeichnen();
   }
 
-  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', aufgaben: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', sport: 'uiSport', anmelden: 'uiAnmelden' };
+  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', aufgaben: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', sport: 'uiSport', weg: 'uiWeg', anmelden: 'uiAnmelden' };
   function ansicht() {
     const name = (location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
     return ANSICHTEN[name] ? name : 'heute';
@@ -61,7 +61,7 @@
     el.innerHTML = '';
     const modul = KU[ANSICHTEN[name]];
     if (modul && modul.render) modul.render(el);
-    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'sport' ? 'jahr' : name)));
+    document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'sport' || name === 'weg' ? 'jahr' : name)));
     themaSetzen();
     if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
       const st = KU.wolke.status();
@@ -73,6 +73,9 @@
     const m = KU.zeit.monat(heute());
     const id = (state.monate[m] && state.monate[m].thema) || KU.themen.vorschlag(m);
     const t = KU.themen.finde(id);
+    // Die Seite nimmt oben die Stimmung der Tageszeit an (Farben in app.css)
+    const stunde = KU.zeit.tagUndStunde(jetzt()).stunde;
+    document.documentElement.dataset.licht = stunde < 11 ? 'morgen' : stunde < 17 ? 'tag' : stunde < 21 ? 'abend' : 'nacht';
     document.documentElement.style.setProperty('--thema', 'var(--' + t.akzent + ')');
     document.documentElement.style.setProperty('--thema-soft', 'var(--' + t.akzent + '-soft)');
   }
@@ -96,6 +99,7 @@
 
   // Zurück-Taste der Android-Hülle: offenes Fenster schließen, sonst zur Heute-Seite; true = erledigt
   function zurueck() {
+    if (KU.uiAtem.offen()) { KU.uiAtem.schliessen(); return true; }
     if (document.querySelector('.fenster-hg')) { KU.dom.schliesse(); return true; }
     if (ansicht() !== 'heute') { location.hash = '#/heute'; return true; }
     return false;
@@ -107,7 +111,10 @@
     aktionenUebernehmen();
     root.addEventListener('hashchange', () => { zeichnen(); root.scrollTo(0, 0); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) auffrischen(); });
-    setInterval(() => { if (heute() !== letzterTag) { letzterTag = heute(); zeichnen(); } }, 60000);
+    // Neuer Tag oder nächster Block (mittags, abends): neu zeichnen
+    const dran = () => KU.tagesplan.jetztDran(state, KU.zeit.tagUndStunde(jetzt()).stunde, heute());
+    let letzterBlock = dran();
+    setInterval(() => { if (heute() !== letzterTag || dran() !== letzterBlock) { letzterTag = heute(); letzterBlock = dran(); zeichnen(); } }, 60000);
     zeichnen();
     if (KU.wolke && KU.wolke.start) KU.wolke.start(ersetzen);
     if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

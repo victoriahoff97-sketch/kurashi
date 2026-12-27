@@ -16,6 +16,9 @@
   const reihen = state => state.eintraege.filter(e => e.aktiv && e.imTracker)
     .sort((a, b) => (a.erstellt < b.erstellt ? -1 : a.erstellt > b.erstellt ? 1 : 0)).slice(0, MAX_REIHEN);
 
+  // Kreis mit Punkt nur für selbst gewählte Mini-Varianten; bei wenig Batterie zählt Kleines ganz
+  const klein = er => !!er.mini && !er.ganz;
+
   function index(state) {
     const m = new Map();
     for (const e of daten().gezaehlt(state)) m.set(e.eintragId + '|' + e.tag, e);
@@ -30,7 +33,7 @@
       tage: tage.map(t => {
         if (t > heute) return 'zukunft';
         const er = idx.get(e.id + '|' + t);
-        return er ? (er.mini ? 'mini' : 'voll') : 'leer';
+        return er ? (klein(er) ? 'mini' : 'voll') : 'leer';
       }),
     }));
   }
@@ -52,7 +55,7 @@
       if (!b) continue;
       const k = b + '|' + er.tag;
       if (!m.has(k)) m.set(k, []);
-      m.get(k).push({ e, mini: !!er.mini });
+      m.get(k).push({ e, mini: klein(er) });
     }
     return m;
   }
@@ -102,7 +105,7 @@
       id: b.id, name: b.name, farbe: b.farbe,
       tage: tage.map(t => (t > heute ? 'zukunft' : zustand(m.get(b.id + '|' + t)))),
       gewohnheiten: unterzeilen(state, b.id).map(e => {
-        const z = tage.map(t => { if (t > heute) return 'zukunft'; const er = idx.get(e.id + '|' + t); return er ? (er.mini ? 'mini' : 'voll') : 'leer'; });
+        const z = tage.map(t => { if (t > heute) return 'zukunft'; const er = idx.get(e.id + '|' + t); return er ? (klein(er) ? 'mini' : 'voll') : 'leer'; });
         return { id: e.id, titel: e.kurz || e.titel.split(':')[0], tage: z, anzahl: z.filter(x => x === 'voll' || x === 'mini').length };
       }),
     }));

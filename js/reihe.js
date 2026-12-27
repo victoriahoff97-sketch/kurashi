@@ -11,6 +11,8 @@
 
   const ruhe = () => (inNode ? require('./ruhe.js') : root.KU.ruhe);
   const mini = () => (inNode ? require('./mini.js') : root.KU.mini);
+  const batterie = () => (inNode ? require('./batterie.js') : root.KU.batterie);
+  const weg = () => (inNode ? require('./weg.js') : root.KU.weg);
   const bewerbung = () => (inNode ? require('./bewerbung.js') : root.KU.bewerbung);
 
   const FROSCH_INDEX = 2;
@@ -79,7 +81,7 @@
     // Unterpunkte (Haushalt) laufen über ihre Sammelkarte, Zähler (WaniKani-Level) über die Zielseite
     // Schritte einer Bewerbung stehen auf ihrer eigenen Karte, in die Reihe kommen sie nur auf Wunsch
     const vomWeg = bewerbung().istSchritt(state);
-    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
+    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !e.weg && !e.wegVon && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
     const gewohnheiten = offen.filter(e => e.art === 'gewohnheit')
       .sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
     const seit = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) : Infinity; };
@@ -116,6 +118,11 @@
     return aus;
   }
 
+  // Ein voller Tag baut eine kleine Reihe, außer die Batterie steht ausdrücklich auf voll
+  const kleinerTag = (state, tag) => ruhe().istVoll(state, tag) && batterie().stufe(state, tag) !== 'voll';
+  // Was laufende Wege heute zeigen, steht neben der Reihe und nimmt ihr den Platz weg
+  const wegPlaetze = (state, tag) => weg().heute(state, tag, true).length;
+
   // Voller Tag: Festes und höchstens zwei Kleinigkeiten (gewählte Karten, sonst irgendwelche mit Mini-Variante)
   function volleReihe(state, tag) {
     const alle = kandidaten(state, tag);
@@ -129,7 +136,7 @@
     const alle = kandidaten(state, tag).filter(e => !ruhe().ruht(state, e, tag));
     const immer = alle.filter(e => e.immer);
     const f = frosch(state, tag);
-    const platz = Math.max(0, plan.karten - immer.length - (f ? 1 : 0));
+    const platz = Math.max(0, plan.karten - wegPlaetze(state, tag) - immer.length - (f ? 1 : 0));
     // Seltenes zuerst (Paarabend, Training): Tägliches ist morgen ohnehin wieder dran
     const proWoche = e => e.proWoche || 7 / (e.alleTage || 1);
     const wichtig = alle.filter(e => e.art === 'gewohnheit' && !e.immer).sort((a, b) => proWoche(a) - proWoche(b) || Number(!!b.vollTag) - Number(!!a.vollTag));
@@ -143,7 +150,7 @@
   // Die Reihe eines Tages; was am Abend davor „Morgen zuerst“ war, steht ganz oben
   function baue(state, tag) {
     const plan = ruhe().plan(state, tag);
-    const liste = ruhe().istVoll(state, tag) ? volleReihe(state, tag) : plan ? ruhigeReihe(state, tag, plan) : normaleReihe(state, tag);
+    const liste = kleinerTag(state, tag) ? volleReihe(state, tag) : plan ? ruhigeReihe(state, tag, plan) : normaleReihe(state, tag);
     const z = state.eintraege.find(e => e.id === ruhe().zuerst(state, tag));
     if (!z || !rhythmus().faellig(state, z, tag) || termine(state, tag).some(e => e.id === z.id)) return liste;
     return [z.id, ...liste.filter(id => id !== z.id)];
@@ -155,7 +162,7 @@
     const alle = kandidaten(state, tag);
     // „immer dabei“ (Katzenklo, Küchen-Runde …) steht zuerst und wird nie verdrängt
     const immer = alle.filter(e => e.immer);
-    const platz = Math.max(0, groesse - immer.length);
+    const platz = Math.max(0, groesse - wegPlaetze(state, tag) - immer.length);
     const rest = alle.filter(e => !e.immer);
     const gemischt = mische(rest, platz - (f && platz > 0 ? 1 : 0), undefined);
     // Vorrang: fällt der am längsten fällige Mensch oder die älteste Aufgabe heraus, ersetzt er die letzte Gewohnheit
@@ -178,7 +185,7 @@
   }
 
   // An einem vollen Tag liegen die Karten gleich auf ihrer Mini-Variante
-  const miniKarten = (state, tag, ids) => (ruhe().istVoll(state, tag) ? ids.filter(id => { const e = state.eintraege.find(x => x.id === id); return e && e.mini && e.mini.trim(); }) : []);
+  const miniKarten = (state, tag, ids) => (kleinerTag(state, tag) ? ids.filter(id => { const e = state.eintraege.find(x => x.id === id); return e && e.mini && e.mini.trim(); }) : []);
 
   // Der Tag wurde voll (oder doch nicht), der Winterplan geändert: eine schon festgelegte Reihe neu bauen
   function neuBauen(state, tag, jetzt) {
@@ -187,7 +194,7 @@
     const s = daten().kopie(state);
     // Was heute schon geschafft ist, zählt zur Größe der Reihe; sonst kämen beim Neubauen Karten dazu
     const plan = ruhe().plan(state, tag);
-    const groesse = ruhe().istVoll(state, tag) ? Infinity : plan ? plan.karten : state.einstellungen.reihengroesse[zeit().wochentag(tag)] ?? 7;
+    const groesse = kleinerTag(state, tag) ? Infinity : plan ? plan.karten : state.einstellungen.reihengroesse[zeit().wochentag(tag)] ?? 7;
     const ids = baue(state, tag).slice(0, Math.max(0, groesse - erledigteHeute(state, tag).length));
     Object.assign(s.tage[tag], { reihe: ids, extra: [], miniKarten: miniKarten(state, tag, ids), geaendert: jetzt.getTime() });
     return s;
@@ -212,6 +219,7 @@
     const letzte = s.eintraege.find(e => e.id === [...t.reihe, ...t.extra].slice(-1)[0]);
     const neu = mische(kandidaten(s, tag).filter(e => !schon.has(e.id)), n, letzte ? letzte.bereich : undefined).map(e => e.id);
     t.extra.push(...neu);
+    t.geholt = [...new Set([...(t.geholt || []), ...neu])];
     if (neu.length) t.geaendert = jetzt.getTime();
     return { state: s, neu: neu.length };
   }
@@ -284,7 +292,7 @@
     const heute = new Set([...(t.reihe || []), ...(t.extra || [])].filter(id => !(t.nicht || []).includes(id)));
     const sonntag = zeit().wochenTage(tag)[6];
     const versteckt = bewerbung().versteckt(state);
-    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && !versteckt(e) && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
+    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && !versteckt(e) && !e.wegVon && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
       && !(e.termin && e.termin < tag && (e.darfAusfallen || e.verabredung)) && !rhythmus().letzte(state, e.id));
     const jeBereich = new Map();
     for (const [e] of offen) jeBereich.set(e.bereich || '', (jeBereich.get(e.bereich || '') || 0) + 1);
@@ -307,12 +315,13 @@
     const s = daten().kopie(festschreiben(state, tag, jetzt));
     const t = s.tage[tag];
     t.nicht = (t.nicht || []).filter(x => x !== id);
+    t.geholt = [...new Set([...(t.geholt || []), id])];
     if (![...t.reihe, ...t.extra].includes(id)) t.extra.push(id);
     t.geaendert = jetzt.getTime();
     return s;
   }
 
-  const api = { zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

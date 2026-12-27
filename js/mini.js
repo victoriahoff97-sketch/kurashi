@@ -1,18 +1,18 @@
-// Mini-Tag: „Heute geht nicht viel“. Die Reihe schrumpft auf 1–2 Mini-Varianten, die voll zählen.
-// Regel: bis zu 2 Mini-Tage pro Woche; ab dem dritten fragt die App sanft nach.
+// Mini-Varianten einzelner Karten. Der Mini-Tag („Sanfter Tag“) ist durch die Batterie ersetzt (batterie.js);
+// starten/beenden bleiben für Tage, die ein Gerät mit der alten Version so angelegt hat.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
-  const zeit = () => (inNode ? require('./zeit.js') : root.KU.zeit);
+  const batterie = () => (inNode ? require('./batterie.js') : root.KU.batterie);
+  const weg = () => (inNode ? require('./weg.js') : root.KU.weg);
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
   const rhythmus = () => (inNode ? require('./rhythmus.js') : root.KU.rhythmus);
 
   const MAX_KARTEN = 2;
-  const FREI_PRO_WOCHE = 2;
 
   function auswahl(state, tag) {
     const r = rhythmus();
     const immer = state.eintraege.filter(e => e.aktiv && e.immer && r.faellig(state, e, tag)).map(e => e.id);
-    const mitMini = state.eintraege.filter(e => e.aktiv && !e.immer && e.mini && e.mini.trim() && !r.heuteErledigt(state, e.id, tag));
+    const mitMini = state.eintraege.filter(e => e.aktiv && !e.immer && !e.weg && !e.wegVon && e.mini && e.mini.trim() && !r.heuteErledigt(state, e.id, tag));
     const gew = mitMini.filter(e => e.art === 'gewohnheit').sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
     const rest = mitMini.filter(e => e.art !== 'gewohnheit');
     return [...immer, ...[...gew, ...rest].slice(0, MAX_KARTEN).map(e => e.id)];
@@ -40,12 +40,18 @@
     return s;
   }
 
-  const inWoche = (state, tag) => zeit().wochenTage(tag).filter(t => state.tage[t] && state.tage[t].miniTag).length;
-  const nachfragen = (state, tag) => inWoche(state, tag) > FREI_PRO_WOCHE;
   const istMiniKarte = (state, tag, eintragId) => {
     const t = state.tage[tag];
-    return !!(t && ((t.miniTag && (t.reihe || []).includes(eintragId)) || (t.miniKarten || []).includes(eintragId)));
+    return !!(t && ((t.miniTag && (t.reihe || []).includes(eintragId)) || (t.miniKarten || []).includes(eintragId))) || batterie().istMini(state, tag, eintragId);
   };
+
+  // Womit eine Karte abgehakt wird: {mini, ganz}. Ganz: klein gemacht, der Kreis wird trotzdem voll.
+  function optionen(state, tag, eintragId) {
+    const e = state.eintraege.find(x => x.id === eintragId);
+    const klein = !!(e && e.weg) && weg().stufe(state, eintragId, tag) === 'klein';
+    const mini = klein || istMiniKarte(state, tag, eintragId);
+    return { mini, ganz: mini && (klein || batterie().stufe(state, tag) !== 'voll') };
+  }
 
   // Eine einzelne Karte auf ihre Mini-Variante drehen (und zurück) – an einem normalen Tag
   function miniUmschalten(state, tag, eintragId, jetzt) {
@@ -57,7 +63,7 @@
     return s;
   }
 
-  const api = { auswahl, starten, beenden, inWoche, nachfragen, istMiniKarte, miniUmschalten };
+  const api = { auswahl, starten, beenden, istMiniKarte, optionen, miniUmschalten };
   root.KU = root.KU || {};
   root.KU.mini = api;
   if (inNode) module.exports = api;

@@ -3,7 +3,7 @@
   const KU = root.KU;
   const { h, oeffne, schliesse, melde, farbStil } = KU.dom;
   const FARBEN = ['matcha', 'fuji', 'yamabuki', 'momo', 'sora', 'ai', 'shu', 'daidai', 'sakura', 'murasaki', 'budo', 'cha'];
-  const ARTNAME = { gewohnheit: 'Gewohnheit', schritt: 'Ziel-Schritt', aufgabe: 'Aufgabe', mensch: 'Mensch' };
+  const ARTNAME = { gewohnheit: 'Gewohnheit', schritt: 'Ziel-Schritt', aufgabe: 'To-do', mensch: 'Mensch' };
   const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 
   const app = () => KU.app;
@@ -50,7 +50,7 @@
     const zuletztAlt = (e.id && KU.rhythmus.letzte(s, e.id)) || '';
     const f = {
       titel: text(e.titel, e.art === 'mensch' ? 'z. B. Lisa schreiben' : 'Was ist zu tun?'),
-      rolle: wahlChips([['aufgabe', 'Aufgabe'], ['gewohnheit', 'Gewohnheit'], ['termin', 'Termin']], e.verabredung ? 'termin' : KU.reihe.istAufgabe(s, e) ? 'aufgabe' : 'gewohnheit', false, () => {
+      rolle: wahlChips([['gewohnheit', 'Gewohnheit'], ['aufgabe', 'To-do'], ['termin', 'Termin']], e.verabredung ? 'termin' : KU.reihe.istAufgabe(s, e) ? 'aufgabe' : 'gewohnheit', false, () => {
         if (f.rolle.wert() === 'termin' && f.wann.value === 'irgendwann') f.wann.value = 'datum';
         neu();
       }),
@@ -75,10 +75,11 @@
       vorlauf: beiEingabe(auswahl(tageOpt([[0, 'nicht vorher erinnern'], [1, '1 Tag vorher'], [3, '3 Tage vorher'], [7, '1 Woche vorher'], [14, '2 Wochen vorher'], [28, '4 Wochen vorher'], [56, '8 Wochen vorher']], e.vorlauf || 0), e.vorlauf || 0)),
       vorher: text(e.vorher, 'z. B. Geschenk besorgen'),
       ab: beiEingabe(h('input', { type: 'date', value: e.ab || '' })),
-      frosch: haekchen(e.frosch), ersterSchritt: text(e.ersterSchritt, 'z. B. Nummer raussuchen'),
+      frosch: haekchen(e.frosch), ersterSchritt: text(e.ersterSchritt, 'z. B. ' + KU.anfang.ersterSchritt({ art: e.art, titel: e.titel || 'anrufen' })),
       mini: text(e.mini, 'z. B. 1 Seite lesen'), menge: text(e.menge, 'z. B. km'),
       ziel: auswahl(zielOpt, e.zielId), link: text(e.link, 'https://…'), imTracker: haekchen(e.imTracker), sport: haekchen(KU.sport.istSport(Object.assign({ aktiv: true }, e))), kurz: text(e.kurz, 'z. B. WaniKani'),
-      darfAusfallen: haekchen(e.darfAusfallen), immer: haekchen(e.immer),
+      darfAusfallen: haekchen(e.darfAusfallen), immer: haekchen(e.immer), packen: haekchen(e.packen),
+      tageszeit: wahlChips(KU.anfang.ZEITEN, KU.anfang.tageszeit(Object.assign({ titel: '' }, e))),
       gruppe: auswahl([['', 'eigene Karte in der Reihe'], ...s.eintraege.filter(x => x.aktiv && x.art === 'gewohnheit' && !x.gruppe && !x.turnus && x.id !== e.id).map(x => [x.id, 'Unterpunkt von „' + x.titel + '“'])], e.gruppe),
     };
 
@@ -108,6 +109,7 @@
     const haupt = [
       zeile(feld('Titel', f.titel)),
       zeile(h('div', { class: 'feld' }, h('span', {}, 'Was ist es?'), f.rolle.el, erklaerung), () => kannRolle),
+      zeile(h('div', { class: 'feld' }, h('span', {}, 'Wann am Tag?'), f.tageszeit.el), () => !termin()),
       zeile(feld('Bereich', f.bereich)),
       zeile(feld('Wann?', f.wann), () => e.art !== 'schritt'),
       zeile(feld('Datum', f.datum), w('datum')),
@@ -123,6 +125,7 @@
       zeile(h('div', { class: 'feld' }, h('span', {}, 'Nur in diesen Monaten (nichts gewählt = immer)'), f.monate.el), w('monatfrei', 'monatstag', 'monatwtag')),
       zeile(h('div', { class: 'feld-reihe' }, feld('Tag', f.jahrTag), feld('Monat', f.jahrMonat)), w('jahr')),
       zeile(feld('Uhrzeit (optional)', f.uhrzeit), termin),
+      zeile(h('label', { class: 'schalter' }, f.packen, ' Am Abend vorher ans Packen erinnern'), termin),
       zeile(feld('Spielraum', f.spielraum), () => !termin() && w('wochentage', 'monatstag', 'monatwtag', 'monatfrei')()),
       zeile(feld('Erinnerung', f.vorlauf), w('datum', 'jahr', 'monatstag', 'monatwtag')),
       zeile(feld('Woran dann erinnern? (optional)', f.vorher), () => w('datum', 'jahr', 'monatstag', 'monatwtag')() && Number(f.vorlauf.value) > 0),
@@ -137,7 +140,7 @@
       zeile(h('label', { class: 'schalter' }, f.immer, ' Immer dabei – jeden Tag ganz oben'), w('woche', 'tage')),
       zeile(feld('Wo erscheint es?', f.gruppe), () => !termin() && immerWieder() && e.art !== 'mensch'),
       zeile(h('label', { class: 'schalter' }, f.frosch, ' Frosch – fällt mir schwer'), () => !termin() && kannRolle && einmal()),
-      zeile(feld('Kleinster erster Schritt', f.ersterSchritt), () => !termin() && kannRolle && einmal()),
+      zeile(feld('Kleinster erster Schritt (unter 30 Sekunden)', f.ersterSchritt), () => !termin()),
       zeile(feld('Gehört zu Ziel', f.ziel), () => e.art !== 'mensch'),
       zeile(feld('Link (z. B. andere App)', f.link), () => e.art !== 'schritt'),
       zeile(h('label', { class: 'schalter' }, f.imTracker, ' Eigene Punkt-Reihe auf der Monatsseite (Strähne)'), immerWieder),
@@ -171,17 +174,20 @@
     const speichern = () => {
       const stopp = m => { fehler.textContent = m; fehler.scrollIntoView({ block: 'nearest' }); };
       if (!f.titel.value.trim()) return stopp('Bitte einen Titel eingeben.');
-      const felder = { id: e.id, titel: f.titel.value, bereich: f.bereich.value || null, zielId: e.art === 'mensch' ? null : f.ziel.value || null, link: f.link.value.trim() || null };
+      const felder = { id: e.id, titel: f.titel.value, bereich: f.bereich.value || null, zielId: e.art === 'mensch' ? null : f.ziel.value || null, link: f.link.value.trim() || null, ersterSchritt: f.ersterSchritt.value.trim() };
+      // Nur eine bewusst andere Tageszeit wird gemerkt, sonst entscheidet weiter der Titel
+      const zeitWahl = f.tageszeit.wert();
+      felder.tageszeit = zeitWahl === KU.anfang.tageszeit({ titel: felder.titel }) || (!e.tageszeit && zeitWahl === KU.anfang.tageszeit(Object.assign({ titel: '' }, e))) ? null : zeitWahl;
       const wann = f.wann.value;
       const ist = termin();
       if (ist && !w('datum', 'wochentage', 'monatfrei', 'monatstag', 'monatwtag', 'jahr')()) return stopp('Ein Termin braucht ein Datum oder feste Tage.');
-      if (kannRolle) Object.assign(felder, { verabredung: ist, uhrzeit: ist ? f.uhrzeit.value || null : null });
+      if (kannRolle) Object.assign(felder, { verabredung: ist, uhrzeit: ist ? f.uhrzeit.value || null : null, packen: ist && f.packen.checked });
       if (e.art === 'schritt') felder.art = 'schritt';
       else if (einmal()) {
         if (wann === 'datum' && !f.datum.value) return stopp('An welchem Datum?');
         const vorlauf = wann === 'datum' ? Number(f.vorlauf.value) : 0;
         Object.assign(felder, { art: 'aufgabe', pflicht: f.rolle.wert() === 'aufgabe', termin: wann === 'datum' ? f.datum.value : null, turnus: null, proWoche: null, alleTage: null, ab: null, gruppe: null, imTracker: false,
-          vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: 0, frosch: !ist && f.frosch.checked, ersterSchritt: f.ersterSchritt.value.trim(), darfAusfallen: wann === 'datum' && f.darfAusfallen.checked });
+          vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: 0, frosch: !ist && f.frosch.checked, darfAusfallen: wann === 'datum' && f.darfAusfallen.checked });
       } else {
         const n = wann === 'woche' ? Math.round(Number(f.proWoche.value)) : abstandTage();
         if ((wann === 'woche' || wann === 'tage') && !(n >= 1)) return stopp('Wie oft? Bitte eine Zahl ab 1.');
@@ -281,7 +287,7 @@
     const t = String(textWert || '').trim();
     if (!t) return;
     app().aendern(s => KU.daten.eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: t, termin: termin || null }, dazu), app().jetzt()).state);
-    melde(!termin ? 'Abgelegt. Du musst es dir nicht merken.' : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den Aufgaben') : 'Geplant für ' + wannLang(termin));
+    melde(!termin ? 'Abgelegt. Du musst es dir nicht merken.' : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den To-dos') : 'Geplant für ' + wannLang(termin));
   }
 
   // Text + Wann: heute, morgen, übermorgen, ein Datum oder irgendwann
@@ -290,7 +296,7 @@
     const f = h('input', { type: 'text', placeholder: 'z. B. Paket wegbringen' });
     const datum = h('input', { type: 'date', value: plus(3), min: app().heute(), 'aria-label': 'Datum' });
     const wahl = wahlChips([['irgendwann', 'Irgendwann'], ['0', 'Heute'], ['1', 'Morgen'], ['2', 'Übermorgen'], ['datum', 'Datum …']], wann, false, () => zeigen());
-    const was = wahlChips([['aufgabe', 'Aufgabe'], ['termin', 'Termin']], 'aufgabe', false, () => zeigen());
+    const was = wahlChips([['aufgabe', 'To-do'], ['termin', 'Termin']], 'aufgabe', false, () => zeigen());
     const uhrzeit = h('input', { type: 'time', 'aria-label': 'Uhrzeit (optional)' });
     const wasFeld = h('div', { class: 'feld wann-wahl' }, h('span', {}, 'Was ist es?'), was.el, uhrzeit);
     const istTermin = () => wahl.wert() !== 'irgendwann' && was.wert() === 'termin';
@@ -307,23 +313,23 @@
   }
 
   // Sprache: in der Android-Hülle über Huelle.sprechen (ruft KU_sprache(text)), sonst Web Speech, sonst Tippen.
-  function sprechen() {
+  function sprechen(fertig = KU.uiKopf.ablegen) {
     const huelle = root.Huelle;
     if (huelle && typeof huelle.sprechen === 'function') {
-      root.KU_sprache = t => { root.KU_sprache = () => {}; if (typeof t === 'string' && t.trim()) schnell(t); };
-      try { huelle.sprechen(); } catch (e) { schnellOeffnen(); }
+      root.KU_sprache = t => { root.KU_sprache = () => {}; if (typeof t === 'string' && t.trim()) fertig(t); };
+      try { huelle.sprechen(); } catch (e) { KU.uiKopf.oeffnen(); }
       return;
     }
     const Erkennung = root.SpeechRecognition || root.webkitSpeechRecognition;
-    if (!Erkennung) { schnellOeffnen(); return; }
+    if (!Erkennung) { KU.uiKopf.oeffnen(); return; }
     let ergebnis = '';
     const r = new Erkennung();
     r.lang = 'de-DE';
     r.onresult = ev => { ergebnis = ev.results[0][0].transcript; };
-    r.onend = () => { schliesse(); if (ergebnis.trim()) schnell(ergebnis); };
-    r.onerror = () => { schliesse(); schnellOeffnen(); };
+    r.onend = () => { schliesse(); if (ergebnis.trim()) fertig(ergebnis); };
+    r.onerror = () => { schliesse(); KU.uiKopf.oeffnen(); };
     oeffne([h('p', {}, 'Ich höre zu …'), h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => { r.abort(); schliesse(); } }, 'Abbrechen'))], 'Einsprechen');
-    try { r.start(); } catch (e) { schliesse(); schnellOeffnen(); }
+    try { r.start(); } catch (e) { schliesse(); KU.uiKopf.oeffnen(); }
   }
 
   // ＋ in einem Bereich: erst fragen, was es wird – dann das Formular mit dem Bereich schon gewählt
@@ -332,7 +338,7 @@
     const wahl = (art, text, erklaerung) => h('button', { class: 'wahl-knopf', onclick: () => { schliesse(); art === 'ziel' ? zielFormular({ bereich: bereich || null }) : formular(Object.assign({ art, bereich: bereich || null }, art === 'geburtstag' ? { art: 'gewohnheit', pflicht: true, titel: 'Geburtstag ', turnus: { art: 'jahr' }, vorlauf: 28, darfAusfallen: true } : art === 'termin' ? { art: 'aufgabe', verabredung: true, termin: app().heute() } : {})); } },
       h('strong', {}, text), h('span', { class: 'leise' }, erklaerung));
     oeffne([h('div', { class: 'wahl' },
-      wahl('aufgabe', 'Aufgabe', 'muss halt gemacht werden: einmal, mittwochs, jeden Monat …'),
+      wahl('aufgabe', 'To-do', 'muss halt gemacht werden: einmal, mittwochs, jeden Monat …'),
       wahl('gewohnheit', 'Gewohnheit', 'bringt mich dahin, wer ich sein will'),
       wahl('termin', 'Termin', 'findet statt: Buchclub, Arzt, Besuch – einmal oder regelmäßig'),
       wahl('geburtstag', 'Geburtstag oder Jahrestag', 'jedes Jahr am selben Tag, mit Erinnerung vorher'),
@@ -364,10 +370,10 @@
   function render(el) {
     const s = app().state;
     const vomWeg = KU.bewerbung.istSchritt(s);
-    const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei && !vomWeg(e));
+    const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei && !e.wegVon && !vomWeg(e));
     el.append(h('h1', { class: 'tag-titel' }, 'Einstellungen'));
     // Nach Bereichen: alles, was zu einem Lebensbereich gehört, an einem Ort, mit eigenem ＋
-    const ARTNAME = { termin: 'Termine', gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'Aufgaben' };
+    const ARTNAME = { termin: 'Termine', gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'To-dos' };
     const gruppeVon = e => (e.verabredung ? 'termin' : e.art === 'mensch' || e.art === 'schritt' ? e.art : KU.reihe.istAufgabe(s, e) ? 'aufgabe' : 'gewohnheit');
     const erledigtUnten = (a, b) => Number(!!KU.rhythmus.letzte(s, a.id) && a.art !== 'gewohnheit') - Number(!!KU.rhythmus.letzte(s, b.id) && b.art !== 'gewohnheit');
     const bereichVon = e => KU.tracker.bereichVon(s, e) || '';
@@ -419,14 +425,16 @@
       } }))));
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Karten pro Tag'), groesse,
       h('p', { class: 'leise' }, 'Gilt ab dem nächsten Tag (die heutige Reihe steht schon).')));
-    el.append(KU.uiRuhe.karteEinstellungen());
+    el.append(KU.uiTag.karteZeiten(), KU.uiRuhe.karteEinstellungen(), KU.uiTag.karteEinstellungen());
+    const widget = KU.uiTag.widgetKarte();
+    if (widget) el.append(widget);
     const extra = h('div', { class: 'karte' }, h('h3', {}, 'Konto und Daten'),
       h('a', { class: 'knopf', href: '#/anmelden' }, KU.wolke && KU.wolke.angemeldet && KU.wolke.angemeldet() ? 'Konto' : 'Anmelden'));
     if (KU.uiStartdaten) extra.append(' ', KU.uiStartdaten.knopf());
     extra.append(neustartZeile(s));
     el.append(extra);
-    if (/[?&]neu/.test(location.hash)) { history.replaceState(null, '', '#/eintraege'); schnellOeffnen(); }
+    if (/[?&]neu/.test(location.hash)) { history.replaceState(null, '', '#/eintraege'); KU.uiKopf.oeffnen(); }
   }
 
-  root.KU.uiEintrag = { render, formular, zielFormular, schnell, schnellOeffnen, sprechen };
+  root.KU.uiEintrag = { wahlChips, WOCHE, render, formular, zielFormular, schnell, schnellOeffnen, sprechen };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

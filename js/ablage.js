@@ -36,6 +36,24 @@
     } catch (e) { /* bleiben in der Schlange */ }
   }
 
+  // Widget auf den Startbildschirm: 'liegt', 'fehlt' oder null (Browser, ältere App: kein Knopf)
+  function widgetStand() {
+    const kann = root.Huelle && typeof root.Huelle.widgetLiegt === 'function' && typeof root.Huelle.widgetAnlegen === 'function';
+    if (!kann) return null;
+    try { return root.Huelle.widgetLiegt() ? 'liegt' : 'fehlt'; } catch (e) { return null; }
+  }
+
+  // true = das Handy fragt jetzt nach. Ob das Widget danach liegt, sagt nur widgetStand.
+  function widgetAnlegen() {
+    if (!root.Huelle || typeof root.Huelle.widgetAnlegen !== 'function') return false;
+    try { return root.Huelle.widgetAnlegen() === true; } catch (e) { return false; }
+  }
+
+  function rechteOeffnen() {
+    if (!root.Huelle || typeof root.Huelle.rechteOeffnen !== 'function') return;
+    try { root.Huelle.rechteOeffnen(); } catch (e) { /* dann von Hand über die Einstellungen */ }
+  }
+
   // Feste Uhrzeit für Tests in der Vorschau: ?zeit=2026-10-22T20:30 (Ortszeit). Sonst null.
   function festeZeit(suche) {
     const m = /[?&]zeit=(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?:&|$)/.exec(suche || '');
@@ -48,7 +66,7 @@
     return echt ? datum : null;
   }
 
-  const api = { ort, istAndroid, aktionenLesen, aktionenLeeren, festeZeit };
+  const api = { ort, istAndroid, aktionenLesen, aktionenLeeren, widgetStand, widgetAnlegen, rechteOeffnen, festeZeit };
   root.KU = root.KU || {};
   root.KU.ablage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

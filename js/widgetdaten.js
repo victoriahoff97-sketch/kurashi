@@ -5,32 +5,36 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
 
-  const karte = (state, e, mini) => ({
-    id: e.id,
-    titel: e.frosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? e.mini : e.titel,
-    farbe: mod('tracker').farbe(state, e),
-  });
+  // oeffnet: der Kreis öffnet die App an dieser Stelle (Stoppuhr, Menge fragen, Atemübung) statt gleich abzuhaken
+  function karte(state, e, tag) {
+    const titel = e.frosch && e.ersterSchritt ? e.ersterSchritt : mod('mini').optionen(state, tag, e.id).mini && e.mini ? (e.weg ? (e.kurz || e.titel) + ': ' + e.mini : e.mini)
+      : e.lage && e.lage.phase === 'vorher' && e.vorher ? e.vorher : e.verabredung && e.uhrzeit ? e.uhrzeit + ' ' + e.titel : e.titel;
+    const k = { id: e.id, titel, farbe: mod('tracker').farbe(state, e) };
+    if (e.frosch || e.menge || e.atmen) k.oeffnet = '#/heute?tun=' + encodeURIComponent(e.id);
+    return k;
+  }
+
+  // Ein Tag, wie ihn die Heute-Seite zeigt. Steht die Reihe noch nicht fest: wie sie beim Öffnen entstünde (nichts wird gespeichert)
+  function tagBauen(state, tag, jetzt) {
+    const s = mod('reihe').festschreiben(state, tag, jetzt);
+    const offen = mod('batterie').sicht(s, tag).offen;
+    // In der Reihenfolge der Heute-Seite; welcher Block gerade dran ist, entscheidet das Widget nach der Uhr
+    const karten = [['termin', offen.filter(e => e.verabredung)], ...mod('tagesplan').bloecke(s, tag, offen).map(b => [b.id, [...b.liste.filter(e => !mod('tagesplan').muss(s, e)), ...b.liste.filter(e => mod('tagesplan').muss(s, e))]])]
+      .flatMap(([zeit, liste]) => liste.map(e => Object.assign(karte(s, e, tag), { zeit })));
+    const t = { beginn: mod('tagesplan').beginn(s, tag), karten, frosch: (offen.find(e => e.frosch) || {}).id || null };
+    if (mod('kleines').alle(state).some(x => x.id === 'wasser')) t.wasser = mod('kleines').an(state, tag, 'wasser');
+    return t;
+  }
 
   function baue(state, jetzt) {
     const z = mod('zeit');
     const heute = z.tagUndStunde(jetzt).tag;
-    const morgen = z.plusTage(heute, 1);
-    const nachId = new Map(state.eintraege.map(e => [e.id, e]));
     const tage = {};
-    // heute: die festgelegte Reihe (fehlt sie, wie sie beim Öffnen entstünde); morgen: Vorschau, nichts festgeschrieben
-    const heuteState = state.tage[heute] && state.tage[heute].festgelegt ? state : mod('reihe').festschreiben(state, heute, jetzt);
-    const fest = (st, tag) => mod('reihe').termine(st, tag).map(e => (e.lage.phase === 'vorher' && e.vorher ? Object.assign({}, e, { titel: e.vorher }) : e.verabredung && e.uhrzeit ? Object.assign({}, e, { titel: e.uhrzeit + ' ' + e.titel }) : e));
-    const offen = [...fest(heuteState, heute), ...mod('reihe').offeneReihe(heuteState, heute)];
-    tage[heute] = {
-      karten: offen.map(e => karte(state, e, mod('mini').istMiniKarte(heuteState, heute, e.id))),
-      frosch: (offen.find(e => e.frosch) || {}).id || null,
-    };
-    const vorschau = [...fest(state, morgen), ...mod('reihe').baue(state, morgen).map(id => nachId.get(id)).filter(Boolean)];
-    tage[morgen] = { karten: vorschau.map(e => karte(state, e, mod('ruhe').istVoll(state, morgen))), frosch: (vorschau.find(e => e.frosch) || {}).id || null };
+    for (const tag of [heute, z.plusTage(heute, 1)]) tage[tag] = tagBauen(state, tag, jetzt);
     return { erstellt: jetzt.getTime(), tage };
   }
 
-  // Aktionen: {typ:'erledigt', eintragId, tag, zeit} | {typ:'notiz', text, zeit}; zeit in Millisekunden.
+  // Aktionen: {typ:'erledigt', eintragId, tag, zeit} | {typ:'klein', id, an, zeit} | {typ:'notiz', text, zeit}; zeit in Millisekunden.
   function anwenden(state, aktionen, jetzt) {
     if (!Array.isArray(aktionen)) return state;
     let s = state;
@@ -41,11 +45,13 @@
         const e = s.eintraege.find(x => x.id === a.eintragId);
         if (!e || !e.aktiv) continue;
         const tag = mod('zeit').tagUndStunde(wann).tag;
-        s = mod('daten').erledigen(s, e.id, wann, { mini: mod('mini').istMiniKarte(s, tag, e.id) });
+        s = mod('daten').erledigen(s, e.id, wann, mod('mini').optionen(s, tag, e.id));
+      } else if (a.typ === 'klein') {
+        s = mod('kleines').setzen(s, mod('zeit').tagUndStunde(wann).tag, a.id, a.an, wann);
       } else if (a.typ === 'notiz') {
         const text = String(a.text || '').trim();
         if (!text) continue;
-        s = mod('daten').eintragSpeichern(s, { art: 'aufgabe', titel: text, bereich: null }, wann).state;
+        s = mod('kopf').ablegen(s, text, { bereich: null }, wann).state;
       }
     }
     return s;

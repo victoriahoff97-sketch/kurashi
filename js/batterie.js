@@ -1,0 +1,86 @@
+// Batterie: wie viel heute geht. Sie filtert nur, was die Heute-Seite und das Widget zeigen; die Reihe selbst
+// bleibt, wie sie ist. So geht nichts verloren, und Geräte mit einer älteren Version zeigen einfach alles.
+// tage[tag].batterie = {stufe: 'voll' | 'halb' | 'leer' | null, am} · tage[tag].geholt = [eintragId], selbst dazugeholt
+(function (root) {
+  const inNode = typeof module !== 'undefined' && module.exports;
+  const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
+
+  const STUFEN = [
+    ['voll', 'Voll', 'Ein normaler Tag. Alles steht da.'],
+    ['halb', 'Halb', 'Termine, was heute sein muss und zwei Kleinigkeiten.'],
+    ['leer', 'Fast leer', 'Nur ein, zwei winzige Sachen. Der Tag zählt trotzdem ganz.'],
+  ];
+  const KLEINE = 2;
+
+  // Nicht gestellt: voll. Volle Tage (Büro, Schulung …) starten auf halb, ein „Sanfter Tag“ der alten Version ist fast leer.
+  function stufe(state, tag) {
+    const t = state.tage[tag] || {};
+    if (t.batterie && t.batterie.stufe) return t.batterie.stufe;
+    return t.miniTag ? 'leer' : mod('ruhe').istVoll(state, tag) ? 'halb' : 'voll';
+  }
+
+  function setzen(state, tag, neu, jetzt) {
+    const s = mod('mini').beenden(state, tag, jetzt);
+    const t = mod('ruhe').tagHolen(s, tag);
+    t.batterie = { stufe: neu, am: jetzt.getTime() };
+    t.geaendert = jetzt.getTime();
+    if (neu !== 'voll' || !mod('ruhe').istVoll(s, tag)) return s;
+    // An einem vollen Tag ist schon die Reihe klein: jetzt doch die normale, Dazugeholtes bleibt
+    const da = [...(t.reihe || []), ...(t.extra || [])];
+    const r = mod('reihe').neuBauen(s, tag, jetzt);
+    const n = r.tage[tag];
+    n.extra = da.filter(id => !(n.reihe || []).includes(id));
+    return r;
+  }
+
+  // Bleibt auch bei wenig Batterie stehen: Termine, echte Fristen (auch die von morgen) und was „immer dabei“ ist
+  function muss(e, st, tag) {
+    if (e.immer) return true;
+    const l = e.lage;
+    if (!l) return false;
+    const frist = e.verabredung || !!e.termin || (e.turnus && e.turnus.art === 'jahr');
+    if (l.phase === 'vorher') return frist && l.soll <= mod('zeit').plusTage(tag, 1);
+    return frist || (st === 'halb' && !l.frei);
+  }
+
+  const hatMini = e => !!(e.mini && e.mini.trim());
+
+  // Die Kleinigkeiten des Tages, Geschafftes eingerechnet: ist eine abgehakt, rückt keine neue nach.
+  // Halb: zwei. Fast leer: samt dem, was „immer dabei“ ist, höchstens zwei, mindestens eine.
+  function kleinigkeiten(state, tag, st) {
+    const zuerst = mod('ruhe').zuerst(state, tag);
+    const zahl = st === 'leer' ? Math.max(1, KLEINE - mod('reihe').karten(state, tag).filter(e => e.immer).length) : KLEINE;
+    const rang = e => (e.id === zuerst ? 0 : e.weg || e.wegVon ? 1 : e.vollTag ? 2 : hatMini(e) ? 3 : e.art === 'gewohnheit' ? 4 : 9);
+    const passt = e => !e.immer && !e.frosch && !e.verabredung && (st === 'leer' ? e.weg || e.wegVon || hatMini(e) : rang(e) < 9);
+    return [...mod('weg').heute(state, tag, true), ...mod('reihe').karten(state, tag).filter(e => !e.weg && !e.wegVon)]
+      .filter(passt).map((e, i) => [e, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).slice(0, zahl).map(x => x[0].id);
+  }
+
+  // Alles für heute: {stufe, offen, fertig, ruht}. offen: Termine, der nächste Schritt laufender Wege, dann die Reihe.
+  function sicht(state, tag) {
+    const r = mod('reihe');
+    const st = stufe(state, tag);
+    const termine = r.termine(state, tag);
+    const rest = r.offeneReihe(state, tag).filter(e => !e.weg && !e.wegVon && !termine.some(x => x.id === e.id));
+    const alle = [...termine, ...mod('weg').heute(state, tag), ...rest];
+    const fertig = r.erledigteHeute(state, tag);
+    if (st === 'voll') return { stufe: st, offen: alle, fertig, ruht: [] };
+    const bleibt = new Set([...kleinigkeiten(state, tag, st), ...((state.tage[tag] || {}).geholt || [])]);
+    const da = e => bleibt.has(e.id) || muss(e, st, tag);
+    return { stufe: st, offen: alle.filter(da), fertig, ruht: alle.filter(e => !da(e)) };
+  }
+
+  // Liegt die Karte wegen der Batterie auf ihrer Mini-Variante?
+  function istMini(state, tag, id) {
+    const st = stufe(state, tag);
+    if (st === 'voll') return false;
+    const e = state.eintraege.find(x => x.id === id);
+    if (!e || !hatMini(e)) return false;
+    return (st === 'leer' && !!e.immer) || kleinigkeiten(state, tag, st).includes(id);
+  }
+
+  const api = { STUFEN, stufe, setzen, sicht, istMini };
+  root.KU = root.KU || {};
+  root.KU.batterie = api;
+  if (inNode) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

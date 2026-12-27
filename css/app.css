@@ -289,7 +289,7 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .schritte-link { margin: 0 0 4px 22px; font-size: 12px; color: var(--muted); background: none; border: none; padding: 2px 0; cursor: pointer; }
 .wahl { display: grid; gap: 8px; }
 .wahl-knopf { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
-/* Tagesende: Sanfter Tag · Nachtragen, darunter die Abendritual-Karte */
+/* Tagesende: Nachtragen · Volle Tage, darunter die Abendritual-Karte */
 .tagesende { margin: 18px 0 8px; display: grid; gap: 12px; }
 .pillen { display: flex; gap: 8px; }
 .pille { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 10px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); font: inherit; font-size: 13.5px; cursor: pointer; }
@@ -432,3 +432,196 @@ button.weg-stufe { cursor: pointer; }
 /* Schmale Handys: die drei Pillen bleiben in der Zeile */
 .tagesende { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 370px) { .pillen { gap: 5px; } .pillen .pille { font-size: 11.5px; padding-left: 3px; padding-right: 3px; gap: 4px; } }
+
+/* Heute: Batterie, Abschnitte in „Dein Tag“, kleine Haken, Monatsziele, Packen */
+.batterie-bild { display: inline-flex; color: var(--matcha); }
+.b-halb .batterie-bild { color: var(--yamabuki); }
+.b-leer .batterie-bild { color: var(--daidai); }
+.batterie-wahl { display: flex; align-items: center; gap: 13px; min-height: 60px; }
+.batterie-wahl strong, .batterie-wahl .leise { display: block; }
+.batterie-wahl.an { border-color: var(--ink-2); background: var(--card-2); }
+.tag-abschnitt { font-size: 13px; font-weight: 600; color: var(--muted); margin: 10px 0 5px; }
+.dein-tag h3 + .tag-abschnitt { margin-top: 0; }
+.ruht-knopf { display: block; margin: 4px auto 0; text-decoration: none; min-height: 36px; }
+.ruhende .karte-zeile { opacity: .75; }
+.kleine-reihe { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.kleiner-haken { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 6px 7px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.kleiner-haken .kreis-knopf { color: var(--sora); }
+.kleiner-haken.an { color: var(--muted); }
+.kleiner-haken.an .kreis-knopf, .weg-schritt.fertig .kreis-knopf, .pack-zeile.erledigt .kreis-knopf { background: currentColor; -webkit-text-fill-color: var(--card); }
+.pack-karte { margin-top: 14px; }
+.pack-karte p { margin: 0 0 8px; }
+.pack-zeile { width: 100%; border: none; font: inherit; text-align: left; min-height: 46px; }
+
+/* Weg zum Ziel */
+.weg-link { justify-self: start; color: var(--f); padding: 4px 0; font-weight: 600; text-decoration: none; }
+.wege-offen { margin-top: 8px; }
+.weg-seite { padding: 16px 14px 6px; }
+.weg-abschnitt { display: grid; grid-template-columns: 28px 1fr; gap: 12px; position: relative; padding-bottom: 16px; }
+.weg-abschnitt:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--line); }
+.weg-punkt { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--card-2); border: 2px solid var(--line-2); color: var(--muted); box-sizing: border-box; }
+.weg-abschnitt.jetzt .weg-punkt { background: var(--f); border-color: var(--f); color: var(--card); }
+.weg-abschnitt.war .weg-punkt { background: var(--f-soft); border-color: var(--f-soft); color: var(--f); }
+.weg-name { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 28px; font-weight: 700; }
+.weg-name .link { font-weight: 400; font-size: 12.5px; }
+.weg-abschnitt:not(.jetzt) .weg-name { color: var(--ink-2); }
+.weg-hier { font-size: 12px; background: var(--f-soft); color: var(--f); border-radius: 99px; padding: 3px 10px; white-space: nowrap; }
+.weg-inhalt p { margin: 2px 0; }
+.weg-schritt { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 5px 0; background: none; border: none; text-align: left; }
+.weg-schritt.fertig { color: var(--muted); }
+.weg-satz { margin: 0; font-size: 16px; }
+.schritt-fertig { flex: none; width: 40px; text-align: center; align-self: center; }
+.fenster .weg-schritte .sammel-neu { margin-bottom: 7px; }
+.fenster .weg-schritte input { margin-bottom: 0; }
+.wenn-dann-felder { display: grid; grid-template-columns: auto 1fr; gap: 7px 10px; align-items: center; }
+.fenster .wenn-dann-felder input { margin-bottom: 0; }
+
+/* Atemübung: ganzer Bildschirm, dunkel und ruhig */
+.atem { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(22px, env(safe-area-inset-top)) 20px max(26px, env(safe-area-inset-bottom)); background: #171b26; color: #e9e6df; -webkit-user-select: none; user-select: none; }
+.atem-oben { display: flex; gap: 8px; min-height: 42px; }
+.atem-wahl { min-height: 42px; padding: 8px 16px; border-radius: 99px; border: 1px solid #3a4154; background: transparent; color: #aab0c0; font-size: 14px; }
+.atem-wahl[aria-pressed="true"] { background: #2c3346; color: #fff; }
+.atem-mitte { position: relative; width: min(74vw, 46vh, 320px); aspect-ratio: 1; display: grid; place-items: center; }
+.atem-mitte > * { grid-area: 1 / 1; }
+.atem-ring { width: 100%; height: 100%; border-radius: 50%; border: 1px solid #343b4e; }
+.atem-kreis { width: 100%; height: 100%; border-radius: 50%; background: #41608f; transform: scale(.42); will-change: transform; }
+.atem-wort { position: relative; font-size: 20px; font-weight: 600; text-align: center; }
+.atem-rest { min-height: 24px; color: #aab0c0; font-size: 14.5px; text-align: center; }
+.atem-ende { min-height: 48px; padding: 10px 34px; border-radius: 99px; border: 1px solid #3a4154; background: transparent; color: #e9e6df; font-size: 16px; }
+.atem-karte { margin-top: 12px; }
+.atem-karte p { margin: 0 0 8px; }
+.reihe-knoepfe.links { justify-content: flex-start; }
+
+/* Aussehen: Serifenschrift für Überschriften, oben die Stimmung der Tageszeit, ruhige Karten mit dunkler Schrift */
+:root { --font-titel: "Instrument Serif", "Iowan Old Style", Georgia, serif; --licht-1: #f8d9c4; --licht-2: #f4e6c8; }
+:root[data-licht="tag"] { --licht-1: #cfe2e6; --licht-2: #e6ead6; }
+:root[data-licht="abend"] { --licht-1: #e3cbdc; --licht-2: #f6d6c0; }
+:root[data-licht="nacht"] { --licht-1: #c3cae4; --licht-2: #ddd3e6; }
+@media (prefers-color-scheme: dark) {
+  :root { --licht-1: #40302c; --licht-2: #37301f; }
+  :root[data-licht="tag"] { --licht-1: #1f353c; --licht-2: #283122; }
+  :root[data-licht="abend"] { --licht-1: #3d2a3c; --licht-2: #412d23; }
+  :root[data-licht="nacht"] { --licht-1: #242c4c; --licht-2: #322a46; }
+}
+body::before { content: ''; position: absolute; inset: 0 0 auto; height: 340px; z-index: -1; pointer-events: none; background: linear-gradient(105deg, var(--licht-1), var(--licht-2)); -webkit-mask-image: linear-gradient(#000, transparent); mask-image: linear-gradient(#000, transparent); }
+body { position: relative; isolation: isolate; }
+.tag-titel, .monat-titel, .fenster h2, h2.abschnitt { font-family: var(--font-titel); font-weight: 400; letter-spacing: .002em; line-height: 1.08; }
+.tag-titel { font-size: 34px; margin-bottom: 8px; }
+.monat-titel { font-size: 31px; }
+.fenster h2 { font-size: 26px; }
+h2.abschnitt { font-size: 24px; }
+.karte > h3, .tag-karte { font-family: var(--font-ui); }
+.dein-tag > h3, .mz-karte > h3 { font-family: var(--font-titel); font-weight: 400; font-size: 23px; line-height: 1.1; margin-bottom: 6px; }
+.tag-titel.gross { font-size: clamp(27px, 8.4vw, 38px); line-height: 1; margin: 12px 0 12px; padding-right: 50px; }
+.tag-ort { margin: -6px 0 10px; font-size: 14px; color: var(--ink-2); }
+.karte { border-radius: 20px; padding: 15px; }
+
+.tag-leiste { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; padding: 6px 6px 6px 12px; margin-bottom: 14px; border-radius: 99px; background: var(--card); box-shadow: var(--shadow); }
+.tag-stand { display: flex; align-items: center; gap: 7px; }
+.stand-zahl { font-family: var(--font-titel); font-size: 23px; line-height: 1; white-space: nowrap; }
+.stand-zahl small { font-size: 16px; color: var(--muted); }
+.ring { flex: none; display: inline-flex; width: 28px; height: 28px; color: var(--thema); }
+.ring svg { width: 100%; height: 100%; }
+.ring circle { fill: none; stroke: currentColor; stroke-width: 3; }
+.ring .ring-grund { opacity: .18; }
+.ring .ring-voll { stroke-linecap: round; }
+.tag-leiste .wochenpunkte { margin: 0; gap: clamp(4px, 1.6vw, 8px); }
+.wp-tag { display: grid; justify-items: center; gap: 4px; font-size: 10.5px; line-height: 1; color: var(--muted); }
+.wp-tag.heute { color: var(--ink); font-weight: 700; }
+.tag-leiste .wp { width: 11px; height: 11px; border-width: 1.5px; }
+.batterie { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 62px; height: 44px; padding: 0 9px; border: none; border-radius: 99px; background: var(--card-2); color: var(--ink-2); font-size: 11px; line-height: 1.1; font-weight: 600; white-space: nowrap; }
+
+.tag-karte { min-height: 50px; padding: 9px 4px 9px 13px; gap: 12px; border-radius: 15px; margin-bottom: 7px; color: var(--ink); background: var(--f-soft); background: linear-gradient(100deg, var(--f-soft), color-mix(in srgb, var(--f-soft) 38%, var(--card))); }
+.karte-zeile.tag-karte.frosch { border: none; color: var(--ink); background: var(--f-soft); background: linear-gradient(100deg, var(--f-soft), color-mix(in srgb, var(--f-soft) 38%, var(--card))); }
+.tag-karte .kreis-knopf { color: var(--f); }
+.tag-karte .zeile-text { font-size: 15.5px; font-weight: 600; line-height: 1.3; }
+.tag-karte .unter { font-weight: 400; color: var(--ink-2); opacity: .85; }
+.tag-karte .link-pfeil { color: var(--f); }
+.tag-karte.ist-mini { outline-color: var(--f); outline-width: 1px; }
+.tag-karte .heute-nicht { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; margin: -4px 0; opacity: .55; }
+.tag-abschnitt { margin: 13px 2px 6px; }
+
+.kleiner-haken { background: transparent; border-color: var(--line-2); }
+.mz-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+.mz { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 0; border: none; background: none; text-align: left; color: var(--ink); }
+.mz .ring { width: 34px; height: 34px; }
+.mz-text { min-width: 0; }
+.mz-titel { display: block; font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.mz-stand { font-size: 12.5px; color: var(--muted); }
+.mz.fertig .mz-titel { color: var(--muted); }
+
+.atem { background: radial-gradient(120% 70% at 50% 42%, #2a3350, #151824 75%); }
+.atem-kreis { background: radial-gradient(circle at 50% 42%, #8ea9d6, #4c6799 58%, #3a5180); }
+.atem-wort { font-family: var(--font-titel); font-weight: 400; font-size: 30px; }
+.karte-zeile.tag-karte.ueberfaellig { box-shadow: none; }
+.monat-kopf { padding-right: 48px; }
+
+/* Dein Tag in Blöcken: morgens, mittags, abends */
+.stand-wort { display: block; font-size: 10.5px; line-height: 1.1; color: var(--muted); }
+.dein-tag .kleine-reihe { margin: 10px 0 4px; }
+.block { border-radius: 15px; }
+.block + .block { border-top: 1px solid var(--line); }
+.block.auf + .block, .block:not(.auf) + .block.auf { border-top: none; }
+.block.leer { display: none; }
+.zieht .block.leer { display: block; }
+.block-kopf { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 4px 6px 4px 2px; border: none; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.block-name { font-family: var(--font-titel); font-size: 20px; line-height: 1.1; }
+.block:not(.auf) .block-name { color: var(--ink-2); }
+.block-stand { flex: 1; font-size: 13px; color: var(--muted); }
+.block-pfeil { width: 8px; height: 8px; margin-right: 6px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+.block.auf .block-pfeil { transform: translateY(3px) rotate(-135deg); }
+.griff { flex: none; display: grid; place-items: center; width: 36px; height: 44px; margin: -4px -2px -4px -10px; padding: 0; border: none; background: none; color: var(--muted); opacity: .6; cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.gezogen { opacity: .3; }
+.zieh-kopie { position: fixed; z-index: 60; margin: 0 !important; pointer-events: none; box-shadow: var(--shadow-lg); border-radius: 15px; background-color: var(--card); }
+.zieh-linie { height: 3px; margin: -2px 6px 4px; border-radius: 3px; background: var(--thema); }
+.zieht .block.ziel:not(.auf) { background: var(--card-2); box-shadow: inset 0 0 0 1.5px var(--thema); }
+.zieht .block.ziel:not(.auf) .block-kopf { padding-left: 12px; }
+.dein-tag .kleine-reihe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); gap: 7px; }
+.dein-tag .kleiner-haken { padding-left: 8px; padding-right: 10px; white-space: nowrap; }
+.block { border-radius: 0; }
+.zieht .block { border-radius: 15px; }
+
+/* Was für ein Tag es ist */
+button.tag-ort { display: block; border: none; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--ink-2); text-align: left; cursor: pointer; }
+.fest-zeile { display: flex; gap: 12px; align-items: baseline; padding: 9px 13px; margin-bottom: 7px; border-radius: 15px; background: var(--card-2); font-size: 15px; font-weight: 600; }
+.fest-uhr { font-size: 13px; font-weight: 400; color: var(--ink-2); white-space: nowrap; }
+.wahl-chip.vorschlag[aria-pressed="false"] { border-style: dashed; border-color: var(--thema); }
+.fest-eintrag { display: grid; gap: 2px; width: 100%; padding: 11px 14px; margin-bottom: 8px; text-align: left; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+
+/* Will ich: farbige Karten. Muss sein: schmale Zeilen ohne Farbe */
+.gruppe-name { margin: 8px 2px 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.gruppe.will + .gruppe-name { margin-top: 14px; font-weight: 400; color: var(--muted); }
+.karte-zeile.tag-karte.schlicht { min-height: 42px; padding: 3px 4px 3px 13px; margin-bottom: 0; border-radius: 0; background: none; box-shadow: none; }
+.gruppe.muss > * + * { border-top: 1px solid var(--line); }
+.tag-karte.schlicht .kreis-knopf { width: 22px; height: 22px; margin: 0 3px; border-width: 1.5px; font-size: 12px; color: var(--muted); }
+.tag-karte.schlicht .zeile-text { font-size: 15px; font-weight: 400; }
+.tag-karte.freude { opacity: 1; }
+.karte-zeile.tag-karte.freude .zeile-text { text-decoration: none; }
+.tag-karte.freude .kreis-knopf { background: var(--f); border-color: var(--f); -webkit-text-fill-color: var(--card); }
+.tag-karte.frisch .kreis-knopf { animation: geschafft .45s ease-out; }
+@keyframes geschafft { 0% { transform: scale(.7); } 55% { transform: scale(1.22); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .tag-karte.frisch .kreis-knopf { animation: none; } }
+.block-liste { padding-bottom: 8px; }
+.fest-zeile { gap: 10px; padding: 4px 13px; margin-bottom: 6px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
+.fest-uhr { font-size: 13px; }
+button.fest-zeile { width: 100%; border: 0; font-family: inherit; text-align: left; cursor: pointer; }
+.block .kleine-reihe { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; margin: 0 0 6px; }
+.block .kleiner-haken { min-height: 38px; padding: 5px 10px; }
+/* Termine: vorn die Uhrzeit, links ein fester Rand; der Haken steht blass am Ende */
+.tag-karte.termin { border-left: 4px solid var(--f); border-radius: 6px 15px 15px 6px; }
+.termin-uhr { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--f); }
+.termin-uhr:empty { display: none; }
+.tag-karte.termin .kreis-knopf { order: 2; width: 32px; height: 40px; border: 0; font-size: 15px; opacity: .45; }
+.tag-karte.termin .heute-nicht { order: 1; }
+.karte-zeile.tag-karte.termin.erledigt .kreis-knopf { background: none; color: var(--f); -webkit-text-fill-color: currentColor; opacity: 1; }
+.block .kleiner-haken .kreis-knopf { color: var(--f); }
+.block .kleiner-haken.an { background: var(--f-soft); border-color: transparent; color: var(--ink); }
+/* Kopf leeren */
+.kopf-feld textarea { display: block; width: 100%; box-sizing: border-box; resize: none; padding: 11px 14px; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card-2); color: var(--ink); font: inherit; font-size: 16px; line-height: 1.5; max-height: 45vh; }
+.kopf-vorschau { display: grid; margin: 6px 2px 0; }
+.kopf-vorschau div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 13.5px; }
+.kopf-vorschau div + div { border-top: 1px solid var(--line); }
+.kopf-vorschau span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.kopf-vorschau span:last-child { flex: none; }
+.kopf-vorschau .mit-tag { font-weight: 600; color: var(--thema); }
+.kopf-feld .reihe-knoepfe { align-items: center; }

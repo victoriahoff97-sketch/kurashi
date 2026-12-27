@@ -58,7 +58,8 @@
           class: 'seg' + (x.fertig ? ' an' : '') + (x.id ? '' : ' still'), title: x.titel || '',
           'aria-label': (x.titel || 'Schritt') + (x.fertig ? ' – geschafft, antippen zum Zurücknehmen' : ''),
           disabled: !x.id, onclick: () => segmentTippen(z, seg, i) })))
-        : h('div', { class: 'balken' }, h('div', { style: { width: Math.round(st.anteil * 100) + '%' } })), knopf));
+        : h('div', { class: 'balken' }, h('div', { style: { width: Math.round(st.anteil * 100) + '%' } })), knopf),
+      KU.uiWeg.zumZiel(z));
   }
 
   function render(el) {
@@ -69,10 +70,13 @@
     if (!ziele.length) el.append(h('p', { class: 'leise' }, 'Noch keine Jahresziele. Über das Zahnrad ⚙ legst du welche an.'));
     // Ein Block je Bereich, in der Reihenfolge der Einstellungen
     const bereiche = s.einstellungen.bereiche;
-    const block = (name, farbe, liste, id) => liste.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
-      h('div', { class: 'ziel-bereich' }, name), liste.map(z => zielZeile(s, z)), id ? KU.uiSport.link(id) : null) : null;
+    const block = (name, farbe, liste, id, wege = KU.uiWeg.zeilen(id || '')) => liste.length || wege.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
+      h('div', { class: 'ziel-bereich' }, name), liste.map(z => zielZeile(s, z)), wege, id ? KU.uiSport.link(id) : null) : null;
     el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id), b.id)),
       block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))));
+
+    const nochOffen = KU.uiWeg.nochOffen();
+    if (nochOffen.length) el.append(h('div', { class: 'wege-offen' }, nochOffen));
 
     // Bisher: an wie vielen Tagen war in jedem Bereich etwas – antippen zeigt die Einzelheiten
     const jahr = heute.slice(0, 4);

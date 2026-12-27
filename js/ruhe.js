@@ -6,7 +6,8 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
 
-  const VOLL_ARTEN = [['buero', 'Büro'], ['schulung', 'Schulung'], ['frist', 'Frist'], ['anderes', 'Viel los']];
+  const VOLL_ARTEN = [['vorort', 'Vor Ort'], ['buero', 'Büro'], ['schulung', 'Schulung'], ['frist', 'Frist'], ['anderes', 'Viel los']];
+  const AUSSER_HAUS = ['vorort', 'buero', 'schulung'];
   const KARTEN = 6;
 
   const plan = (state, tag) => {
@@ -34,7 +35,7 @@
 
   function ruht(state, e, tag) {
     const p = plan(state, tag);
-    if (!p) return false;
+    if (!p || e.weg || e.wegVon) return false; // ein laufender Weg geht auch im Winterplan weiter
     if (e.art === 'aufgabe' || e.art === 'schritt') return !e.termin && istProjekt(state, e);
     return e.art === 'gewohnheit' && !e.turnus && !e.gruppe && !e.immer && !e.zaehler && !e.nurNachtragen && !e.vollTag && !p.kern.includes(e.id);
   }
@@ -51,8 +52,18 @@
     const s = mod('daten').kopie(state);
     const t = tagHolen(s, tag);
     t.voll = arten;
+    if (t.batterie) t.batterie = { stufe: null, am: jetzt.getTime() }; // neu markiert: startet wieder auf halb
     t.geaendert = jetzt.getTime();
     return mod('reihe').neuBauen(s, tag, jetzt);
+  }
+
+  // Wo man wohl ist: der zuletzt eingetragene Ort am selben Wochentag
+  function ortVorschlag(state, tag) {
+    for (let i = 7; i <= 56; i += 7) {
+      const t = state.tage[mod('zeit').plusTage(tag, -i)];
+      if (t && t.ort) return t.ort;
+    }
+    return null;
   }
 
   const zuerst = (state, tag) => (state.tage[tag] && state.tage[tag].zuerst) || null;
@@ -72,7 +83,7 @@
   const heuteAbgelegt = (state, tag) => state.eintraege
     .filter(e => e.aktiv && e.art === 'aufgabe' && !e.frei && !e.zaehler && e.erstellt === tag && offen(state, e)).reverse();
 
-  const api = { VOLL_ARTEN, KARTEN, plan, planSetzen, vorschlagBis, anbieten, waehlbar, ruht, ruhende, istVoll, vollSetzen, zuerst, morgenZuerst, heuteAbgelegt };
+  const api = { VOLL_ARTEN, AUSSER_HAUS, tagHolen, ortVorschlag, KARTEN, plan, planSetzen, vorschlagBis, anbieten, waehlbar, ruht, ruhende, istVoll, vollSetzen, zuerst, morgenZuerst, heuteAbgelegt };
   root.KU = root.KU || {};
   root.KU.ruhe = api;
   if (inNode) module.exports = api;

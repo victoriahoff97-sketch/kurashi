@@ -23,12 +23,34 @@
     basis.extra = [...new Set([...(basis.extra || []), ...(a.extra || []), ...(b.extra || [])])].filter(id => !(basis.reihe || []).includes(id));
     const nicht = [...new Set([...(a.nicht || []), ...(b.nicht || [])])];
     if (nicht.length) basis.nicht = nicht;
+    // Batterie und kleine Haken tragen eine eigene Zeit: ein Gerät, das sie nicht kennt, kann sie nicht überschreiben
+    const spaeter = (x, y) => (!x ? y : !y ? x : (x.am || 0) >= (y.am || 0) ? x : y);
+    const batterie = spaeter(a.batterie, b.batterie);
+    if (batterie) basis.batterie = batterie;
+    const festes = spaeter(a.festes, b.festes);
+    if (festes) basis.festes = festes;
+    const kleines = {};
+    for (const id of Object.keys(Object.assign({}, a.kleines, b.kleines)).sort()) kleines[id] = spaeter((a.kleines || {})[id], (b.kleines || {})[id]);
+    if (Object.keys(kleines).length) basis.kleines = kleines;
     // Weicht das Ergebnis vom neueren Stand ab, ist es selbst neu: sonst lädt es niemand hoch
     const n = neuer(a, b);
     if (JSON.stringify(Object.assign({}, basis, { geaendert: 0 })) !== JSON.stringify(Object.assign({}, n, { geaendert: 0 }))) {
       basis.geaendert = Math.max(a.geaendert || 0, b.geaendert || 0) + 1;
     }
     return basis;
+  }
+
+  // Eigene Reihenfolge und feste Zeiten tragen ihre eigene Zeit, wie Batterie und kleine Haken
+  function einstellungenZusammen(a, b) {
+    const basis = neuer(a, b);
+    const am = (x, k) => (x[k] || {}).am || 0;
+    const dazu = {};
+    for (const k of ['tagesordnung', 'festeZeiten', 'kleineHaken']) {
+      const o = am(a, k) >= am(b, k) ? a : b;
+      if (am(o, k) > am(basis, k)) dazu[k] = o[k];
+    }
+    if (!Object.keys(dazu).length) return basis;
+    return Object.assign({}, basis, dazu, { geaendert: Math.max(a.geaendert || 0, b.geaendert || 0) + 1 });
   }
 
   function zusammenfuehren(lokal, fern) {
@@ -44,7 +66,7 @@
         s[k][schl] = !l ? f : k === 'tage' ? tagZusammen(l, f) : neuer(l, f);
       }
     }
-    s.einstellungen = neuer(s.einstellungen, fern.einstellungen);
+    s.einstellungen = fern.einstellungen ? einstellungenZusammen(s.einstellungen, fern.einstellungen) : s.einstellungen;
     return daten().kopie(s);
   }
 

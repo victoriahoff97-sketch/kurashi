@@ -89,26 +89,7 @@
       h('div', { class: 'wahl-chips' },
         h('button', { class: 'knopf', onclick: einrichten }, laeuft ? 'Winterplan ändern' : 'Winterplan einrichten'),
         laeuft ? h('button', { class: 'knopf', onclick: beenden }, 'Beenden') : null,
-        h('button', { class: 'knopf', onclick: volleTage }, 'Volle Tage')));
-  }
-
-  // --- Volle Tage: die nächsten zwei Wochen, je Tag antippen, was ansteht ---
-  function volleTage() {
-    const heute = app().heute();
-    const tage = Array.from({ length: 14 }, (_, i) => KU.zeit.plusTage(heute, i));
-    const zeile = t => {
-      const an = new Set((app().state.tage[t] || {}).voll || []);
-      const el = h('div', { class: 'voll-zeile' + (an.size ? ' an' : '') }, h('span', { class: 'plan-tag' }, t === heute ? 'Heute' : kurzTag(t)),
-        h('div', { class: 'wahl-chips', role: 'group', 'aria-label': kurzTag(t) }, KU.ruhe.VOLL_ARTEN.map(([id, name]) => h('button', { type: 'button', class: 'wahl-chip', 'aria-pressed': String(an.has(id)), onclick: ev => {
-          an.has(id) ? an.delete(id) : an.add(id);
-          ev.currentTarget.setAttribute('aria-pressed', String(an.has(id)));
-          el.classList.toggle('an', an.size > 0);
-          app().aendern(s => KU.ruhe.vollSetzen(s, t, [...an], app().jetzt()));
-        } }, name))));
-      return el;
-    };
-    oeffne([h('p', { class: 'leise' }, 'Tippe an, was ansteht. An diesen Tagen wird deine Reihe von selbst klein.'), tage.map(zeile),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf haupt', onclick: schliesse }, 'Fertig'))], 'Volle Tage');
+        h('button', { class: 'knopf', onclick: () => KU.uiWoche.deineTage() }, 'Deine Tage')));
   }
 
   const vollNamen = tag => ((app().state.tage[tag] || {}).voll || []).map(id => (KU.ruhe.VOLL_ARTEN.find(a => a[0] === id) || [])[1]).filter(Boolean).join(', ');
@@ -118,9 +99,6 @@
     const s = app().state;
     const liste = KU.ruhe.heuteAbgelegt(s, tag);
     const vorn = KU.ruhe.zuerst(s, KU.zeit.plusTage(tag, 1));
-    const feld = h('input', { type: 'text', placeholder: 'Was kreist noch?', 'aria-label': 'Was kreist noch?', enterkeyhint: 'done' });
-    const dazu = () => { const v = feld.value.trim(); if (!v) return feld.focus(); KU.uiEintrag.schnell(v); const n = document.querySelector('.kopf-leeren .sammel-neu input'); if (n) n.focus(); };
-    feld.addEventListener('keydown', ev => { if (ev.key === 'Enter') dazu(); });
     const zeile = e => {
       const an = e.id === vorn;
       const schritt = an ? h('input', { type: 'text', class: 'erster-schritt', value: e.ersterSchritt || '', placeholder: 'Erster kleiner Schritt (wenn du magst)', 'aria-label': 'Erster kleiner Schritt',
@@ -130,12 +108,10 @@
         h('button', { class: 'wahl-chip', 'aria-pressed': String(an), onclick: () => app().aendern(st => KU.ruhe.morgenZuerst(st, an ? null : e.id, undefined, app().jetzt())) }, 'morgen zuerst')), schritt);
     };
     return h('div', { class: 'karte kopf-leeren' }, h('h3', {}, 'Kopf leeren', h('a', { class: 'link', href: '#/aufgaben' }, 'alles Abgelegte ›')),
-      h('div', { class: 'sammel-neu' }, feld,
-        h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
-        h('button', { class: 'knopf rund haupt', 'aria-label': 'Ablegen', onclick: dazu }, '＋')),
+      KU.uiKopf.feld(),
       liste.map(zeile),
       h('p', { class: 'leise' }, liste.length ? 'Ist abgelegt. Du musst es dir nicht merken.' : 'Schreib oder sprich es ein, dann musst du es dir nicht mehr merken.'));
   }
 
-  root.KU.uiRuhe = { angebot, einrichten, ruhtZeile, karteEinstellungen, volleTage, vollNamen, kopfLeeren };
+  root.KU.uiRuhe = { angebot, einrichten, ruhtZeile, karteEinstellungen, kurzTag, vollNamen, kopfLeeren };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

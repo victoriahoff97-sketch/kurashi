@@ -2,19 +2,10 @@
 (function (root) {
   const KU = root.KU;
   const { h, farbStil, frageZahl } = KU.dom;
-  const ORTE = [['buero', 'Büro'], ['zuhause', 'Zuhause'], ['frei', 'frei']];
+  const ORTE = [['buero', 'Büro'], ['zuhause', 'Homeoffice'], ['frei', 'frei']];
   const STIMMUNG = ['schwer', 'zäh', 'okay', 'gut', 'super'];
 
   const app = () => KU.app;
-
-  // Vorauswahl: zuletzt gewählter Ort am selben Wochentag
-  function ortVorschlag(state, tag) {
-    for (let i = 7; i <= 56; i += 7) {
-      const t = state.tage[KU.zeit.plusTage(tag, -i)];
-      if (t && t.ort) return t.ort;
-    }
-    return null;
-  }
 
   function nachtragen(e, tag) {
     const fertig = (opt = {}) => app().aendern(s => KU.daten.erledigen(s, e.id, app().jetzt(), opt));
@@ -26,7 +17,7 @@
     const s = app().state;
     const tag = app().heute();
     const t = s.tage[tag] || {};
-    const ort = t.ort || ortVorschlag(s, tag);
+    const ort = t.ort || KU.ruhe.ortVorschlag(s, tag); // Vorauswahl: wie zuletzt am selben Wochentag
     const a = KU.tracker.abend(s, tag);
     const notiere = felder => app().aendern(st => KU.daten.tagNotieren(st, tag, felder, app().jetzt()));
 
@@ -64,7 +55,10 @@
         a.nachtragen.map(e => h('button', { class: 'chip leer', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => nachtragen(e, tag) }, e.kurz || e.titel)),
         h('button', { class: 'chip leer', onclick: () => KU.uiHeute.auchGemacht(tag) }, '＋ anderes'))));
 
-    el.append(KU.uiRuhe.kopfLeeren(tag));
+    const packen = KU.uiTag.packKarte(tag);
+    if (packen) el.append(packen);
+
+    el.append(KU.uiRuhe.kopfLeeren(tag), KU.uiAtem.karte(tag));
 
     // Ein Kreis pro Alltagsbereich: voll, sobald irgendetwas daraus passiert ist
     const kreise = KU.tracker.bereichsKreise(s, tag);

@@ -1,0 +1,159 @@
+// Bausteine der Heute-Seite: das Batterie-Zeichen, die kleinen Haken, die Monatsziele als schmale Reihe
+// und am Vorabend „Für morgen bereitlegen“.
+(function (root) {
+  const KU = root.KU;
+  const { h, farbStil, oeffne, schliesse } = KU.dom;
+  const app = () => KU.app;
+
+  // --- Batterie ---
+  const FUELLUNG = { voll: 14, halb: 7.5, leer: 2.5 };
+  const bild = stufe => '<svg viewBox="0 0 26 14" width="30" height="16" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M23.6 5v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="4" y="4" width="' + FUELLUNG[stufe] + '" height="6" rx="1.4" fill="currentColor"/></svg>';
+  const nameVon = stufe => KU.batterie.STUFEN.find(x => x[0] === stufe)[1];
+
+  function batterieZeichen(tag) {
+    const st = KU.batterie.stufe(app().state, tag);
+    return h('button', { class: 'batterie b-' + st, 'aria-label': 'Batterie: ' + nameVon(st) + ', ändern', title: 'Wie viel geht heute?', onclick: () => batterieFenster(tag) },
+      h('span', { class: 'batterie-bild', html: bild(st) }), h('span', { class: 'batterie-name' }, nameVon(st)));
+  }
+
+  function batterieFenster(tag) {
+    const jetzt = KU.batterie.stufe(app().state, tag);
+    oeffne([h('div', { class: 'wahl' }, KU.batterie.STUFEN.map(([id, name, text]) => h('button', { class: 'wahl-knopf batterie-wahl b-' + id + (id === jetzt ? ' an' : ''), 'aria-pressed': String(id === jetzt), onclick: () => {
+      schliesse();
+      if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt()));
+    } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, h('strong', {}, name), h('span', { class: 'leise' }, text))))),
+      h('p', { class: 'leise' }, 'Gilt nur für heute. Was ruht, kommt von selbst wieder.')], 'Wie viel geht heute?');
+  }
+
+  // Ring, der sich füllt; anteil 0…1
+  function ring(anteil) {
+    const u = 2 * Math.PI * 9;
+    return h('span', { class: 'ring', html: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ring-grund" cx="12" cy="12" r="9"/>' + (anteil > 0 ? '<circle class="ring-voll" cx="12" cy="12" r="9" stroke-dasharray="' + (u * Math.min(1, anteil)).toFixed(1) + ' ' + u.toFixed(1) + '" transform="rotate(-90 12 12)"/>' : '') + '</svg>' });
+  }
+
+  // --- Kleine Haken ---
+  const kleineHaken = tag => KU.kleines.liste(app().state, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde);
+  function kleineReihe(tag, zeit) {
+    const liste = kleineHaken(tag).filter(x => x.zeit === zeit);
+    if (!liste.length) return null;
+    return h('div', { class: 'kleine-reihe', role: 'group', 'aria-label': 'Kleine Haken' }, liste.map(x => h('button', { class: 'kleiner-haken' + (x.an ? ' an' : ''), 'aria-pressed': String(x.an), style: { '--f': 'var(--' + x.farbe + ')', '--f-soft': 'var(--' + x.farbe + '-soft)' },
+      onclick: () => app().aendern(s => KU.kleines.umschalten(s, tag, x.id, app().jetzt())) }, h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, x.an ? '✓' : ''), x.name)));
+  }
+
+  // Einstellungen: kleine Haken anlegen, umbenennen, umstellen, löschen
+  function karteEinstellungen() {
+    const name = (liste, id) => liste.find(x => x[0] === id)[1];
+    return h('div', { class: 'karte' }, h('h3', {}, 'Kleine Haken'),
+      h('p', { class: 'leise' }, 'Dinge unter 30 Sekunden, ohne Ziel und ohne Zählen. Tippe einen an, um ihn zu ändern.'),
+      KU.kleines.alle(app().state).map(x => h('button', { class: 'fest-eintrag', onclick: () => hakenFormular(x) }, h('strong', {}, x.name),
+        h('span', { class: 'leise' }, name(KU.anfang.ZEITEN, x.zeit) + (x.wann === 'immer' ? '' : ' · ' + name(KU.kleines.WANN, x.wann))))),
+      h('button', { class: 'knopf', onclick: () => hakenFormular() }, '＋ Kleiner Haken'));
+  }
+
+  function hakenFormular(x) {
+    const a = x || { name: '', zeit: 'morgen', wann: 'immer' };
+    const name = h('input', { type: 'text', value: a.name });
+    const zeit = KU.uiEintrag.wahlChips(KU.anfang.ZEITEN, a.zeit), wann = KU.uiEintrag.wahlChips(KU.kleines.WANN, a.wann);
+    const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
+    const speichern = () => {
+      if (!name.value.trim()) { fehler.textContent = 'Gib noch einen Namen ein.'; return; }
+      KU.dom.schliesse();
+      app().aendern(s => KU.kleines.speichern(s, { id: x && x.id, name: name.value, zeit: zeit.wert(), wann: wann.wert() }, app().jetzt()));
+    };
+    KU.dom.oeffne([h('label', { class: 'feld' }, h('span', {}, 'Wie heißt es?'), name),
+      h('div', { class: 'feld' }, h('span', {}, 'Wann am Tag?'), zeit.el), h('div', { class: 'feld' }, h('span', {}, 'Wann im Jahr?'), wann.el), fehler,
+      h('div', { class: 'reihe-knoepfe' }, x ? h('button', { class: 'link', onclick: () => { KU.dom.schliesse(); app().aendern(s => KU.kleines.loeschen(s, x.id, app().jetzt())); } }, 'Löschen') : null,
+        h('button', { class: 'knopf', onclick: () => KU.dom.schliesse() }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], x ? 'Kleinen Haken ändern' : 'Neuer kleiner Haken');
+  }
+
+  // Einstellungen: ab wann mittags und abends beginnen
+  function karteZeiten() {
+    const b = KU.tagesplan.beginn(app().state);
+    const feld = (id, name) => h('label', {}, name, h('input', { type: 'number', min: '5', max: '23', value: b[id], onchange: ev => app().aendern(s => KU.tagesplan.beginnSetzen(s, id, ev.target.value, app().jetzt())) }));
+    return h('div', { class: 'karte' }, h('h3', {}, 'Tageszeiten'),
+      h('p', { class: 'leise' }, 'Heute zeigt immer den Block, der gerade dran ist. Ab wie viel Uhr?'),
+      h('div', { class: 'groessen' }, feld('tag', 'Mittags'), feld('abend', 'Abends')));
+  }
+
+  // --- Widget auf den Startbildschirm (nur in der Android-App) ---
+  // Android meldet nicht, wenn es nicht klappt. Deshalb steht die Hilfe gleich da, und das Fenster schaut selbst nach, ob das Widget liegt.
+  function widgetFenster() {
+    const inhalt = h('div', { class: 'widget-fenster', 'aria-live': 'polite' });
+    const hilfe = () => [h('strong', {}, 'Kommt keine Frage oder kein Widget?'),
+      h('p', {}, 'Öffne die Rechte von Kurashi und erlaube „Startbildschirm-Verknüpfungen“, falls es dort steht. Dann hierher zurück und noch mal versuchen.'),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => KU.ablage.rechteOeffnen() }, 'Rechte öffnen'), h('button', { class: 'knopf haupt', onclick: fragen }, 'Noch mal versuchen'))];
+    function fragen() {
+      const fragt = KU.ablage.widgetAnlegen();
+      inhalt.replaceChildren(h('p', {}, fragt ? 'Dein Handy fragt gleich nach. Tippe dort auf „Hinzufügen“.' : 'Dein Startbildschirm lässt sich von der App aus nicht füllen.'),
+        ...(fragt ? hilfe() : [h('p', {}, 'Dann geht es nur von Hand: Startbildschirm lange drücken, „Widgets“, dort nach Kurashi suchen.')]));
+    }
+    fragen();
+    const fenster = oeffne([inhalt], 'Widget auf den Startbildschirm');
+    const uhr = setInterval(() => {
+      if (!fenster.isConnected) { clearInterval(uhr); return; }
+      if (KU.ablage.widgetStand() !== 'liegt') return;
+      clearInterval(uhr);
+      inhalt.replaceChildren(h('p', {}, 'Geschafft, das Widget liegt auf deinem Startbildschirm.'), h('button', { class: 'knopf haupt', onclick: schliesse }, 'Fertig'));
+      app().zeichnen();
+    }, 1000);
+  }
+
+  // Auf der Heute-Seite nur, solange das Widget fehlt
+  function widgetKnopf() {
+    if (KU.ablage.widgetStand() !== 'fehlt') return null;
+    return h('button', { class: 'pille', onclick: widgetFenster }, 'Widget auf den Startbildschirm');
+  }
+
+  function widgetKarte() {
+    const stand = KU.ablage.widgetStand();
+    if (!stand) return null;
+    return h('div', { class: 'karte' }, h('h3', {}, 'Widget'), stand === 'liegt'
+      ? h('p', { class: 'leise' }, 'Liegt auf deinem Startbildschirm.')
+      : h('button', { class: 'knopf', onclick: widgetFenster }, 'Widget auf den Startbildschirm'));
+  }
+
+  // --- Monatsziele: nur der laufende Monat ---
+  function monatsziele(tag) {
+    const s = app().state;
+    const monat = KU.zeit.monat(tag);
+    const liste = KU.monatsziele.liste(s, monat);
+    if (!liste.length) return null;
+    return h('div', { class: 'karte mz-karte' }, h('h3', {}, 'Im ' + KU.zeit.monatName(monat)),
+      h('div', { class: 'mz-reihe' }, liste.map(z => {
+        const st = KU.monatsziele.stand(s, monat, z);
+        const haken = z.art === 'haken';
+        return h('button', { class: 'mz' + (st.fertig ? ' fertig' : ''), 'aria-pressed': haken ? String(st.fertig) : null, onclick: () => {
+          if (haken) app().aendern(x => KU.monatsziele.abhaken(x, monat, z.id, tag, app().jetzt())); else location.hash = '#/monat';
+        } },
+          ring(st.anteil), h('span', { class: 'mz-text' }, h('span', { class: 'mz-titel' }, z.titel), h('span', { class: 'mz-stand' }, haken ? (st.fertig ? 'geschafft' : 'offen') : (st.wert + ' von ' + st.ziel).replace(/\./g, ','))));
+      })));
+  }
+
+  // --- Für morgen bereitlegen ---
+  function packKarte(tag) {
+    const s = app().state;
+    const wofuer = KU.packen.noetig(s, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde);
+    if (!wofuer) return null;
+    const liste = KU.packen.liste(s);
+    const fertig = KU.packen.gepackt(s, tag);
+    const alles = liste.every(t => fertig.includes(t));
+    return h('div', { class: 'karte pack-karte', style: { '--f': 'var(--ai)' } },
+      h('h3', {}, 'Für morgen bereitlegen', h('button', { class: 'link', onclick: packListe }, 'ändern')),
+      h('p', { class: 'leise' }, alles ? 'Alles bereit für morgen.' : 'Morgen: ' + wofuer),
+      liste.map(t => {
+        const an = fertig.includes(t);
+        return h('button', { class: 'karte-zeile pack-zeile' + (an ? ' erledigt' : ''), 'aria-pressed': String(an), style: farbStil('ai'), onclick: () => app().aendern(st => KU.packen.umschalten(st, tag, t, app().jetzt())) },
+          h('span', { class: 'kreis-knopf', 'aria-hidden': 'true' }, an ? '✓' : ''), h('span', { class: 'zeile-text' }, t));
+      }));
+  }
+
+  function packListe() {
+    const feld = h('textarea', { rows: '6', 'aria-label': 'Packliste' });
+    feld.value = KU.packen.liste(app().state).join('\n');
+    oeffne([h('p', { class: 'leise' }, 'Eine Sache pro Zeile. Die Liste kommt am Abend vor Tagen, an denen du aus dem Haus musst.'), feld,
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),
+        h('button', { class: 'knopf haupt', onclick: () => { const t = feld.value.split('\n'); schliesse(); app().aendern(s => KU.packen.setzen(s, t, app().jetzt())); } }, 'Speichern'))], 'Packliste');
+  }
+
+  root.KU.uiTag = { kleineHaken, ring, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
