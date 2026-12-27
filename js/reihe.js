@@ -139,19 +139,23 @@
     return [...immer, ...alle.filter(e => e.vollTag && !e.immer).slice(0, VOLL_KARTEN).map(e => e.id)];
   }
 
-  // Winterplan: Festes und Kern zuerst, dann Frosch, ein Mensch, eine Aufgabe – nie mehr als die gewählte Zahl
+  // Winterplan: Festes und Tägliches stehen immer da, dann Kern, Frosch, ein Mensch, eine Aufgabe bis zur gewählten Zahl.
+  // Neben dem Täglichen bleiben mindestens zwei Plätze, sonst käme Seltenes nie dran
+  const NEBEN_TAEGLICHEM = 2;
   function ruhigeReihe(state, tag, plan) {
     const alle = kandidaten(state, tag).filter(e => !ruhe().ruht(state, e, tag));
-    const immer = alle.filter(e => e.immer);
+    const taeglich = alle.filter(e => !e.immer && istTaeglich(e));
+    const immer = [...alle.filter(e => e.immer), ...taeglich];
     const f = frosch(state, tag);
-    const platz = Math.max(0, plan.karten - wegPlaetze(state, tag) - immer.length - (f ? 1 : 0));
+    const neben = Math.max(plan.karten - wegPlaetze(state, tag) - immer.length, taeglich.length ? Math.min(NEBEN_TAEGLICHEM, plan.karten - 1) - wegPlaetze(state, tag) : 0);
+    const platz = Math.max(0, neben - (f ? 1 : 0));
     // Seltenes zuerst (Paarabend, Training): Tägliches ist morgen ohnehin wieder dran
     const proWoche = e => e.proWoche || 7 / (e.alleTage || 1);
-    const wichtig = alle.filter(e => e.art === 'gewohnheit' && !e.immer).sort((a, b) => proWoche(a) - proWoche(b) || Number(!!b.vollTag) - Number(!!a.vollTag));
+    const wichtig = alle.filter(e => e.art === 'gewohnheit' && !immer.includes(e)).sort((a, b) => proWoche(a) - proWoche(b) || Number(!!b.vollTag) - Number(!!a.vollTag));
     const kern = mische(wichtig.slice(0, platz), platz, undefined);
     const dazu = [alle.find(e => e.art === 'mensch'), alle.find(e => e.art === 'aufgabe' || e.art === 'schritt')].filter(e => e && !e.immer);
     const reihe = [...kern, ...dazu].slice(0, platz).map(e => e.id);
-    if (f && plan.karten > immer.length) reihe.splice(Math.min(FROSCH_INDEX, reihe.length), 0, f.id);
+    if (f && neben > 0) reihe.splice(Math.min(FROSCH_INDEX, reihe.length), 0, f.id);
     return [...immer.map(e => e.id), ...reihe];
   }
 
@@ -168,7 +172,7 @@
   const istTaeglich = e => e.art === 'gewohnheit' && ((e.proWoche || 0) >= 5 || (!e.proWoche && e.alleTage === 1));
   function ergaenzen(state, tag, jetzt) {
     const t = state.tage[tag];
-    if (!t || !t.festgelegt || t.miniTag || kleinerTag(state, tag) || ruhe().plan(state, tag)) return state;
+    if (!t || !t.festgelegt || t.miniTag || kleinerTag(state, tag)) return state;
     const da = new Set([...(t.reihe || []), ...(t.extra || []), ...(t.nicht || [])]);
     const fehlt = kandidaten(state, tag).filter(e => istTaeglich(e) && !da.has(e.id) && !rhythmus().heuteErledigt(state, e.id, tag)).map(e => e.id);
     if (!fehlt.length) return state;

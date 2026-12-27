@@ -1,6 +1,8 @@
 // Startdaten aus der Zielfindung (Kurashi-Start.json, git-ignoriert) einspielen.
 // Bereiche, Ziele und Einträge tragen einen Schlüssel; zweimal Einspielen ändert, verdoppelt aber nichts.
 // Mit nurNeu: true kommt nur dazu, was fehlt: ein inzwischen verschobenes Datum bleibt, auch auf einem zweiten Gerät entsteht nichts doppelt.
+// Mit neuanfang: 'JJJJ-MM-TT' ersetzt die Datei alles, was bisher da war, auf allen Geräten, aber nur beim ersten Mal:
+// einstellungen.neuanfang merkt sich den letzten, danach ergänzt dieselbe Datei wieder nur Fehlendes.
 // Einträge verweisen per Schlüssel auf Bereich und Ziel, Monatsziele per Schlüssel auf ihren Eintrag.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -16,7 +18,45 @@
   const schl = (x, art) => x.schluessel || art + ':' + x.titel;
   const kennung = k => 'start-' + k.replace(/\//g, '-'); // die Wolke erlaubt keinen Schrägstrich
 
+  const faengtNeuAn = (state, datei) => !!(datei && datei.neuanfang && (state.einstellungen.neuanfang || '') < datei.neuanfang);
+
+  // Alles Bisherige abräumen. Es bleibt als verworfen gekennzeichnet liegen, sonst brächte das andere Gerät es zurück.
+  // Was die Datei gleich unter derselben id neu anlegt, muss ganz weg. Bleiben: Homeoffice/Büro, feste Zeiten, der Leseplan.
+  function abraeumen(state, datei, ms) {
+    const s = daten().kopie(state);
+    const wieder = new Set([...(datei.ziele || []).map(z => schl(z, 'ziel')), ...(datei.eintraege || []).map(e => schl(e, e.art)), ...(datei.stuecke || []).map(x => schl(x, x.art))].map(kennung));
+    const weg = x => Object.assign(x, { aktiv: false, schluessel: null, verworfen: true, geaendert: ms });
+    const fest = /^start-(skincare|keine-suessigkeiten|grundordnung)$/; // legt fest.js neu an
+    s.eintraege = s.eintraege.filter(e => !wieder.has(e.id) && !fest.test(e.id)).map(weg);
+    s.ziele = s.ziele.filter(z => !wieder.has(z.id)).map(weg);
+    s.stuecke = (s.stuecke || []).filter(x => !wieder.has(x.id)).map(x => (/^lr-/.test(x.id) ? x : Object.assign(x, { geloescht: true, geaendert: ms }, x.art === 'bild' ? { daten: '' } : {})));
+    for (const x of s.erledigt) Object.assign(x, { geloescht: true, geaendert: ms });
+    for (const [tag, t] of Object.entries(s.tage)) s.tage[tag] = Object.assign({ reihe: [], extra: [], miniTag: false, festgelegt: null, stimmung: null, ort: t.ort || ((t.voll || []).includes('buero') ? 'buero' : null), neuanfang: ms, geaendert: ms }, t.festes ? { festes: t.festes } : {});
+    for (const m of Object.keys(s.monate)) s.monate[m] = { thema: null, ziele: [], geaendert: ms };
+    Object.assign(s.einstellungen, { neuanfang: datei.neuanfang, winterplan: null, kleinesAus: [], tagesordnung: { am: ms, tag: null, liste: [] }, geaendert: ms });
+    delete s.einstellungen.kleineHaken;
+    s.einstellungen.kleineHaken = { am: ms, liste: (inNode ? require('./kleines.js') : root.KU.kleines).alle(s) };
+    return s;
+  }
+
   function einspielen(state, datei, jetzt) {
+    if (!faengtNeuAn(state, datei)) return einlesen(state, datei, jetzt);
+    // Neuer als alles, was irgendein Gerät kennt, auch wenn die Uhr hier nachgeht
+    const letzte = (inNode ? require('./abgleich.js') : root.KU.abgleich).kennzahl(state).letzte, ms = Math.max(jetzt.getTime(), letzte + 1);
+    const heute = (inNode ? require('./zeit.js') : root.KU.zeit).tagUndStunde(jetzt).tag;
+    const fest = inNode ? require('./fest.js') : root.KU.fest, reihe = inNode ? require('./reihe.js') : root.KU.reihe;
+    let s = einlesen(abraeumen(state, datei, ms), Object.assign({}, datei, { nurNeu: true }), jetzt);
+    if (datei.reihengroesse) Object.assign(s.einstellungen.reihengroesse, datei.reihengroesse);
+    s = fest.pflegen(s, jetzt);
+    for (const l of [s.eintraege, s.ziele, s.stuecke]) for (const x of l) if (x.id.startsWith('start-')) x.geaendert = ms;
+    for (const m of Object.values(s.monate)) m.geaendert = ms;
+    s.einstellungen.geaendert = ms;
+    s = reihe.festschreiben(s, heute, jetzt);
+    Object.assign(s.tage[heute], { neuanfang: ms, geaendert: ms });
+    return s;
+  }
+
+  function einlesen(state, datei, jetzt) {
     if (!datei || typeof datei !== 'object') throw new Error('Startdaten: Die Datei ist leer oder kein JSON-Objekt.');
     const bereiche = liste(datei.bereiche, 'bereiche');
     const ziele = liste(datei.ziele, 'ziele');
@@ -103,7 +143,7 @@
     return s;
   }
 
-  const api = { einspielen };
+  const api = { einspielen, faengtNeuAn };
   root.KU = root.KU || {};
   root.KU.startdaten = api;
   if (inNode) module.exports = api;

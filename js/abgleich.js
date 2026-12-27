@@ -12,6 +12,8 @@
   const ohneBereiche = e => !(e.bereiche || []).length;
 
   function tagZusammen(a, b) {
+    // Alles neu eingelesen (startdaten.js): was ein Gerät an dem Tag noch von vorher weiß, gilt nicht mehr
+    if ((a.neuanfang || 0) !== (b.neuanfang || 0)) return (a.neuanfang || 0) > (b.neuanfang || 0) ? a : b;
     const basis = Object.assign({}, neuer(a, b));
     const leer = x => !x.festgelegt || !(x.reihe || []).length;
     if ((a.festgelegt || b.festgelegt) && a.festgelegt !== b.festgelegt) {

@@ -2,6 +2,8 @@
 // entfernt, behält recht. Überall kommt dasselbe heraus, darum steht hier nie die Uhrzeit des Geräts.
 // - Sport an festen Tagen (sport.js)
 // - Die Hautpflege am Abend heißt „Skincare“; einen eigenen kleinen Haken „Abendroutine“ gibt es nicht mehr (kleines.js)
+// - Jeden Tag ein bisschen Grundordnung, falls es sie noch nicht gibt
+// - Reisen gehören zu ihrem Schritt im Jahresziel; ohne das stünden sie doppelt da
 // - Titelbilder der Reisen: passendere statt der mitgelieferten; selbst ausgesuchte bleiben
 // - Ab 2027 jeden Tag „Keine Süßigkeiten“, abends und im Tagesabschluss
 (function (root) {
@@ -18,7 +20,7 @@
   // Dieselbe Sache hieß Abendroutine, Hautpflege oder beides: eine bleibt und heißt Skincare. Fehlt sie ganz, kommt sie dazu.
   const PFLEGE = /^\s*(abendroutine|hautpflege|skincare)\b/i;
   function skincare(state) {
-    const alle = state.eintraege.filter(e => e.art === 'gewohnheit' && !e.gruppe && !e.verabredung && (e.festAbend || PFLEGE.test(e.titel)));
+    const alle = state.eintraege.filter(e => !e.verworfen && e.art === 'gewohnheit' && !e.gruppe && !e.verabredung && (e.festAbend || PFLEGE.test(e.titel)));
     if (!alle.length) {
       if (!state.einstellungen.bereiche.length) return state;
       const s = mod('daten').kopie(state);
@@ -43,6 +45,36 @@
     return s;
   }
 
+  // Wer sie entfernt hat, behält recht; kommt aus dem Konto eine eigene dazu, geht die vor
+  const ORDNUNG = 'start-grundordnung', IST_ORDNUNG = /^\s*grundordnung\b/i;
+  function grundordnung(state) {
+    const alle = state.eintraege.filter(e => !e.verworfen && e.art === 'gewohnheit' && IST_ORDNUNG.test(e.titel)), hier = alle.find(e => e.id === ORDNUNG && e.aktiv);
+    const doppelt = hier && alle.some(e => e.id !== ORDNUNG && e.aktiv);
+    if (alle.length ? !doppelt : !state.einstellungen.bereiche.length) return state;
+    const s = mod('daten').kopie(state);
+    if (doppelt) Object.assign(s.eintraege.find(e => e.id === ORDNUNG), { aktiv: false, geaendert: (hier.geaendert || 0) + 1 });
+    else s.eintraege.push(gewohnheit({ id: ORDNUNG, titel: 'Grundordnung · 10 Min', kurz: 'Grundordnung', mini: '5 Min: alles Herumliegende in einen Korb', bereich: bereich(state, /haushalt/i), tageszeit: 'tag' }));
+    return s;
+  }
+
+  // London ist der Kurztrip mit Denise. Eine noch leere zweite Reise zum selben Ziel verschwindet
+  const ZIEL = { london: 'reise:Kurztrip mit Denise' };
+  const unberuehrt = r => !r.von && !r.notiz && !r.budget && !r.gemacht && !r.eigenes && !(r.ausgaben || []).length && !Object.values(r.listen || {}).some(l => l.length) && !Object.values(r.plan || {}).some(l => l.length);
+  function reisenVerbinden(state) {
+    let s = state;
+    const setzen = (id, f) => { if (s === state) s = mod('daten').kopie(state); const x = s.stuecke.find(y => y.id === id); Object.assign(x, f, { geaendert: (x.geaendert || 0) + 1 }); };
+    const reisen = mod('stuecke').liste(state, 'reise');
+    for (const r of reisen.filter(x => !x.eintragId)) {
+      const k = ZIEL[r.titel.toLowerCase()] || 'reise:' + r.titel, e = state.eintraege.find(x => x.aktiv && x.schluessel === k);
+      if (!e) continue;
+      const andere = reisen.find(x => x.id !== r.id && x.eintragId === e.id);
+      if (andere && !unberuehrt(andere)) { if (unberuehrt(r) && !andere.bild && r.bild) setzen(andere.id, { bild: r.bild, bildVon: r.bildVon, bildOrt: r.bildOrt || null }); if (unberuehrt(r)) setzen(r.id, { geloescht: true }); continue; }
+      if (andere) setzen(andere.id, { geloescht: true });
+      setzen(r.id, { eintragId: e.id });
+    }
+    return s;
+  }
+
   const BILDER = [
     ['Kiyomizu', { bild: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/%E6%A1%9C%E5%B3%B6%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC%E3%81%8B%E3%82%89%E3%81%AE%E6%A1%9C%E5%B3%B620210923-IMG_6634.jpg/1280px-%E6%A1%9C%E5%B3%B6%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC%E3%81%8B%E3%82%89%E3%81%AE%E6%A1%9C%E5%B3%B620210923-IMG_6634.jpg', bildVon: { name: 'くろふね, CC BY 4.0', seite: 'https://commons.wikimedia.org/wiki/File:%E6%A1%9C%E5%B3%B6%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC%E3%81%8B%E3%82%89%E3%81%AE%E6%A1%9C%E5%B3%B620210923-IMG_6634.jpg' }, bildOrt: '50% 48%' }],
     ['BAVIERA', { bild: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/2010_03_27_Koenigssee.jpg/1280px-2010_03_27_Koenigssee.jpg', bildVon: { name: 'Jens Perschke, CC BY-SA 3.0', seite: 'https://commons.wikimedia.org/wiki/File:2010_03_27_Koenigssee.jpg' }, bildOrt: '50% 45%' }],
@@ -56,7 +88,7 @@
     return s;
   }
 
-  const pflegen = (state, jetzt) => reisebilder(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt))));
+  const pflegen = (state, jetzt) => reisebilder(reisenVerbinden(grundordnung(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt))))));
 
   // Tägliches für den Abend, im Tagesabschluss immer zum Antippen: [{eintrag, an}], auch wenn es wegen der Batterie heute ruht
   function amAbend(state, tag) {

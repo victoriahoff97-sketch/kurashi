@@ -38,9 +38,9 @@
   }
 
   // Sammelkarte (Haushalt heute): aufklappbar, ein Unterpunkt genügt
-  // Im Winterplan und an vollen Tagen zugeklappt, sonst offen; umgeklappt merkt sich, was angetippt wurde
+  // Bei wenig Batterie und an vollen Tagen zugeklappt, sonst offen; umgeklappt merkt sich, was angetippt wurde
   const umgeklappt = new Set();
-  const istZu = (id, tag) => (KU.batterie.stufe(KU.app.state, tag) !== 'voll' || !!KU.ruhe.plan(KU.app.state, tag)) !== umgeklappt.has(id);
+  const istZu = (id, tag) => (KU.batterie.stufe(KU.app.state, tag) !== 'voll') !== umgeklappt.has(id);
   const alle = new Set();
   const SICHTBAR = 5;
   function unterliste(e, tag) {

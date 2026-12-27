@@ -11,6 +11,13 @@
       if (!datei) return;
       try {
         const inhalt = JSON.parse(await datei.text());
+        if (KU.startdaten.faengtNeuAn(KU.app.state, inhalt)) {
+          KU.uiSeiten.sicher('Kurashi ganz neu einlesen? Alles, was bisher eingetragen und abgehakt ist, wird dadurch ersetzt, auf allen Geräten.', 'Neu einlesen', () => {
+            KU.app.aendern(s => KU.startdaten.einspielen(s, inhalt, KU.app.jetzt()));
+            melde('Alles neu eingelesen.');
+          });
+          return;
+        }
         const zahl = () => KU.app.state.eintraege.length + (KU.app.state.stuecke || []).length, vorher = zahl();
         KU.app.aendern(s => KU.startdaten.einspielen(s, inhalt, KU.app.jetzt()));
         const neu = zahl() - vorher;

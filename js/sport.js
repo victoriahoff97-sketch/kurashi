@@ -22,6 +22,10 @@
   const wartet = e => istSport(e) && e.proWoche > 0 && e.proWoche < 7 && !e.turnus && !e.weg && !e.gruppe && !e.tageEgal;
   const ohneTage = state => state.eintraege.filter(wartet);
 
+  // Die fest hinterlegten Tage gelten ab hier, nicht erst ab dem Tag, an dem ein Gerät sie einträgt:
+  // sonst fehlt am Montag der verpasste Sonntag
+  const FEST_SEIT = '2026-12-27';
+
   function tageFelder(e, tage, heute) {
     if (e.weg) return { proWoche: tage.length, weg: Object.assign({}, e.weg, { tage: tage.slice(), tageAb: heute }) };
     // Ohne Spielraum: Nachholen am Tag danach (turnus.js) zählt für das verpasste Mal, nicht schon für das nächste
@@ -50,9 +54,12 @@
     if (e && plan && plan !== e.tageAusPlan && !(e.tageAusPlan === undefined && (e.turnus || e.tageEgal))) neu.push([e, tage, { tageAusPlan: plan }]);
     const lauf = ohneTage(state).find(x => x.schluessel === 'laufen');
     if (lauf) neu.push([lauf, FEST.laufen, {}]);
+    // Am 28.12. eingetragen: der Sonntag davor gehört dazu
+    const spaet = state.eintraege.find(x => istSport(x) && x.schluessel === 'laufen' && x.turnus && x.turnus.seit === '2026-12-28' && String(x.turnus.tage) === String(FEST.laufen));
+    if (spaet) neu.push([spaet, FEST.laufen, {}]);
     if (!neu.length) return state;
     const s = mod('daten').kopie(state), heute = mod('zeit').tagUndStunde(jetzt).tag;
-    for (const [x, d, dazu] of neu) Object.assign(finde(s, x.id), tageFelder(x, d, heute), dazu, { geaendert: (x.geaendert || 0) + 1 + Math.max(0, mod('zeit').abstand('2026-01-01', heute)) });
+    for (const [x, d, dazu] of neu) Object.assign(finde(s, x.id), tageFelder(x, d, d === FEST.laufen && heute > FEST_SEIT ? FEST_SEIT : heute), dazu, { geaendert: (x.geaendert || 0) + 1 + Math.max(0, mod('zeit').abstand('2026-01-01', heute)) });
     return s;
   }
 

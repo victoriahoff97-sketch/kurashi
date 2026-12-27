@@ -31,13 +31,15 @@
 
   const istProjekt = (state, e) => state.einstellungen.bereiche.some(b => b.id === e.bereich && b.alltag === false);
   // Gewohnheiten, über die man beim Einrichten entscheidet: Festes, Turnusse und Unterpunkte laufen immer weiter
+  // Tägliches (Lesen, Japanisch, Ordnung) macht keine Winterpause
+  const taeglich = e => mod('reihe').istTaeglich(e);
   const waehlbar = state => state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && !e.turnus && !e.gruppe && !e.immer && !e.zaehler && !e.nurNachtragen);
 
   function ruht(state, e, tag) {
     const p = plan(state, tag);
     if (!p || e.weg || e.wegVon) return false; // ein laufender Weg geht auch im Winterplan weiter
     if (e.art === 'aufgabe' || e.art === 'schritt') return !e.termin && istProjekt(state, e);
-    return e.art === 'gewohnheit' && !e.turnus && !e.gruppe && !e.immer && !e.zaehler && !e.nurNachtragen && !e.vollTag && !p.kern.includes(e.id);
+    return e.art === 'gewohnheit' && !taeglich(e) && !e.turnus && !e.gruppe && !e.immer && !e.zaehler && !e.nurNachtragen && !e.vollTag && !p.kern.includes(e.id);
   }
 
   const offen = (state, e) => !mod('rhythmus').letzte(state, e.id);

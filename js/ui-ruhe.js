@@ -14,10 +14,11 @@
   const STUFEN = [[0, 'ruht'], [1, 'bleibt'], [2, 'auch an vollen Tagen']];
 
   // Eine Zeile mit drei Knöpfen; gibt {el, wert()} zurück
-  function stufenZeile(titel, start, neu) {
+  function stufenZeile(titel, start, neu, taeglich) {
     let wert = start;
-    const knoepfe = STUFEN.map(([v, t]) => h('button', { type: 'button', class: 'wahl-chip', 'aria-pressed': String(v === wert), onclick: () => {
-      wert = v; knoepfe.forEach((k, i) => k.setAttribute('aria-pressed', String(STUFEN[i][0] === v)));
+    const stufen = taeglich ? STUFEN.slice(1) : STUFEN; // Tägliches ruht nicht
+    const knoepfe = stufen.map(([v, t]) => h('button', { type: 'button', class: 'wahl-chip', 'aria-pressed': String(v === wert), onclick: () => {
+      wert = v; knoepfe.forEach((k, i) => k.setAttribute('aria-pressed', String(stufen[i][0] === v)));
     } }, neu && v === 0 ? 'nein' : t));
     return { el: h('div', { class: 'stufen-zeile' }, h('div', { class: 'stufen-titel' }, titel, neu ? h('span', { class: 'leise' }, ' · neu') : null), h('div', { class: 'wahl-chips', role: 'group', 'aria-label': titel }, knoepfe)), wert: () => wert };
   }
@@ -27,7 +28,7 @@
     const heute = app().heute();
     const alt = s.einstellungen.winterplan;
     const da = KU.ruhe.waehlbar(s);
-    const zeilen = da.map(e => ({ e, z: stufenZeile(e.kurz || e.titel.split(':')[0], e.vollTag ? 2 : (alt ? alt.kern.includes(e.id) : KERN.includes(e.schluessel)) ? 1 : 0) }));
+    const zeilen = da.map(e => ({ e, z: stufenZeile(e.kurz || e.titel.split(':')[0], e.vollTag ? 2 : KU.reihe.istTaeglich(e) || (alt ? alt.kern.includes(e.id) : KERN.includes(e.schluessel)) ? 1 : 0, false, KU.reihe.istTaeglich(e)) }));
     const neue = NEU.filter(n => !s.eintraege.some(e => e.aktiv && n.suche.test(e.titel))).map(n => ({ n, z: stufenZeile(n.felder.kurz, alt ? 0 : 2, true) }));
     const bis = h('input', { type: 'date', min: heute, value: alt && alt.bis >= heute ? alt.bis : KU.ruhe.vorschlagBis(heute) });
     const karten = h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '15', value: alt ? alt.karten : KU.ruhe.KARTEN });
@@ -51,7 +52,7 @@
       });
       melde('Winterplan läuft bis ' + KU.zeit.datumLang(bis.value) + '.');
     };
-    oeffne([h('p', { class: 'leise' }, 'Wenige Karten am Tag, der Rest macht Pause. Termine, Geburtstage und was „immer dabei“ ist, laufen weiter. Über „Mehr?“ kommst du jederzeit an alles.'),
+    oeffne([h('p', { class: 'leise' }, 'Wenige Karten am Tag, der Rest macht Pause. Tägliches, Termine, Geburtstage und was „immer dabei“ ist, laufen weiter. Über „Mehr?“ kommst du jederzeit an alles.'),
       h('div', { class: 'feld-reihe' }, h('label', { class: 'feld' }, h('span', {}, 'Bis'), bis), h('label', { class: 'feld' }, h('span', {}, 'Karten pro Tag'), karten)),
       neue.map(x => x.z.el), zeilen.map(x => x.z.el), fehler,
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: start }, alt ? 'Speichern' : 'Winterplan starten'))], 'Winterplan');
