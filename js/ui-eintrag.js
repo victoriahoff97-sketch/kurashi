@@ -280,7 +280,7 @@
     const t = String(textWert || '').trim();
     if (!t) return;
     app().aendern(s => KU.daten.eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: t, termin: termin || null }, dazu), app().jetzt()).state);
-    melde(!termin ? 'Gesammelt unter „Aufgaben“' : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den Aufgaben') : 'Geplant für ' + wannLang(termin));
+    melde(!termin ? 'Abgelegt. Du musst es dir nicht merken.' : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den Aufgaben') : 'Geplant für ' + wannLang(termin));
   }
 
   // Text + Wann: heute, morgen, übermorgen, ein Datum oder irgendwann
@@ -417,6 +417,7 @@
       } }))));
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Karten pro Tag'), groesse,
       h('p', { class: 'leise' }, 'Gilt ab dem nächsten Tag (die heutige Reihe steht schon).')));
+    el.append(KU.uiRuhe.karteEinstellungen());
     const extra = h('div', { class: 'karte' }, h('h3', {}, 'Konto und Daten'),
       h('a', { class: 'knopf', href: '#/anmelden' }, KU.wolke && KU.wolke.angemeldet && KU.wolke.angemeldet() ? 'Konto' : 'Anmelden'));
     if (KU.uiStartdaten) extra.append(' ', KU.uiStartdaten.knopf());

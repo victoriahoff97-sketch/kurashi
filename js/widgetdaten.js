@@ -26,7 +26,7 @@
       frosch: (offen.find(e => e.frosch) || {}).id || null,
     };
     const vorschau = [...fest(state, morgen), ...mod('reihe').baue(state, morgen).map(id => nachId.get(id)).filter(Boolean)];
-    tage[morgen] = { karten: vorschau.map(e => karte(state, e, false)), frosch: (vorschau.find(e => e.frosch) || {}).id || null };
+    tage[morgen] = { karten: vorschau.map(e => karte(state, e, mod('ruhe').istVoll(state, morgen))), frosch: (vorschau.find(e => e.frosch) || {}).id || null };
     return { erstellt: jetzt.getTime(), tage };
   }
 

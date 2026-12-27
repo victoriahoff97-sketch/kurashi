@@ -26,6 +26,10 @@
   function eingeschlafen(state, ziel, tag) {
     let basis = ziel.start;
     if ((state.einstellungen.neustart || '') > basis) basis = state.einstellungen.neustart;
+    // Im Winterplan ruhen Ziele: solange fragt nichts nach, und die Zeit zählt danach neu
+    const p = state.einstellungen.winterplan;
+    if (p && tag >= p.von && tag <= p.bis) return false;
+    if (p && p.bis > basis && p.bis < tag) basis = p.bis;
     if (ziel.kontostand && ziel.kontostand.tag > basis) basis = ziel.kontostand.tag;
     for (const e of zumZiel(state, ziel.id)) if (e.tag > basis) basis = e.tag;
     return zeit().abstand(basis, tag) >= SCHLAF_TAGE;

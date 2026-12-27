@@ -9,7 +9,11 @@
   // Quelle 3 (eingeschlafene Ziele) kommt aus ziele.js, sobald es das Modul gibt
   const ziele = () => (inNode ? require('./ziele.js') : root.KU.ziele);
 
+  const ruhe = () => (inNode ? require('./ruhe.js') : root.KU.ruhe);
+  const mini = () => (inNode ? require('./mini.js') : root.KU.mini);
+
   const FROSCH_INDEX = 2;
+  const VOLL_KARTEN = 2;
   const nachErstellt = (a, b) => (a.erstellt < b.erstellt ? -1 : a.erstellt > b.erstellt ? 1 : 0);
   const istTermin = e => e.art === 'aufgabe' && !!e.termin;
   const istFrosch = e => e.art === 'aufgabe' && e.frosch && !e.termin;
@@ -90,7 +94,7 @@
   }
 
   function frosch(state, tag) {
-    return state.eintraege.filter(e => e.aktiv && istFrosch(e) && rhythmus().faellig(state, e, tag)).sort(nachErstellt)[0] || null;
+    return state.eintraege.filter(e => e.aktiv && istFrosch(e) && !ruhe().ruht(state, e, tag) && rhythmus().faellig(state, e, tag)).sort(nachErstellt)[0] || null;
   }
 
   // Nimmt reihum: die erste Karte, deren Bereich nicht der der letzten ist; sonst die erste.
@@ -108,7 +112,40 @@
     return aus;
   }
 
+  // Voller Tag: Festes und höchstens zwei Kleinigkeiten (gewählte Karten, sonst irgendwelche mit Mini-Variante)
+  function volleReihe(state, tag) {
+    const alle = kandidaten(state, tag);
+    const immer = alle.filter(e => e.immer).map(e => e.id);
+    if (!state.eintraege.some(e => e.aktiv && e.vollTag)) return [...immer, ...mini().auswahl(state, tag).filter(id => !immer.includes(id) && !ruhe().ruht(state, state.eintraege.find(e => e.id === id), tag))];
+    return [...immer, ...alle.filter(e => e.vollTag && !e.immer).slice(0, VOLL_KARTEN).map(e => e.id)];
+  }
+
+  // Winterplan: Festes und Kern zuerst, dann Frosch, ein Mensch, eine Aufgabe – nie mehr als die gewählte Zahl
+  function ruhigeReihe(state, tag, plan) {
+    const alle = kandidaten(state, tag).filter(e => !ruhe().ruht(state, e, tag));
+    const immer = alle.filter(e => e.immer);
+    const f = frosch(state, tag);
+    const platz = Math.max(0, plan.karten - immer.length - (f ? 1 : 0));
+    // Seltenes zuerst (Paarabend, Training): Tägliches ist morgen ohnehin wieder dran
+    const proWoche = e => e.proWoche || 7 / (e.alleTage || 1);
+    const wichtig = alle.filter(e => e.art === 'gewohnheit' && !e.immer).sort((a, b) => proWoche(a) - proWoche(b) || Number(!!b.vollTag) - Number(!!a.vollTag));
+    const kern = mische(wichtig.slice(0, platz), platz, undefined);
+    const dazu = [alle.find(e => e.art === 'mensch'), alle.find(e => e.art === 'aufgabe' || e.art === 'schritt')].filter(e => e && !e.immer);
+    const reihe = [...kern, ...dazu].slice(0, platz).map(e => e.id);
+    if (f && plan.karten > immer.length) reihe.splice(Math.min(FROSCH_INDEX, reihe.length), 0, f.id);
+    return [...immer.map(e => e.id), ...reihe];
+  }
+
+  // Die Reihe eines Tages; was am Abend davor „Morgen zuerst“ war, steht ganz oben
   function baue(state, tag) {
+    const plan = ruhe().plan(state, tag);
+    const liste = ruhe().istVoll(state, tag) ? volleReihe(state, tag) : plan ? ruhigeReihe(state, tag, plan) : normaleReihe(state, tag);
+    const z = state.eintraege.find(e => e.id === ruhe().zuerst(state, tag));
+    if (!z || !rhythmus().faellig(state, z, tag) || termine(state, tag).some(e => e.id === z.id)) return liste;
+    return [z.id, ...liste.filter(id => id !== z.id)];
+  }
+
+  function normaleReihe(state, tag) {
     const groesse = state.einstellungen.reihengroesse[zeit().wochentag(tag)] ?? 7;
     const f = frosch(state, tag);
     const alle = kandidaten(state, tag);
@@ -136,12 +173,30 @@
       && !daten().erledigungen(state).some(e => e.tag === tag));
   }
 
+  // An einem vollen Tag liegen die Karten gleich auf ihrer Mini-Variante
+  const miniKarten = (state, tag, ids) => (ruhe().istVoll(state, tag) ? ids.filter(id => { const e = state.eintraege.find(x => x.id === id); return e && e.mini && e.mini.trim(); }) : []);
+
+  // Der Tag wurde voll (oder doch nicht), der Winterplan geändert: eine schon festgelegte Reihe neu bauen
+  function neuBauen(state, tag, jetzt) {
+    const t = state.tage[tag];
+    if (!t || !t.festgelegt || t.miniTag) return state;
+    const s = daten().kopie(state);
+    // Was heute schon geschafft ist, zählt zur Größe der Reihe; sonst kämen beim Neubauen Karten dazu
+    const plan = ruhe().plan(state, tag);
+    const groesse = ruhe().istVoll(state, tag) ? Infinity : plan ? plan.karten : state.einstellungen.reihengroesse[zeit().wochentag(tag)] ?? 7;
+    const ids = baue(state, tag).slice(0, Math.max(0, groesse - erledigteHeute(state, tag).length));
+    Object.assign(s.tage[tag], { reihe: ids, extra: [], miniKarten: miniKarten(state, tag, ids), geaendert: jetzt.getTime() });
+    return s;
+  }
+
   function festschreiben(state, tag, jetzt) {
     const t = state.tage[tag];
     if (t && t.festgelegt && !(unbenutzt(state, tag) && baue(state, tag).length)) return state;
     const s = daten().kopie(state);
-    s.tage[tag] = Object.assign({ stimmung: null, ort: null }, t || {}, {
-      reihe: baue(state, tag), extra: [], miniTag: false, festgelegt: jetzt.getTime(), geaendert: jetzt.getTime(),
+    const ids = baue(state, tag);
+    const klein = miniKarten(state, tag, ids);
+    s.tage[tag] = Object.assign({ stimmung: null, ort: null }, t || {}, klein.length ? { miniKarten: klein } : {}, {
+      reihe: ids, extra: [], miniTag: false, festgelegt: jetzt.getTime(), geaendert: jetzt.getTime(),
     });
     return s;
   }
@@ -218,13 +273,21 @@
 
   const istEinmalig = e => e.aktiv && e.art === 'aufgabe' && !e.zaehler && !e.frei && !e.verabredung;
 
-  // Die Sammlung: offene einmalige Aufgaben ohne Datum in der Zukunft. Fälliges zuerst, dann die neuesten.
-  function gesammelt(state, tag) {
-    const r = rhythmus();
-    return state.eintraege.map((e, i) => [e, i])
-      .filter(([e]) => istEinmalig(e) && !(e.termin && (e.termin > tag || (e.darfAusfallen && e.termin < tag))) && !r.letzte(state, e.id))
+  // Die Ablage: alles Einmalige, was noch offen ist. bereich: Id, '' = ohne Bereich, fehlt = alle.
+  // {woche: bis Sonntag oder heute in der Reihe, spaeter: hat einen Tag, irgendwann, anzahl, jeBereich} (die Zahlen immer über alles)
+  function abgelegt(state, tag, bereich) {
+    const t = state.tage[tag] || {};
+    const heute = new Set([...(t.reihe || []), ...(t.extra || [])].filter(id => !(t.nicht || []).includes(id)));
+    const sonntag = zeit().wochenTage(tag)[6];
+    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
+      && !(e.termin && e.termin < tag && (e.darfAusfallen || e.verabredung)) && !rhythmus().letzte(state, e.id));
+    const jeBereich = new Map();
+    for (const [e] of offen) jeBereich.set(e.bereich || '', (jeBereich.get(e.bereich || '') || 0) + 1);
+    const liste = offen.filter(([e]) => bereich === undefined || (e.bereich || '') === bereich)
       .sort(([a, i], [b, k]) => (a.termin && b.termin ? (a.termin < b.termin ? -1 : a.termin > b.termin ? 1 : 0) : a.termin ? -1 : b.termin ? 1 : -nachErstellt(a, b) || k - i))
       .map(([e]) => e);
+    const inWoche = e => (e.termin ? e.termin <= sonntag : heute.has(e.id));
+    return { woche: liste.filter(inWoche), spaeter: liste.filter(e => e.termin && !inWoche(e)), irgendwann: liste.filter(e => !e.termin && !inWoche(e)), anzahl: offen.length, jeBereich };
   }
 
   // Abgehakte einmalige Aufgaben der letzten Tage: [{tag, eintrag}], neueste zuerst
@@ -244,7 +307,7 @@
     return s;
   }
 
-  const api = { zuletztGemacht, istKleinkram, gesammelt, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

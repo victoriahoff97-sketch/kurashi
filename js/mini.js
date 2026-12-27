@@ -57,7 +57,7 @@
     return s;
   }
 
-  const api = { starten, beenden, inWoche, nachfragen, istMiniKarte, miniUmschalten };
+  const api = { auswahl, starten, beenden, inWoche, nachfragen, istMiniKarte, miniUmschalten };
   root.KU = root.KU || {};
   root.KU.mini = api;
   if (inNode) module.exports = api;

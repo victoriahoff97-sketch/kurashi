@@ -1,4 +1,4 @@
-// Aufgaben: die Sammlung (irgendwann) und was demnächst kommt. „Demnächst“ steht kurz auch auf der Heute-Seite.
+// Aufgaben: die Ablage (alles Offene an einem Ort) und was demnächst kommt. „Demnächst“ steht kurz auch auf der Heute-Seite.
 (function (root) {
   const KU = root.KU;
   const { h, melde } = KU.dom;
@@ -7,7 +7,7 @@
   const TAGE_LANG = 60;
   let ganzesJahr = false;
   let kleinkram = false;
-  let reiter = 'gesammelt';
+  let reiter = 'abgelegt';
   let fertigOffen = false;
 
   function zeile(x) {
@@ -71,32 +71,53 @@
     return h('button', { class: 'link', onclick: oeffnen }, liste.length === 1 ? '1 weggeklickter Vorschlag für Abstände ›' : liste.length + ' weggeklickte Vorschläge für Abstände ›');
   }
 
-  // Eine gesammelte Aufgabe: abhaken, bearbeiten oder in den heutigen Tag holen
+  // Etwas Abgelegtes: abhaken, bearbeiten oder in den heutigen Tag holen; Termine und Geplantes zeigen ihren Tag
   function sammelZeile(e) {
     const s = app().state;
     const heute = app().heute();
     const t = s.tage[heute] || {};
     const b = s.einstellungen.bereiche.find(x => x.id === e.bereich);
-    const steht = !(t.nicht || []).includes(e.id) && (!!e.termin || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
+    const geplant = e.termin && e.termin > heute;
+    const steht = !geplant && !(t.nicht || []).includes(e.id) && (!!e.termin || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
     const tage = e.termin ? KU.zeit.abstand(e.termin, heute) : 0;
-    const klein = [b ? b.name : null, e.frosch ? 'Frosch' : null, tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
+    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, e.frosch ? 'Frosch' : null, tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
+    const wann = geplant ? (tage === -1 ? 'morgen' : (tage > -7 ? KU.turnus.KURZ[KU.zeit.wochentag(e.termin)] + ' ' : '') + Number(e.termin.slice(8)) + '.' + Number(e.termin.slice(5, 7)) + '.') : steht ? (e.termin ? 'heute' : 'steht heute') : null;
     return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(s, e) + ')' } },
-      h('button', { class: 'kreis-knopf klein', 'aria-label': 'Erledigt: ' + e.titel, onclick: () => { KU.uiHeute.haken(e, heute); if (!e.frosch) melde('✓ ' + e.titel); } }),
+      e.verabredung ? h('span', { class: 'termin-punkt', 'aria-hidden': 'true' })
+        : h('button', { class: 'kreis-knopf klein', 'aria-label': 'Erledigt: ' + e.titel, onclick: () => { KU.uiHeute.haken(e, heute); if (!e.frosch) melde('✓ ' + e.titel); } }),
       h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(e) }, e.titel, klein ? h('small', {}, klein) : null),
-      steht ? h('span', { class: 'steht-heute' }, 'steht heute')
+      wann ? h('span', { class: 'steht-heute' }, wann)
         : h('button', { class: 'pille klein', onclick: () => { app().aendern(st => KU.reihe.holen(st, heute, e.id, app().jetzt())); melde('Steht jetzt bei Heute'); } }, '→ Heute'));
   }
 
-  function gesammeltSeite(el) {
+  const SPAETER_KURZ = 4;
+  let filter; // Bereich-Id, '' = ohne Bereich, undefined = alles
+  let spaeterAlle = false;
+
+  function abgelegtSeite(el) {
     const s = app().state;
     const heute = app().heute();
-    const feld = h('input', { type: 'text', placeholder: 'Neue Aufgabe festhalten …', 'aria-label': 'Neue Aufgabe', enterkeyhint: 'done' });
-    const dazu = () => { const v = feld.value.trim(); if (!v) return feld.focus(); KU.uiEintrag.schnell(v); const neu = document.querySelector('.sammel-neu input'); if (neu) neu.focus(); };
+    let a = KU.reihe.abgelegt(s, heute, filter);
+    if (filter !== undefined && !a.jeBereich.get(filter)) { filter = undefined; a = KU.reihe.abgelegt(s, heute); }
+    const feld = h('input', { type: 'text', placeholder: 'Was geht dir im Kopf herum?', 'aria-label': 'Etwas ablegen', enterkeyhint: 'done' });
+    const dazu = () => { const v = feld.value.trim(); if (!v) return feld.focus(); KU.uiEintrag.schnell(v, null, filter ? { bereich: filter } : {}); const neu = document.querySelector('.sammel-neu input'); if (neu) neu.focus(); };
     feld.addEventListener('keydown', ev => { if (ev.key === 'Enter') dazu(); });
-    el.append(h('div', { class: 'sammel-neu' }, feld, h('button', { class: 'knopf rund haupt', 'aria-label': 'Festhalten', onclick: dazu }, '＋')));
-    const liste = KU.reihe.gesammelt(s, heute);
-    el.append(h('div', { class: 'karte' }, h('h3', {}, 'Offen', h('span', { class: 'leise' }, String(liste.length))),
-      liste.length ? liste.map(sammelZeile) : h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, sammelst du hier, ohne dass es schon einen Tag braucht.')));
+    el.append(h('div', { class: 'sammel-neu' }, feld,
+      h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
+      h('button', { class: 'knopf rund haupt', 'aria-label': 'Ablegen', onclick: dazu }, '＋')));
+    if (a.jeBereich.size > 1) {
+      const chip = (id, name, n) => h('button', { class: 'wahl-chip', 'aria-pressed': String(filter === id), onclick: () => { filter = id; app().zeichnen(); } }, name + ' ' + n);
+      el.append(h('div', { class: 'wahl-chips ablage-filter' }, chip(undefined, 'Alles', a.anzahl),
+        s.einstellungen.bereiche.filter(b => a.jeBereich.get(b.id)).map(b => chip(b.id, b.name, a.jeBereich.get(b.id))),
+        a.jeBereich.get('') ? chip('', 'Ohne Bereich', a.jeBereich.get('')) : null));
+    }
+    const block = (titel, liste, rest) => (liste.length ? el.append(h('div', { class: 'karte' }, h('h3', {}, titel, h('span', { class: 'leise' }, String(liste.length + (rest || 0)))), liste.map(sammelZeile),
+      rest ? h('button', { class: 'link', onclick: () => { spaeterAlle = true; app().zeichnen(); } }, '+ ' + rest + ' weitere') : null)) : null);
+    block('Diese Woche', a.woche);
+    const zeigen = spaeterAlle ? a.spaeter : a.spaeter.slice(0, SPAETER_KURZ);
+    block('Hat einen Tag', zeigen, a.spaeter.length - zeigen.length);
+    block('Irgendwann', a.irgendwann);
+    if (!a.anzahl) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, legst du hier ab, ohne dass es schon einen Tag braucht.')));
     const fertig = KU.reihe.zuletztErledigt(s, heute, 14);
     if (fertig.length) {
       el.append(h('div', { class: 'karte' },
@@ -109,10 +130,10 @@
   }
 
   function render(el) {
-    const n = KU.reihe.gesammelt(app().state, app().heute()).length;
+    const n = KU.reihe.abgelegt(app().state, app().heute()).anzahl;
     const knopf = (id, text) => h('button', { class: 'wahl-chip', 'aria-pressed': String(reiter === id), onclick: () => { reiter = id; app().zeichnen(); } }, text);
-    el.append(h('h1', { class: 'tag-titel' }, 'Aufgaben'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('gesammelt', 'Gesammelt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst')));
-    (reiter === 'gesammelt' ? gesammeltSeite : demnaechstSeite)(el);
+    el.append(h('h1', { class: 'tag-titel' }, 'Aufgaben'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Abgelegt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst')));
+    (reiter === 'abgelegt' ? abgelegtSeite : demnaechstSeite)(el);
   }
 
   function demnaechstSeite(el) {

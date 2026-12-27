@@ -62,6 +62,8 @@
         a.nachtragen.map(e => h('button', { class: 'chip leer', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => nachtragen(e, tag) }, e.kurz || e.titel)),
         h('button', { class: 'chip leer', onclick: () => KU.uiHeute.auchGemacht(tag) }, '＋ anderes'))));
 
+    el.append(KU.uiRuhe.kopfLeeren(tag));
+
     // Ein Kreis pro Alltagsbereich: voll, sobald irgendetwas daraus passiert ist
     const kreise = KU.tracker.bereichsKreise(s, tag);
     const voll = kreise.filter(k => k.zustand !== 'leer').length;
