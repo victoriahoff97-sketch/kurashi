@@ -111,11 +111,6 @@
     }));
   }
 
-  function wochenpunkte(state, tag) {
-    const tageMit = new Set(daten().erledigungen(state).map(e => e.tag));
-    return zeit().wochenTage(tag).map(t => (t > tag ? 'zukunft' : tageMit.has(t) ? 'voll' : 'leer'));
-  }
-
   function abend(state, tag) {
     const heute = daten().erledigungen(state).filter(e => e.tag === tag);
     const nachId = new Map(state.eintraege.map(e => [e.id, e]));
@@ -141,7 +136,7 @@
     return state.einstellungen.bereiche.map(b => ({ id: b.id, name: b.name, farbe: b.farbe, alltag: b.alltag !== false, tage: zahl.get(b.id) || 0 }));
   }
 
-  const api = { bereichsBilanz, MAX_REIHEN, farbe, reihen, monat, wochenpunkte, abend, bereichsKreise, bereichsMonat, bereichVon, bereichRueckblick };
+  const api = { bereichsBilanz, MAX_REIHEN, farbe, reihen, monat, abend, bereichsKreise, bereichsMonat, bereichVon, bereichRueckblick };
   root.KU = root.KU || {};
   root.KU.tracker = api;
   if (inNode) module.exports = api;

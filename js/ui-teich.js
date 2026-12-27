@@ -6,9 +6,8 @@
   const zufall = Math.random;
   const ARTEN = [['kohaku', 5], ['gold', 9], ['sanke', 12], ['tancho', 3], ['showa', 8], ['kohaku', 31], ['asagi', 4], ['gold', 17], ['kohaku', 44], ['sanke', 27], ['tancho', 6], ['showa', 21]];
   const SCHMAL = 900; // darunter Handy-Ansicht, wie in app.css
-  const ROSEN = 22; // Zwischenbilder der Seerose
   let cv, c, W = 0, H = 0, q = 1, laenge = 0, grund, netz, dunkel, pflanzen = [], fische = [], ringe = [], ruf = null, zeit = 0;
-  let wieViele = 6, tageszeit = 'tag', atem = null, rosen = null, rosenR = 0, beruehrt = 0, still = false;
+  let wieViele = 6, tageszeit = 'tag', atem = null, atemZiel = null, seerose = null, rosenR = 0, beruehrt = 0, still = false;
 
   const leinwand = (w, h) => { const k = document.createElement('canvas'); k.width = Math.max(1, Math.round(w)); k.height = Math.max(1, Math.round(h)); return k; };
   const hell = () => document.documentElement.dataset.aussehen === 'hell';
@@ -40,9 +39,10 @@
   function pflanze() {
     pflanzen = [];
     const m = Math.min(W, H);
+    const klein = schmal() ? 0.86 : 1; // am Handy etwas kleiner, dann ist mehr Wasser für die Kois frei
     const dazu = (k, x, y, r) => pflanzen.push({ k, x, y, r, ph: zufall() * 6, stoss: 0 });
-    const blatt = (x, y, r, winkel, nr) => { const k = leinwand(r * 2.6 * q, r * 2.6 * q), g = k.getContext('2d'); g.scale(q, q); T.blatt(g, r * 1.3, r * 1.3, r, winkel, nr); dazu(k, x, y, r * 1.3); };
-    const bluete = (x, y, r, farbe) => dazu(rose(r, farbe, 1), x, y, r * 1.25);
+    const blatt = (x, y, r0, winkel, nr) => { const r = r0 * klein; const k = leinwand(r * 2.6 * q, r * 2.6 * q), g = k.getContext('2d'); g.scale(q, q); T.blatt(g, r * 1.3, r * 1.3, r, winkel, nr); dazu(k, x, y, r * 1.3); };
+    const bluete = (x, y, r, farbe) => dazu(rose(r * klein, farbe, 1), x, y, r * klein * 1.25);
     if (atem !== null) {
       blatt(W * 0.97, H * 0.06, m * 0.15, 2.4, 1); blatt(W * 0.03, H * 0.94, m * 0.17, 5, 7); blatt(W * 0.03 + m * 0.2, H * 1.01, m * 0.09, 4.2, 4); blatt(W * 0.98, H * 0.95, m * 0.14, 3.4, 3);
       bluete(W * 0.03 + m * 0.1, H * 0.9, m * 0.075, T.ROSA); bluete(W * 0.98 - m * 0.1, H * 0.95, m * 0.06, T.CREME);
@@ -72,15 +72,15 @@
     W = r.width; H = r.height;
     q = Math.min(devicePixelRatio || 1, 1.6);
     cv.width = Math.round(W * q); cv.height = Math.round(H * q);
-    laenge = schmal() ? 76 : Math.min(205, Math.max(W, H) * 0.16);
+    laenge = schmal() ? 58 : Math.min(205, Math.max(W, H) * 0.16);
     wasser();
     pflanze();
     fische = Array.from({ length: anzahl() }, (_, i) => fisch(i));
-    rosen = null;
+    seerose = null;
     if (atem !== null) {
       const n = Math.min(W, H) * 0.2;
       rosenR = n * 1.25;
-      rosen = Array.from({ length: ROSEN }, (_, i) => rose(n, T.ROSA, i / (ROSEN - 1)));
+      seerose = T.lebendigeBluete(n, q, 2);
     }
     if (still) bild(16);
   }
@@ -91,7 +91,7 @@
     const k = Math.max(0.5, f.L / 200), klein = schmal();
     let v = atem !== null ? 9 : 17;
     // Am Handy schwimmen sie unter der Schrift, sonst überall. Jeder hat sein eigenes nächstes Ziel, so verteilen sie sich
-    const rand = f.L * 0.7, oben = klein ? H * 0.36 : rand * 0.7, unten = klein ? H * 0.76 : H - rand * 0.7;
+    const rand = f.L * 0.7, oben = klein ? H * 0.33 : rand * 0.7, unten = klein ? H * 0.78 : H - rand * 0.7;
     f.bis = (f.bis || 0) - d;
     if (f.bis <= 0 || Math.hypot(f.zx - f.x, f.zy - f.y) < f.L * 0.6) Object.assign(f, { zx: rand + zufall() * (W - 2 * rand), zy: oben + zufall() * (unten - oben), bis: 9 + zufall() * 14 });
     let ziel = f.w + dreh(f.w, Math.atan2(f.zy - f.y, f.zx - f.x)) * 0.45 + Math.sin(f.z * 0.5 + f.nr * 2) * 0.35;
@@ -197,7 +197,13 @@
       c.restore();
     }
     if (TOENUNG[tageszeit] && !hell()) { c.fillStyle = TOENUNG[tageszeit]; c.fillRect(0, 0, W, H); }
-    if (atem !== null) maleRose();
+    if (atem !== null) { atemFolgen(d); maleRose(); }
+  }
+
+  // In jedem Bild neu gefragt, wie weit die Seerose gerade offen ist. Sprünge (Neustart, geschafft) gleitet sie in Ruhe nach
+  function atemFolgen(d) {
+    const ziel = typeof atemZiel === 'function' ? atemZiel() : atemZiel, weit = d * 0.9;
+    atem += Math.max(-weit, Math.min(weit, ziel - atem));
   }
 
   function maleRose() {
@@ -208,9 +214,10 @@
       c.beginPath(); c.arc(x, y, rosenR * (0.55 + atem * 0.42 + i * 0.16 * atem), 0, 7);
       c.strokeStyle = 'rgba(240,200,210,' + 0.2 * atem / i + ')'; c.lineWidth = 1.5; c.stroke();
     }
-    const g = atem * (ROSEN - 1), i = Math.floor(g), u = g - i, r = rosenR * (0.86 + 0.14 * atem);
-    c.drawImage(rosen[i], x - r, y - r, r * 2, r * 2);
-    if (u > 0.02 && i < ROSEN - 1) { c.globalAlpha = u; c.drawImage(rosen[i + 1], x - r, y - r, r * 2, r * 2); c.globalAlpha = 1; }
+    const s = 0.86 + 0.14 * atem;
+    c.save(); c.translate(x, y); c.scale(s, s);
+    seerose(c, 0, 0, atem);
+    c.restore();
   }
 
   // --- Lauf ---
@@ -220,7 +227,7 @@
     if (!sichtbar()) { zuletzt = performance.now(); setTimeout(lauf, 400); return; }
     const jetzt = performance.now();
     // Nach einer halben Minute ohne Berührung halb so viele Bilder: schont den Akku
-    const takt = atem !== null || jetzt - beruehrt < 30000 ? 31 : 62;
+    const takt = atem !== null ? 0 : jetzt - beruehrt < 30000 ? 31 : 62; // beim Atmen so flüssig, wie es das Gerät kann
     if (still ? atem !== null && jetzt - zuletzt >= takt : jetzt - zuletzt >= takt) { bild(jetzt - zuletzt); zuletzt = jetzt; }
     requestAnimationFrame(lauf);
   }
@@ -270,11 +277,12 @@
     if (still) bild(16);
   }
 
-  // offen: 0…1 = so weit ist die Seerose auf; null = Atemübung vorbei
+  // offen: 0…1 = so weit ist die Seerose auf, oder eine Funktion, die das für jeden Augenblick sagt; null = Atemübung vorbei
   function atmen(offen) {
     const wechsel = (atem === null) !== (offen === null);
-    atem = offen;
+    atemZiel = offen;
     if (!wechsel) return;
+    atem = offen === null ? null : 0;
     ruf = null;
     document.body.classList.toggle('atmet', offen !== null);
     if (c) bauen();

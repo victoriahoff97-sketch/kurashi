@@ -101,5 +101,90 @@
     root.addEventListener('keydown', taste);
   }
 
-  root.KU.uiZiehen = { griff };
+  // --- Ganze Kästchen ---
+  // Der kleine Balken oben in der Mitte: halten und ziehen, auch in die andere Spalte. ablegen(spalte, vor), tippen: ohne Ziehen
+  function kastenGriff({ name, ablegen, tippen }) {
+    let gezogen = false;
+    return h('button', { class: 'kasten-griff', 'aria-label': '„' + name + '“ verschieben', title: 'Halten und ziehen',
+      onpointerdown: ev => { if (ev.button) return; gezogen = false; zieheKasten(ev, ablegen, () => { gezogen = true; }); },
+      oncontextmenu: ev => ev.preventDefault(),
+      onclick: () => { if (!gezogen) tippen(); gezogen = false; } });
+  }
+
+  function zieheKasten(ev, ablegen, beimZiehen) {
+    const kasten = ev.currentTarget.closest('[data-kasten]');
+    const blatt = kasten.closest('.heute-blatt');
+    const finger = ev.pointerId, startX = ev.clientX, startY = ev.clientY;
+    const linie = h('div', { class: 'zieh-linie kasten-linie' });
+    let x = startX, y = startY, kopie = null, ziel = null, bild = 0, links = 0, oben = 0;
+
+    function los() {
+      beimZiehen();
+      const r = kasten.getBoundingClientRect();
+      links = r.left; oben = r.top;
+      kopie = kasten.cloneNode(true);
+      kopie.classList.add('kasten-kopie');
+      Object.assign(kopie.style, { left: links + 'px', top: oben + 'px', width: r.width + 'px' });
+      document.body.append(kopie);
+      kasten.classList.add('gezogen');
+      blatt.classList.add('kasten-zieht');
+      if (navigator.vibrate) navigator.vibrate(12);
+      bild = requestAnimationFrame(rollen);
+    }
+
+    function suche() {
+      const weit = s => { const r = s.getBoundingClientRect(); return x < r.left ? r.left - x : x > r.right ? x - r.right : 0; };
+      const spalte = [...blatt.querySelectorAll('[data-spalte]')].sort((a, b) => weit(a) - weit(b))[0];
+      const andere = [...spalte.querySelectorAll(':scope > [data-kasten]')].filter(k => k !== kasten);
+      const vor = andere.find(k => { const r = k.getBoundingClientRect(); return y < r.top + Math.min(r.height / 2, 90); });
+      if (vor) vor.before(linie); else if (andere.length) andere[andere.length - 1].after(linie); else spalte.append(linie);
+      ziel = { spalte: spalte.getAttribute('data-spalte'), vor: vor ? vor.getAttribute('data-kasten') : null };
+    }
+
+    function rollen() {
+      if (!kasten.isConnected) return ende();
+      const weg = y < RAND ? -Math.ceil((RAND - y) / 6) : y > innerHeight - RAND - 40 ? Math.ceil((y - innerHeight + RAND + 40) / 6) : 0;
+      if (weg) root.scrollBy(0, weg);
+      kopie.style.transform = 'translate(' + (x - startX) + 'px,' + (y - startY) + 'px)';
+      suche();
+      bild = requestAnimationFrame(rollen);
+    }
+
+    function bewegt(e) {
+      if (e.pointerId !== finger) return;
+      x = e.clientX; y = e.clientY;
+      if (!kopie && Math.hypot(x - startX, y - startY) >= SCHWELLE) los();
+    }
+    function ende() {
+      cancelAnimationFrame(bild);
+      root.removeEventListener('pointermove', bewegt);
+      root.removeEventListener('pointerup', losgelassen);
+      root.removeEventListener('pointercancel', abbruch);
+      root.removeEventListener('keydown', taste);
+      if (!kopie) return;
+      kopie.remove(); kopie = null;
+      linie.remove();
+      kasten.classList.remove('gezogen');
+      blatt.classList.remove('kasten-zieht');
+      const schlucken = e => { e.stopPropagation(); e.preventDefault(); };
+      root.addEventListener('click', schlucken, true);
+      setTimeout(() => root.removeEventListener('click', schlucken, true), 60);
+    }
+    function losgelassen(e) {
+      if (e.pointerId !== finger) return;
+      const zog = !!kopie && kasten.isConnected;
+      x = e.clientX; y = e.clientY;
+      if (zog) suche();
+      ende();
+      if (zog) ablegen(ziel.spalte, ziel.vor);
+    }
+    const abbruch = e => { if (e.pointerId === finger) ende(); };
+    const taste = e => { if (e.key === 'Escape') ende(); };
+    root.addEventListener('pointermove', bewegt);
+    root.addEventListener('pointerup', losgelassen);
+    root.addEventListener('pointercancel', abbruch);
+    root.addEventListener('keydown', taste);
+  }
+
+  root.KU.uiZiehen = { griff, kastenGriff };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

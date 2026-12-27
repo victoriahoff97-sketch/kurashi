@@ -59,7 +59,9 @@
     if (u) rest = rest.replace(u[0], ' ');
     const titel = sauber(rest.replace(DRINGEND, ' '));
     if (!titel) return ohne;
-    return { titel, termin: f.tag, uhrzeit: u ? zwei(u[1] || u[3] || u[5]) + ':' + (u[2] || u[4] || '00') : null };
+    // „bis Freitag“ ist eine Frist: liegt im Braindump und kommt drei Tage vorher auf Heute
+    const frist = !u && /^\s*(?:spätestens\s+)?bis\s/iu.test(f.fund);
+    return Object.assign({ titel: frist ? sauber(titel.replace(/(?<!\p{L})spätestens(?!\p{L})/iu, ' ')) || titel : titel, termin: f.tag, uhrzeit: u ? zwei(u[1] || u[3] || u[5]) + ':' + (u[2] || u[4] || '00') : null }, frist ? { frist: true } : {});
   }
 
   const lesen = (text, heute) => String(text || '').split(/\r?\n/)
@@ -72,7 +74,7 @@
     const liste = lesen(text, heute);
     let s = state;
     for (const x of liste) {
-      s = mod('daten').eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: x.titel, termin: x.termin }, x.uhrzeit ? { verabredung: true, pflicht: false, uhrzeit: x.uhrzeit } : {}, dazu), jetzt).state;
+      s = mod('daten').eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: x.titel, termin: x.termin }, x.uhrzeit ? { verabredung: true, pflicht: false, uhrzeit: x.uhrzeit } : x.frist ? { frist: true, vorlauf: mod('daten').FRIST_VORLAUF } : {}, dazu), jetzt).state;
     }
     return { state: s, anzahl: liste.length, heute: liste.filter(x => x.termin === heute).length };
   }

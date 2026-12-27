@@ -53,14 +53,19 @@
     const unten = h('div', { class: 'atem-unten' }, wahl, ende);
     el = h('div', { class: 'atem', role: 'dialog', 'aria-label': 'Atemübung' }, h('div', { class: 'atem-oben' }, wort, rest), unten);
     document.body.appendChild(el);
-    KU.uiTeich.atmen(0);
+    // Der Teich fragt in jedem Bild nach, wie weit die Seerose offen ist, deshalb läuft sie ohne Stufen
+    const offenGerade = () => {
+      const l = KU.atem.lage(Math.max(0, ms + Math.min(performance.now() - zuletzt, 1500)), laenge, art);
+      return fertig ? 1 : l.fertig ? 0 : (1 - Math.cos(Math.PI * l.groesse)) / 2;
+    };
+    KU.uiTeich.atmen(offenGerade);
     wach(true);
 
     function zeigen() {
       wahlArt.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === art)));
       wahlLaenge.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === laenge)));
       el.classList.toggle('laeuft', ms >= 0);
-      if (ms < 0) { wort.textContent = 'Mach es dir bequem'; KU.uiTeich.atmen(0); rest.textContent = navigator.vibrate && innerWidth < 900 ? 'Augen zu geht auch, das Handy tippt dich an.' : 'Die Seerose zeigt dir den Takt.'; return; }
+      if (ms < 0) { wort.textContent = 'Mach es dir bequem'; rest.textContent = navigator.vibrate && innerWidth < 900 ? 'Augen zu geht auch, das Handy tippt dich an.' : 'Die Seerose zeigt dir den Takt.'; return; }
       const l = KU.atem.lage(ms, laenge, art);
       if (l.fertig) {
         fertig = true;
@@ -68,7 +73,6 @@
         vibrieren('ende');
         wach(false);
         app.aendern(s => KU.atem.geschafft(s, laenge, app.jetzt()));
-        KU.uiTeich.atmen(1);
         wort.textContent = 'Geschafft';
         const e = KU.atem.eintrag(app.state);
         rest.textContent = e ? 'Ist abgehakt. ' + mal(KU.atem.dieseWoche(app.state, app.heute())) : 'Schön, dass du dir die Zeit genommen hast.';
@@ -80,7 +84,6 @@
       }
       const s = l.zug + '/' + l.nr;
       if (s !== schritt) { schritt = s; wort.textContent = l.wort; vibrieren(l.phase); }
-      KU.uiTeich.atmen((1 - Math.cos(Math.PI * l.groesse)) / 2);
       rest.textContent = laenge === 'kurz' ? l.zug + ' von ' + KU.atem.KURZ : 'noch ' + Math.floor(l.rest / 60) + ':' + String(l.rest % 60).padStart(2, '0');
     }
     zeigen();

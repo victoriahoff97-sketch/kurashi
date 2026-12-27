@@ -81,11 +81,11 @@
     // Bisher: an wie vielen Tagen war in jedem Bereich etwas – antippen zeigt die Einzelheiten
     const jahr = heute.slice(0, 4);
     const bilanz = KU.tracker.bereichsBilanz(s, jahr).filter(b => b.alltag || b.tage);
-    el.append(h('h2', { class: 'abschnitt' }, 'Bisher ' + jahr),
-      h('div', { class: 'bisher' }, bilanz.map(b => h('button', { class: 'bisher-kachel', style: { '--f': 'var(--' + b.farbe + ')', '--f-soft': 'var(--' + b.farbe + '-soft)' },
+    el.append(h('h2', { class: 'abschnitt nur-breit' }, 'Bisher ' + jahr),
+      h('div', { class: 'bisher nur-breit' }, bilanz.map(b => h('button', { class: 'bisher-kachel', style: { '--f': 'var(--' + b.farbe + ')', '--f-soft': 'var(--' + b.farbe + '-soft)' },
         onclick: () => KU.uiMonat.rueckblick(b, jahr, b.tage) },
         h('span', { class: 'bisher-zahl' }, b.tage), h('span', { class: 'bisher-name' }, b.name), h('span', { class: 'bisher-einheit' }, b.tage === 1 ? 'Tag' : 'Tage')))),
-      h('p', { class: 'leise klein' }, 'Bereich antippen: wie oft, wie viel (z. B. km) und wann zuletzt.'));
+      h('p', { class: 'leise klein nur-breit' }, 'Bereich antippen: wie oft, wie viel (z. B. km) und wann zuletzt.'));
   }
 
   root.KU.uiJahr = { render };

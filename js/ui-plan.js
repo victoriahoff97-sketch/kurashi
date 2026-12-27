@@ -24,7 +24,7 @@
       else KU.uiHeute.haken(e, heute, extra);
       if (!e.menge && !e.frosch) melde('✓ ' + e.titel + ' – vorgezogen');
     };
-    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, KU.turnus.text(e)].filter(Boolean).join(' · ');
+    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : e.frist ? 'spätestens dann' : null, KU.turnus.text(e)].filter(Boolean).join(' · ');
     return h('div', { class: 'plan-zeile' + (e.verabredung ? ' ist-termin' : ''), style: { '--f': 'var(--' + farbe + ')' } },
       h('span', { class: 'plan-tag' }, wann),
       h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(s.eintraege.find(y => y.id === e.id)) }, e.titel, klein ? h('small', {}, klein) : null),
@@ -78,11 +78,13 @@
     const t = s.tage[heute] || {};
     const b = s.einstellungen.bereiche.find(x => x.id === e.bereich);
     const weg = !e.verabredung && KU.bewerbung.alle(s).find(z => z.id === e.zielId);
-    const geplant = e.termin && e.termin > heute;
-    const steht = !geplant && !(t.nicht || []).includes(e.id) && (!!e.termin || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
+    const naht = e.frist && e.termin <= KU.zeit.plusTage(heute, e.vorlauf || 0); // steht schon auf Heute
+    const geplant = e.termin && e.termin > heute && !e.frist;
+    const heuteDran = e.frist ? naht : !!e.termin;
+    const steht = !geplant && !(t.nicht || []).includes(e.id) && (heuteDran || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
     const tage = e.termin ? KU.zeit.abstand(e.termin, heute) : 0;
-    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, weg ? 'Bewerbung: ' + weg.titel : null, e.frosch ? 'Frosch' : null, tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
-    const wann = geplant ? (tage === -1 ? 'morgen' : (tage > -7 ? KU.turnus.KURZ[KU.zeit.wochentag(e.termin)] + ' ' : '') + Number(e.termin.slice(8)) + '.' + Number(e.termin.slice(5, 7)) + '.') : steht ? (e.termin ? 'heute' : 'steht heute') : null;
+    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, weg ? 'Bewerbung: ' + weg.titel : null, e.frosch ? 'Frosch' : null, e.frist ? KU.zeit.fristText(e.termin, heute) : tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
+    const wann = geplant ? (tage === -1 ? 'morgen' : (tage > -7 ? KU.turnus.KURZ[KU.zeit.wochentag(e.termin)] + ' ' : '') + Number(e.termin.slice(8)) + '.' + Number(e.termin.slice(5, 7)) + '.') : steht ? (e.termin && !e.frist ? 'heute' : 'steht heute') : null;
     return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(s, e) + ')' } },
       e.verabredung ? h('span', { class: 'termin-punkt', 'aria-hidden': 'true' })
         : h('button', { class: 'kreis-knopf klein', 'aria-label': 'Erledigt: ' + e.titel, onclick: () => { KU.uiHeute.haken(e, heute); if (!e.frosch) melde('✓ ' + e.titel); } }),
@@ -101,17 +103,12 @@
     let a = KU.reihe.abgelegt(s, heute, filter);
     if (filter !== undefined && !a.jeBereich.get(filter)) { filter = undefined; a = KU.reihe.abgelegt(s, heute); }
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Kopf leeren'), KU.uiKopf.feld({ dazu: () => (filter ? { bereich: filter } : {}) })));
-    if (a.jeBereich.size > 1) {
-      const chip = (id, name, n) => h('button', { class: 'wahl-chip', 'aria-pressed': String(filter === id), onclick: () => { filter = id; app().zeichnen(); } }, name + ' ' + n);
-      el.append(h('div', { class: 'wahl-chips ablage-filter' }, chip(undefined, 'Alles', a.anzahl),
-        s.einstellungen.bereiche.filter(b => a.jeBereich.get(b.id)).map(b => chip(b.id, b.name, a.jeBereich.get(b.id))),
-        a.jeBereich.get('') ? chip('', 'Ohne Bereich', a.jeBereich.get('')) : null));
-    }
     const block = (titel, liste, rest) => (liste.length ? el.append(h('div', { class: 'karte' }, h('h3', {}, titel, h('span', { class: 'leise' }, String(liste.length + (rest || 0)))), liste.map(sammelZeile),
       rest ? h('button', { class: 'link', onclick: () => { spaeterAlle = true; app().zeichnen(); } }, '+ ' + rest + ' weitere') : null)) : null);
     block('Diese Woche', a.woche);
     const zeigen = spaeterAlle ? a.spaeter : a.spaeter.slice(0, SPAETER_KURZ);
-    block('Hat einen Tag', zeigen, a.spaeter.length - zeigen.length);
+    block('Mit Frist', a.fristen);
+    block('Fester Termin', zeigen, a.spaeter.length - zeigen.length);
     block('Irgendwann', a.irgendwann);
     if (!a.anzahl) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, legst du hier ab, ohne dass es schon einen Tag braucht.')));
     const fertig = KU.reihe.zuletztErledigt(s, heute, 14);
@@ -122,13 +119,24 @@
           h('button', { class: 'kreis-knopf klein an', 'aria-label': 'Doch nicht erledigt: ' + x.eintrag.titel, onclick: () => app().aendern(st => KU.daten.rueckgaengig(st, x.eintrag.id, x.tag, app().jetzt())) }, '✓'),
           h('span', { class: 'plan-titel' }, x.eintrag.titel))) : null));
     }
-    el.append(h('p', { class: 'leise klein' }, 'Titel antippen: bearbeiten, Datum geben oder entfernen · Kreis: erledigt · „→ Heute“ holt sie in den heutigen Tag.'));
+    el.append(h('p', { class: 'leise klein' }, 'Titel antippen: bearbeiten, Datum geben oder entfernen ·Kreis: erledigt · „→ Heute“ holt sie in den heutigen Tag.'));
+  }
+
+  // Ein Knopf neben der Überschrift statt einer Reihe je Bereich; gewählt steht der Bereich darauf
+  function filterKnopf(a) {
+    if (reiter !== 'abgelegt' || a.jeBereich.size < 2) return null;
+    const s = app().state;
+    const wahl = [[undefined, 'Alles', a.anzahl], ...s.einstellungen.bereiche.filter(b => a.jeBereich.get(b.id)).map(b => [b.id, b.name, a.jeBereich.get(b.id)]), ...(a.jeBereich.get('') ? [['', 'Ohne Bereich', a.jeBereich.get('')]] : [])];
+    const jetzt = wahl.find(([id]) => id === filter) || wahl[0];
+    const oeffnen = () => KU.dom.oeffne(h('div', { class: 'wahl' }, wahl.map(([id, name, n]) => h('button', { class: 'wahl-knopf' + (id === filter ? ' an' : ''), onclick: () => { filter = id; KU.dom.schliesse(); app().zeichnen(); } }, h('strong', {}, name), h('span', { class: 'leise' }, ' ' + n)))), 'Was willst du sehen?');
+    return h('button', { class: 'filter-knopf' + (filter === undefined ? '' : ' an'), 'aria-label': 'Filtern: ' + jetzt[1], onclick: oeffnen,
+      html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>' }, filter === undefined ? 'Filtern' : jetzt[1]);
   }
 
   function render(el) {
-    const n = KU.reihe.abgelegt(app().state, app().heute()).anzahl;
+    const a = KU.reihe.abgelegt(app().state, app().heute()), n = a.anzahl;
     const knopf = (id, text) => h('button', { class: 'wahl-chip', 'aria-pressed': String(reiter === id), onclick: () => { reiter = id; app().zeichnen(); } }, text);
-    el.append(h('h1', { class: 'tag-titel' }, 'To-dos'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Abgelegt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst'), knopf('bewerbung', 'Bewerbung')));
+    el.append(h('div', { class: 'plan-titelzeile' }, h('h1', { class: 'tag-titel' }, 'To-dos'), filterKnopf(a)), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Braindump' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst'), knopf('bewerbung', 'Bewerbung')));
     ({ abgelegt: abgelegtSeite, demnaechst: demnaechstSeite, bewerbung: KU.uiBewerbung.seite })[reiter](el);
   }
 

@@ -107,7 +107,7 @@
         h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(e) }, e.titel),
         h('button', { class: 'wahl-chip', 'aria-pressed': String(an), onclick: () => app().aendern(st => KU.ruhe.morgenZuerst(st, an ? null : e.id, undefined, app().jetzt())) }, 'morgen zuerst')), schritt);
     };
-    return h('div', { class: 'karte kopf-leeren' }, h('h3', {}, 'Kopf leeren', h('a', { class: 'link', href: '#/aufgaben' }, 'alles Abgelegte ›')),
+    return h('div', { class: 'karte kopf-leeren' }, h('h3', {}, 'Kopf leeren', h('a', { class: 'link', href: '#/aufgaben' }, 'zum Braindump ›')),
       KU.uiKopf.feld(),
       liste.map(zeile),
       h('p', { class: 'leise' }, liste.length ? 'Ist abgelegt. Du musst es dir nicht merken.' : 'Schreib oder sprich es ein, dann musst du es dir nicht mehr merken.'));

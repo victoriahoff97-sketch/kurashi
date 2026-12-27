@@ -7,13 +7,15 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
 
-  const START = [{ id: 'wasser', name: 'Wasser', zeit: 'morgen', wann: 'immer' }, { id: 'vitamind', name: 'Vitamin D', zeit: 'tag', wann: 'winter' }, { id: 'lampe', name: 'Lampe', zeit: 'morgen', wann: 'lampe' }];
+  const START = [{ id: 'wasser', name: 'Wasser', zeit: 'morgen', wann: 'immer' }, { id: 'vitamind', name: 'Vitamin D', zeit: 'morgen', wann: 'winter' }, { id: 'lampe', name: 'Lampe', zeit: 'morgen', wann: 'lampe' }];
   const WANN = [['immer', 'Das ganze Jahr'], ['winter', 'Oktober bis März'], ['lampe', 'Oktober bis März, vormittags zu Hause']];
   const WINTER = ['10', '11', '12', '01', '02', '03'];
   const MITTAG = 12;
   const FARBEN = ['sora', 'yamabuki', 'momo', 'matcha', 'fuji', 'daidai'];
 
-  const alle = state => (state.einstellungen.kleineHaken || {}).liste || START.filter(x => !(state.einstellungen.kleinesAus || []).includes(x.id));
+  // Vitamin D stand anfangs mittags; wer es nicht selbst dorthin gelegt hat (gewaehlt), hat es jetzt morgens
+  const heutig = x => (x.id === 'vitamind' && x.zeit === 'tag' && !x.gewaehlt ? Object.assign({}, x, { zeit: 'morgen' }) : x);
+  const alle = state => ((state.einstellungen.kleineHaken || {}).liste || START.filter(x => !(state.einstellungen.kleinesAus || []).includes(x.id))).map(heutig);
   const an = (state, tag, id) => !!(((state.tage[tag] || {}).kleines || {})[id] || {}).an;
 
   function schreiben(state, liste, jetzt) {
@@ -27,6 +29,7 @@
     if (!name) throw new Error('name');
     const wahl = (liste, x, sonst) => (liste.some(([id]) => id === x) ? x : sonst);
     const neu = { id: f.id || mod('daten').neueId(), name, zeit: wahl(mod('anfang').ZEITEN, f.zeit, 'morgen'), wann: wahl(WANN, f.wann, 'immer') };
+    if (neu.id === 'vitamind') neu.gewaehlt = true;
     const da = alle(state).some(x => x.id === neu.id);
     return schreiben(state, da ? alle(state).map(x => (x.id === neu.id ? neu : x)) : [...alle(state), neu], jetzt);
   }

@@ -9,14 +9,15 @@
   function wannText(x) {
     const heute = app().heute();
     if (!x.termin) return 'irgendwann';
+    if (x.frist) return KU.zeit.fristText(x.termin, heute);
     const n = KU.zeit.abstand(heute, x.termin);
     const tag = n === 0 ? 'heute' : n === 1 ? 'morgen' : KU.turnus.KURZ[KU.zeit.wochentag(x.termin)] + ' ' + Number(x.termin.slice(8)) + '.' + Number(x.termin.slice(5, 7)) + '.' + (x.termin.slice(0, 4) === heute.slice(0, 4) ? '' : x.termin.slice(0, 4));
     return x.uhrzeit ? 'Termin ' + tag + ', ' + x.uhrzeit : tag;
   }
 
   function meldung(r) {
-    if (r.anzahl === 1) return r.heute ? 'Steht heute.' : 'Abgelegt. Du musst es dir nicht merken.';
-    return r.anzahl + ' Sachen abgelegt' + (r.heute ? ', ' + r.heute + (r.heute === 1 ? ' steht heute.' : ' stehen heute.') : '. Dein Kopf ist frei.');
+    if (r.anzahl === 1) return r.heute ? 'Steht heute.' : 'Liegt im Braindump. Du musst es dir nicht merken.';
+    return r.anzahl + ' Sachen im Braindump' + (r.heute ? ', ' + r.heute + (r.heute === 1 ? ' steht heute.' : ' stehen heute.') : '. Dein Kopf ist frei.');
   }
   function ablegen(text, dazu) {
     let r = null;

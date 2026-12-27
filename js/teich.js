@@ -1,7 +1,7 @@
 // Der Teich von oben: malt Wasser, Kois, Seerosenblätter und Blüten auf Leinwände. Bewegt wird hier nichts, das macht ui-teich.js.
 (function (root) {
   // Wie viele Kois: jede geschaffte Gewohnheit bringt einen dazu. Am Handy sind sie kleiner, dafür mehr.
-  const zahl = (fertig, schmal) => (schmal ? Math.min(12, 6 + fertig) : Math.min(9, 4 + fertig));
+  const zahl = (fertig, schmal) => (schmal ? Math.min(13, 7 + fertig) : Math.min(9, 4 + fertig));
   const licht = stunde => (stunde < 4 || stunde >= 21 ? 'nacht' : stunde < 11 ? 'morgen' : stunde < 17 ? 'tag' : 'abend');
 
   const rnd = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -117,13 +117,51 @@
   }
   const ROSA = ['#fff4f3', '#f3b4c4', '#d8748f'], CREME = ['#fffdf2', '#f8ebc4', '#e6c777'];
   // offen: 0 = Knospe, 1 = ganz aufgeblüht
+  // Vier Lagen Blütenblätter von außen nach innen: Anzahl, Länge, Breite. Die äußere geht zuerst auf, jede kommt weich in Gang und weich an
+  const LAGEN = [[12, 1, .25], [11, .84, .23], [9, .64, .2], [7, .43, .16]];
+  const entfaltet = (offen, k) => sm(0, 1, (offen + .12 - k * .1) / .94);
+  function bluetenblatt(c, R, L, Bq, farbe) {
+    c.shadowColor = 'rgba(80,20,40,.38)'; c.shadowBlur = R * .07; c.shadowOffsetY = R * .02;
+    const v = c.createLinearGradient(0, 0, L, 0); v.addColorStop(0, farbe[2]); v.addColorStop(.4, farbe[1]); v.addColorStop(1, farbe[0]);
+    c.beginPath(); c.moveTo(R * .04, 0); c.bezierCurveTo(L * .35, -Bq * 1.15, L * .8, -Bq * .85, L, 0); c.bezierCurveTo(L * .8, Bq * .85, L * .35, Bq * 1.15, R * .04, 0); c.fillStyle = v; c.fill();
+    c.shadowColor = 'transparent'; c.lineWidth = R * .008; c.strokeStyle = 'rgba(200,90,120,.28)';
+    for (const s of [-.35, 0, .35]) { c.beginPath(); c.moveTo(L * .14, 0); c.quadraticCurveTo(L * .5, Bq * s * 1.4, L * .92, Bq * s * .25); c.stroke(); }
+  }
   function bluete(c, X, Y, R, seed, farbe = ROSA, offen = 1) {
     const r = rnd(seed); c.save(); c.translate(X, Y); c.save(); c.translate(R * .12, R * .2); c.filter = 'blur(' + R * .13 + 'px)'; c.fillStyle = 'rgba(0,18,14,.6)'; c.beginPath(); c.arc(0, 0, R * (.3 + .52 * offen), 0, 7); c.fill(); c.restore();
-    [[12, 1, .25], [11, .84, .23], [9, .64, .2], [7, .43, .16]].forEach(([n, l, b], k) => { for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2 + k * .31 + (r() - .5) * .08, auf = cl(offen * 1.5 - k * .16), L = R * l * (.95 + r() * .1) * (.34 + .66 * auf), Bq = R * b * (.72 + .28 * auf); c.save(); c.rotate(w); c.shadowColor = 'rgba(80,20,40,.38)'; c.shadowBlur = R * .07; c.shadowOffsetY = R * .02; const v = c.createLinearGradient(0, 0, L, 0); v.addColorStop(0, farbe[2]); v.addColorStop(.4, farbe[1]); v.addColorStop(1, farbe[0]); c.beginPath(); c.moveTo(R * .04, 0); c.bezierCurveTo(L * .35, -Bq * 1.15, L * .8, -Bq * .85, L, 0); c.bezierCurveTo(L * .8, Bq * .85, L * .35, Bq * 1.15, R * .04, 0); c.fillStyle = v; c.fill(); c.shadowColor = 'transparent'; c.lineWidth = R * .008; c.strokeStyle = 'rgba(200,90,120,.28)'; for (const s of [-.35, 0, .35]) { c.beginPath(); c.moveTo(L * .14, 0); c.quadraticCurveTo(L * .5, Bq * s * 1.4, L * .92, Bq * s * .25); c.stroke(); } c.restore(); } });
-    for (let i = 0; i < 46; i++) { const w = r() * 7, d = R * (.05 + r() * .17) * (.25 + .75 * offen); c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(w) * d, Math.sin(w) * d); c.lineWidth = R * .017; c.strokeStyle = i % 2 ? '#f3c04c' : '#d9952c'; c.stroke(); c.beginPath(); c.arc(Math.cos(w) * d, Math.sin(w) * d, R * .02, 0, 7); c.fillStyle = '#ffe08a'; c.fill(); }
+    LAGEN.forEach(([n, l, b], k) => { for (let i = 0; i < n; i++) { const w = i / n * Math.PI * 2 + k * .31 + (r() - .5) * .08, auf = entfaltet(offen, k), L = R * l * (.95 + r() * .1) * (.34 + .66 * auf), Bq = R * b * (.72 + .28 * auf); c.save(); c.rotate(w); bluetenblatt(c, R, L, Bq, farbe); c.restore(); } });
+    staubfaeden(c, R, r, .25 + .75 * offen);
     c.restore();
   }
-  const api = { zahl, licht, wasser, koi, blatt, bluete, ROSA, CREME };
+  function staubfaeden(c, R, r, weit) {
+    for (let i = 0; i < 46; i++) { const w = r() * 7, d = R * (.05 + r() * .17) * weit; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(w) * d, Math.sin(w) * d); c.lineWidth = R * .017; c.strokeStyle = i % 2 ? '#f3c04c' : '#d9952c'; c.stroke(); c.beginPath(); c.arc(Math.cos(w) * d, Math.sin(w) * d, R * .02, 0, 7); c.fillStyle = '#ffe08a'; c.fill(); }
+  }
+
+  // Die Seerose der Atemübung: jedes Blütenblatt ist ein fertiges Bild und wird in jedem Bild neu gedreht und gestreckt.
+  // So öffnet sie sich stufenlos, ohne dass die ganze Blüte neu gemalt werden muss. → malen(c, x, y, offen)
+  function lebendigeBluete(R, q, seed, farbe = ROSA) {
+    const r = rnd(seed), rand = R * .16;
+    const flaeche = (b, h, x, y, malen) => { const k = document.createElement('canvas'); k.width = Math.ceil(b * q); k.height = Math.ceil(h * q); const g = k.getContext('2d'); g.scale(q, q); g.translate(x, y); malen(g); return { k, x, y, b: k.width / q, h: k.height / q }; };
+    const lagen = LAGEN.map(([n, l, b], k) => {
+      const L = R * l, B = R * b, h = B * 2.3 + 2 * rand;
+      const bild = flaeche(L + 2 * rand, h, rand, h / 2, g => bluetenblatt(g, R, L, B, farbe));
+      return { k, bild, blaetter: Array.from({ length: n }, (_, i) => ({ w: i / n * Math.PI * 2 + k * .31 + (r() - .5) * .08, lang: .95 + r() * .1 })) };
+    });
+    const mitte = flaeche(R * .6, R * .6, R * .3, R * .3, g => staubfaeden(g, R, r, 1));
+    const schatten = flaeche(R * 2.6, R * 2.6, R * 1.3, R * 1.3, g => { g.filter = 'blur(' + R * .13 + 'px)'; g.fillStyle = 'rgba(0,18,14,.6)'; g.beginPath(); g.arc(0, 0, R * .82, 0, 7); g.fill(); });
+    const setze = (c, f, sx, sy) => c.drawImage(f.k, -f.x * sx, -f.y * sy, f.b * sx, f.h * sy);
+    return (c, X, Y, offen) => {
+      c.save(); c.translate(X, Y);
+      c.save(); c.translate(R * .12, R * .2); const s = (.3 + .52 * offen) / .82; setze(c, schatten, s, s); c.restore();
+      for (const { k, bild, blaetter } of lagen) {
+        const auf = entfaltet(offen, k);
+        for (const { w, lang } of blaetter) { c.save(); c.rotate(w); setze(c, bild, lang * (.34 + .66 * auf), .72 + .28 * auf); c.restore(); }
+      }
+      const m = .25 + .75 * offen; setze(c, mitte, m, m);
+      c.restore();
+    };
+  }
+  const api = { zahl, licht, wasser, koi, blatt, bluete, lebendigeBluete, ROSA, CREME };
   root.KU = root.KU || {};
   root.KU.teich = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -66,6 +66,7 @@
 
   // Warum es heute hier steht: Vorlauf, liegen geblieben, einmal im Monat
   function lageText(e, tag) {
+    if (e.frist) return KU.zeit.fristText(e.termin, tag);
     const l = e.lage;
     if (!l) return null;
     const kurz = l.soll.slice(8).replace(/^0/, '') + '.' + l.soll.slice(5, 7).replace(/^0/, '') + '.';
@@ -104,7 +105,7 @@
     const text = istFrosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? (e.weg ? (e.kurz || e.titel) + ': ' + e.mini : e.mini) : e.lage && e.lage.phase === 'vorher' && e.vorher ? e.vorher : e.titel;
     const unter = istFrosch
       ? 'Frosch' + (e.ersterSchritt ? ' · ' + e.titel : '') + (stat && stat.anzahl ? ' · deine Frösche ⌀ ' + stat.schnittEcht + ' Min' : '')
-      : weg ? (erledigt ? null : weg) : mini ? 'Klein reicht · ' + e.titel : !erledigt && KU.ruhe.zuerst(KU.app.state, tag) === e.id ? 'Zuerst' + (e.ersterSchritt ? ' · erster Schritt: ' + e.ersterSchritt : '') : lageText(e, tag) || (erledigt ? null : KU.uiSport.beweisText(e) || schrittText(e, tag));
+      : weg ? (erledigt ? null : weg) : mini ? 'Klein reicht · ' + e.titel : !erledigt && KU.ruhe.zuerst(KU.app.state, tag) === e.id ? 'Zuerst' + (e.ersterSchritt ? ' · erster Schritt: ' + e.ersterSchritt : '') : (erledigt ? null : lageText(e, tag)) || (erledigt ? null : KU.uiSport.beweisText(e) || schrittText(e, tag));
     const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
     const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini && !x.ganz);
     const kannMini = !erledigt && !istFrosch && !hatKinder && e.mini && e.mini.trim() && !(e.weg && mini) && KU.batterie.stufe(KU.app.state, tag) === 'voll';
@@ -198,12 +199,25 @@
       h('span', {}, h('span', { class: 'stand-zahl' }, fertig + ' von ' + alle), h('span', { class: 'stand-wort' }, 'geschafft')));
   }
 
-  // Schmale Leiste: die Woche und die Batterie
-  function leiste(tag) {
-    return h('div', { class: 'tag-leiste' },
-      h('div', { class: 'wochenpunkte', role: 'img', 'aria-label': 'Diese Woche' },
-        KU.tracker.wochenpunkte(KU.app.state, tag).map((z, i) => h('span', { class: 'wp-tag' + (i === (KU.zeit.wochentag(tag) + 6) % 7 ? ' heute' : '') }, 'MDMDFSS'[i], h('span', { class: 'wp ' + z })))),
-      KU.uiTag.batterieZeichen(tag));
+  // Die Kästchen: wo sie stehen, merkt sich jedes Gerät selbst (kaesten.js)
+  const breit = () => root.matchMedia('(min-width: 900px)').matches;
+  const NAMEN = { tag: 'Dein Tag', packen: 'Bereitlegen', atmen: 'Atmen', monat: 'Monatsziele', bewerbung: 'Bewerbung', demnaechst: 'Demnächst', ende: 'Tagesende' };
+  function kasten(id, inhalt) {
+    const setze = alles => { KU.kaesten.merken(alles); KU.app.zeichnen(); };
+    const nach = (spalte, vor) => setze(KU.kaesten.verschieben(KU.kaesten.lesen(), breit(), id, spalte, vor));
+    // Ohne Ziehen: dasselbe über Knöpfe, gerechnet mit den Kästchen, die gerade zu sehen sind
+    const wohin = () => {
+      const el = document.querySelector('[data-kasten="' + id + '"]'), spalte = el.parentElement;
+      const nachbarn = [...spalte.querySelectorAll(':scope > [data-kasten]')], i = nachbarn.indexOf(el), name = x => x.getAttribute('data-kasten'), sp = spalte.getAttribute('data-spalte');
+      const wahl = (text, tun) => h('button', { class: 'wahl-knopf', onclick: () => { KU.dom.schliesse(); tun(); } }, h('strong', {}, text));
+      KU.dom.oeffne([h('div', { class: 'wahl' },
+        i > 0 ? wahl('Weiter nach oben', () => nach(sp, name(nachbarn[i - 1]))) : null,
+        i < nachbarn.length - 1 ? wahl('Weiter nach unten', () => nach(sp, nachbarn[i + 2] ? name(nachbarn[i + 2]) : null)) : null,
+        sp === 'eins' ? null : wahl(sp === 'links' ? 'Nach rechts' : 'Nach links', () => nach(sp === 'links' ? 'rechts' : 'links', null))),
+      h('p', { class: 'leise' }, 'Oder am kleinen Balken halten und ziehen.'),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => { KU.dom.schliesse(); setze(KU.kaesten.zuruecksetzen(KU.kaesten.lesen(), breit())); } }, 'Alles wie am Anfang'))], NAMEN[id]);
+    };
+    return h('section', { class: 'kasten k-' + id, 'data-kasten': id }, KU.uiZiehen.kastenGriff({ name: NAMEN[id], ablegen: nach, tippen: wohin }), inhalt);
   }
 
   // Eine Karte für den ganzen Tag: erst die Termine, dann morgens, mittags, abends. Offen ist der Block, der gerade dran ist;
@@ -260,7 +274,7 @@
     return h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' },
       termine.length || fest.length ? [h('div', { class: 'tag-abschnitt' }, 'Termine'), fest, termine] : null,
       bloecke.map(block),
-      offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Alles für heute ist geschafft. Fertig ist fertig.' : n ? 'Heute muss nichts. Das ist völlig in Ordnung.' : 'Noch nichts in der Reihe. Über das Zahnrad ⚙ legst du an, was in dein Jahr gehört.'),
+      offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Alles für heute ist geschafft. Fertig ist fertig.' : n ? 'Heute muss nichts. Das ist völlig in Ordnung.' : 'Noch nichts da. Leg mit „＋ Gewohnheit“ etwas an.'),
       n ? h('button', { class: 'link ruht-knopf', 'aria-expanded': String(zeigeRuhende), onclick: () => { ruhendeZeigen = zeigeRuhende ? null : tag; KU.app.zeichnen(); } }, (n === 1 ? '1 Sache ruht heute' : n + ' Sachen ruhen heute') + (zeigeRuhende ? ' ▴' : ' ▾')) : null,
       n && zeigeRuhende ? h('div', { class: 'ruhende' }, KU.anfang.nachTageszeit(ruht).map(e => karte(e, tag, false))) : null);
   }
@@ -279,16 +293,15 @@
     const stunde = KU.zeit.tagUndStunde(app.jetzt()).stunde;
     const vollerTag = KU.ruhe.istVoll(s, tag);
     const datum = KU.zeit.wochentagName(tag) + ', ' + KU.zeit.datumLang(tag);
-    const oben = h('div', { class: 'heute-oben' }), links = h('div', { class: 'heute-links' }), weiter = h('div', { class: 'heute-weiter' });
+    const oben = h('div', { class: 'heute-oben' });
+    const teile = {}; // Kästchen, die heute etwas zu zeigen haben
     const dazu = (wohin, x) => { if (x) wohin.append(x); };
 
     el.append(
       h('header', { class: 'heute-kopf' },
         h('div', {}, h('h1', { class: 'tag-titel gross' + (datum.length > 20 ? ' lang' : '') }, datum),
           wo ? h('button', { class: 'tag-ort', title: 'Ändern', onclick: () => KU.uiWoche.deineTage() }, wo) : null),
-        stand(sicht)),
-      h('div', { class: 'heute-blatt' }, links, h('div', { class: 'heute-rechts' }, oben, weiter)));
-    oben.append(leiste(tag));
+        h('div', { class: 'kopf-stand' }, stand(sicht), KU.uiTag.batterieZeichen(tag))));
 
     // Hinweise kommen einzeln und nur, wenn sie gerade dran sind
     // Solange die eigenen Sachen noch im Konto liegen, steht nur das da: einzurichten gibt es hier noch nichts
@@ -324,8 +337,7 @@
     if (!neuesGeraet && !winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(oben, KU.uiWeg.angebot());
 
     const zeigeRuhende = ruhendeZeigen === tag;
-    links.append(deinTag(tag, sicht, zeigeRuhende));
-    links.append(h('div', { class: 'aktionen' },
+    teile.tag = [deinTag(tag, sicht, zeigeRuhende), h('div', { class: 'aktionen' },
       h('button', { class: 'knopf breit', onclick: () => {
         // Was wegen der Batterie ruht, kommt zuerst; erst danach etwas Neues
         if (sicht.ruht.length && !zeigeRuhende) { ruhendeZeigen = tag; app.zeichnen(); return; }
@@ -333,15 +345,16 @@
         if (!r.neu) { melde('Für heute ist alles da.'); return; }
         app.aendern(() => r.state);
       } }, 'Mehr?'),
+      h('button', { class: 'knopf', onclick: () => KU.uiEintrag.neueGewohnheit() }, '＋ Gewohnheit'),
       h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag && KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
-      h('button', { class: 'knopf rund haupt', 'aria-label': 'Kopf leeren', onclick: () => KU.uiKopf.oeffnen() }, '＋')));
+      h('button', { class: 'knopf rund haupt', 'aria-label': 'Kopf leeren', onclick: () => KU.uiKopf.oeffnen() }, '＋'))];
 
-    dazu(weiter, KU.uiTag.packKarte(tag));
-    weiter.append(KU.uiAtem.kachel(tag));
-    dazu(weiter, KU.uiTag.monatsziele(tag));
+    teile.packen = KU.uiTag.packKarte(tag);
+    teile.atmen = KU.uiAtem.kachel(tag);
+    teile.monat = KU.uiTag.monatsziele(tag);
     // An vollen Tagen und bei wenig Batterie drängelt die Bewerbung nicht
-    if (!vollerTag && sicht.stufe === 'voll') dazu(weiter, KU.uiBewerbung.kurz());
-    if (KU.uiPlan) weiter.append(KU.uiPlan.kurz());
+    if (!vollerTag && sicht.stufe === 'voll') teile.bewerbung = KU.uiBewerbung.kurz();
+    teile.demnaechst = KU.uiPlan.kurz();
 
     // Tagesende: zwei ruhige Pillen, darunter das Abendritual als Karte (abends kräftiger)
     const kreise = KU.tracker.bereichsKreise(s, tag);
@@ -350,7 +363,7 @@
     const PLUS = '<path d="M12 5v14M5 12h14"/>';
     const TAG = '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>';
     const MOND = '<path d="M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"/>';
-    weiter.append(h('div', { class: 'tagesende' },
+    teile.ende = h('div', { class: 'tagesende' },
       h('div', { class: 'pillen' },
         h('button', { class: 'pille', title: 'Was du sonst noch gemacht hast', onclick: () => auchGemacht(tag) }, ico(PLUS), 'Nachtragen'),
         h('button', { class: 'pille', title: 'Homeoffice, Büro, feste Zeiten: was an welchem Tag ansteht', onclick: () => KU.uiWoche.deineTage() }, ico(TAG), 'Deine Tage')),
@@ -358,8 +371,11 @@
       h('a', { class: 'abend-karte' + (stunde >= 18 || stunde < 4 ? ' abends' : ''), href: '#/abend' },
         h('span', { class: 'abend-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + MOND + '</svg>' }),
         h('span', { class: 'abend-text' }, h('strong', {}, 'Abendritual'), h('span', {}, 'Kopf leeren · ' + voll + ' von ' + kreise.length + ' Bereichen')),
-        h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›'))));
-    dazu(weiter, KU.uiRuhe.ruhtZeile(tag));
+        h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›')));
+
+    const spalten = Object.entries(KU.kaesten.anordnung(KU.kaesten.lesen(), breit())).map(([sp, ids]) =>
+      h('div', { class: 'heute-spalte heute-' + sp, 'data-spalte': sp }, sp === 'links' ? null : oben, ids.filter(id => teile[id]).map(id => kasten(id, teile[id])), sp === 'links' ? null : KU.uiRuhe.ruhtZeile(tag)));
+    el.append(h('div', { class: 'heute-blatt' }, spalten));
   }
 
   // Das Widget öffnet die App an der richtigen Stelle: #/heute?tun=<id>, #/heute?batterie, ältere Widgets #/heute?frosch=<id>

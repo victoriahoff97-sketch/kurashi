@@ -20,6 +20,8 @@
     return Date.now().toString(36).slice(-7) + Math.random().toString(36).slice(2, 7).padEnd(5, '0');
   }
 
+  // frist: termin ist der letzte mögliche Tag („spätestens bis“). Ältere Fassungen kennen das Feld nicht und zeigen den Tag als Datum
+  const FRIST_VORLAUF = 3; // so viele Tage vorher steht es auf Heute
   const LEER_EINTRAG = { bereich: null, zielId: null, proWoche: null, alleTage: null, termin: null, frosch: false,
     ersterSchritt: '', mini: '', menge: '', link: null, imTracker: false, aktiv: true };
 
@@ -109,7 +111,7 @@
     return erledigen(r.state, r.id, jetzt);
   }
 
-  const api = { NEUSTART_TAG, zaehltAm, gezaehlt, neustart, neustartFragen, ARTEN, leer, neueId, kopie, eintragSpeichern, eintragAus, erledigungen, erledigen, rueckgaengig, tagNotieren, zielSpeichern, freiErledigt };
+  const api = { FRIST_VORLAUF, NEUSTART_TAG, zaehltAm, gezaehlt, neustart, neustartFragen, ARTEN, leer, neueId, kopie, eintragSpeichern, eintragAus, erledigungen, erledigen, rueckgaengig, tagNotieren, zielSpeichern, freiErledigt };
   root.KU = root.KU || {};
   root.KU.daten = api;
   if (inNode) module.exports = api;

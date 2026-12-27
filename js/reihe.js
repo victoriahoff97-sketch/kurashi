@@ -286,7 +286,7 @@
   const istEinmalig = e => e.aktiv && e.art === 'aufgabe' && !e.zaehler && !e.frei && !e.verabredung;
 
   // Die Ablage: alles Einmalige, was noch offen ist. bereich: Id, '' = ohne Bereich, fehlt = alle.
-  // {woche: bis Sonntag oder heute in der Reihe, spaeter: hat einen Tag, irgendwann, anzahl, jeBereich} (die Zahlen immer über alles)
+  // {woche: bis Sonntag oder heute in der Reihe, spaeter: hat einen festen Tag, fristen: spätestens bis, irgendwann, anzahl, jeBereich} (die Zahlen immer über alles)
   function abgelegt(state, tag, bereich) {
     const t = state.tage[tag] || {};
     const heute = new Set([...(t.reihe || []), ...(t.extra || [])].filter(id => !(t.nicht || []).includes(id)));
@@ -300,7 +300,7 @@
       .sort(([a, i], [b, k]) => (a.termin && b.termin ? (a.termin < b.termin ? -1 : a.termin > b.termin ? 1 : 0) : a.termin ? -1 : b.termin ? 1 : -nachErstellt(a, b) || k - i))
       .map(([e]) => e);
     const inWoche = e => (e.termin ? e.termin <= sonntag : heute.has(e.id));
-    return { woche: liste.filter(inWoche), spaeter: liste.filter(e => e.termin && !inWoche(e)), irgendwann: liste.filter(e => !e.termin && !inWoche(e)), anzahl: offen.length, jeBereich };
+    return { woche: liste.filter(inWoche), spaeter: liste.filter(e => e.termin && !e.frist && !inWoche(e)), fristen: liste.filter(e => e.frist && e.termin && !inWoche(e)), irgendwann: liste.filter(e => !e.termin && !inWoche(e)), anzahl: offen.length, jeBereich };
   }
 
   // Abgehakte einmalige Aufgaben der letzten Tage: [{tag, eintrag}], neueste zuerst

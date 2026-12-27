@@ -39,7 +39,13 @@
   // z. B. '12. Januar'
   const datumLang = tag => Number(tag.slice(8, 10)) + '. ' + monatName(monat(tag));
 
-  const api = { TAGESBEGINN, MONATE_JP, tagUndStunde, wochentag, plusTage, abstand, montag, wochenTage, monat, tageImMonat, wochentagName, monatName, monatJp, datumLang };
+  // „spätestens …“ für To-dos mit Frist, vom Tag aus gesehen
+  function fristText(bis, tag) {
+    const n = abstand(tag, bis), kurz = Number(bis.slice(8)) + '.' + Number(bis.slice(5, 7)) + '.';
+    return n < 0 ? 'war bis ' + kurz + ' dran' : n === 0 ? 'spätestens heute' : n === 1 ? 'spätestens morgen' : 'spätestens ' + (n < 7 ? WOCHENTAGE[wochentag(bis)].slice(0, 2) + ', ' : '') + kurz + (bis.slice(0, 4) === tag.slice(0, 4) || n < 180 ? '' : bis.slice(0, 4));
+  }
+
+  const api = { fristText, TAGESBEGINN, MONATE_JP, tagUndStunde, wochentag, plusTage, abstand, montag, wochenTage, monat, tageImMonat, wochentagName, monatName, monatJp, datumLang };
   root.KU = root.KU || {};
   root.KU.zeit = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

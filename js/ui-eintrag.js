@@ -38,8 +38,8 @@
     const kannRolle = e.art === 'aufgabe' || e.art === 'gewohnheit';
     const bereichOpt = [['', 'ohne Bereich'], ...s.einstellungen.bereiche.map(b => [b.id, b.name])];
     const zielOpt = [['', 'kein Ziel'], ...s.ziele.filter(z => z.aktiv && (!KU.bewerbung.istWeg(z) || z.id === e.zielId)).map(z => [z.id, z.titel])];
-    const wannStart = e.turnus ? t.art : e.proWoche ? 'woche' : e.alleTage ? 'tage' : e.art === 'mensch' ? 'tage' : e.art === 'gewohnheit' ? 'woche' : e.termin ? 'datum' : 'irgendwann';
-    const EINMAL = [['irgendwann', 'irgendwann (einmal)'], ['datum', 'an einem Datum (einmal)']];
+    const wannStart = e.turnus ? t.art : e.proWoche ? 'woche' : e.alleTage ? 'tage' : e.art === 'mensch' ? 'tage' : e.art === 'gewohnheit' ? 'woche' : e.termin ? (e.frist ? 'bis' : 'datum') : 'irgendwann';
+    const EINMAL = [['irgendwann', 'irgendwann (einmal)'], ['bis', 'spätestens bis … (einmal)'], ['datum', 'an einem festen Tag (einmal)']];
     const IMMER = [['woche', 'mehrmals pro Woche, egal wann'], ['wochentage', 'an festen Wochentagen'], ['tage', 'alle … Tage, Wochen oder Monate'], ['monatfrei', 'einmal im Monat, Tag flexibel'], ['monatstag', 'jeden Monat am …'], ['monatwtag', 'jeden ersten, letzten … Wochentag im Monat'], ['jahr', 'jedes Jahr am …']];
     const wannOpt = e.art === 'aufgabe' || e.art === 'gewohnheit' ? [...EINMAL, ...IMMER] : IMMER.slice(1);
     const neu = () => zeigen();
@@ -51,7 +51,11 @@
     const f = {
       titel: text(e.titel, e.art === 'mensch' ? 'z. B. Lisa schreiben' : 'Was ist zu tun?'),
       rolle: wahlChips([['gewohnheit', 'Gewohnheit'], ['aufgabe', 'To-do'], ['termin', 'Termin']], e.verabredung ? 'termin' : KU.reihe.istAufgabe(s, e) ? 'aufgabe' : 'gewohnheit', false, () => {
-        if (f.rolle.wert() === 'termin' && f.wann.value === 'irgendwann') f.wann.value = 'datum';
+        const r = f.rolle.wert(), ohneTag = ['irgendwann', 'bis'].includes(f.wann.value);
+        if (r === 'termin' && ohneTag) f.wann.value = 'datum';
+        // Neu angelegt passt sich „Wann?“ an: eine Gewohnheit wiederholt sich, ein To-do ist einmal
+        if (!e.id && r === 'gewohnheit' && ohneTag) f.wann.value = 'woche';
+        if (!e.id && r === 'aufgabe' && f.wann.value === 'woche') f.wann.value = 'irgendwann';
         neu();
       }),
       uhrzeit: h('input', { type: 'time', value: e.uhrzeit || '' }),
@@ -83,7 +87,7 @@
       gruppe: auswahl([['', 'eigene Karte in der Reihe'], ...s.eintraege.filter(x => x.aktiv && x.art === 'gewohnheit' && !x.gruppe && !x.turnus && x.id !== e.id).map(x => [x.id, 'Unterpunkt von „' + x.titel + '“'])], e.gruppe),
     };
 
-    const einmal = () => e.art === 'schritt' || f.wann.value === 'irgendwann' || f.wann.value === 'datum';
+    const einmal = () => e.art === 'schritt' || ['irgendwann', 'bis', 'datum'].includes(f.wann.value);
     const abstandTage = () => KU.turnus.inTagen(Math.round(Number(f.abstand.value)), f.einheit.value);
     // Neu gesetztes „Zuletzt gemacht“ löst einen alten Starttermin ab, außer der wurde gerade selbst geändert
     const abWert = () => (f.wann.value === 'tage' && f.zuletzt.value && f.zuletzt.value !== zuletztAlt && f.ab.value === (e.ab || '') ? null : f.ab.value || null);
@@ -104,15 +108,17 @@
     const immerWieder = () => !einmal();
     const w = (...arten) => () => e.art !== 'schritt' && arten.includes(f.wann.value);
     const termin = () => kannRolle && f.rolle.wert() === 'termin';
+    const ohneTageszeit = () => einmal() && (e.art === 'schritt' || f.rolle.wert() === 'aufgabe'); // ein einmaliges To-do erledigt man, wann es passt
     const erklaerung = h('p', { class: 'leise klein rolle-text' });
     const naechstes = h('p', { class: 'naechstes' });
+    const datumFeld = feld('Datum', f.datum);
     const haupt = [
       zeile(feld('Titel', f.titel)),
       zeile(h('div', { class: 'feld' }, h('span', {}, 'Was ist es?'), f.rolle.el, erklaerung), () => kannRolle),
-      zeile(h('div', { class: 'feld' }, h('span', {}, 'Wann am Tag?'), f.tageszeit.el), () => !termin()),
+      zeile(h('div', { class: 'feld' }, h('span', {}, 'Wann am Tag?'), f.tageszeit.el), () => !termin() && !ohneTageszeit()),
       zeile(feld('Bereich', f.bereich)),
       zeile(feld('Wann?', f.wann), () => e.art !== 'schritt'),
-      zeile(feld('Datum', f.datum), w('datum')),
+      zeile(datumFeld, w('datum', 'bis')),
       zeile(feld('Wie oft pro Woche', f.proWoche), w('woche')),
       zeile(h('div', { class: 'feld-reihe' }, feld('Alle', f.abstand), feld('Abstand', f.einheit)), w('tage')),
       zeile(h('div', { class: 'zuletzt-zeile' }, feld('Zuletzt gemacht (ab da wird gezählt)', f.zuletzt),
@@ -151,6 +157,12 @@
       const rolle = f.rolle.wert();
       erklaerung.textContent = rolle === 'aufgabe' ? 'Muss halt gemacht werden: Katzenklo, Bad, Papierkram.' : rolle === 'termin' ? 'Findet statt, ob ich will oder nicht: Buchclub, Arzt, Besuch. Bleibt danach nicht als Rückstand stehen.' : 'Bringt mich dahin, wer ich sein will: Laufen, Japanisch, Date Night.';
       naechstes.textContent = '';
+      datumFeld.firstChild.textContent = f.wann.value === 'bis' ? 'Spätestens bis' : 'Datum';
+      if (w('bis')() && f.datum.value) {
+        const ab = KU.zeit.plusTage(f.datum.value, -KU.daten.FRIST_VORLAUF);
+        naechstes.textContent = 'Liegt im Braindump' + (ab > heute ? ' und steht ab ' + wannLang(ab) + ' auf Heute.' : ' und steht gleich auf Heute.');
+        return;
+      }
       if (w('tage')()) {
         const n = abstandTage();
         const l = f.zuletzt.value;
@@ -177,17 +189,18 @@
       const felder = { id: e.id, titel: f.titel.value, bereich: f.bereich.value || null, zielId: e.art === 'mensch' ? null : f.ziel.value || null, link: f.link.value.trim() || null, ersterSchritt: f.ersterSchritt.value.trim() };
       // Nur eine bewusst andere Tageszeit wird gemerkt, sonst entscheidet weiter der Titel
       const zeitWahl = f.tageszeit.wert();
-      felder.tageszeit = zeitWahl === KU.anfang.tageszeit({ titel: felder.titel }) || (!e.tageszeit && zeitWahl === KU.anfang.tageszeit(Object.assign({ titel: '' }, e))) ? null : zeitWahl;
+      felder.tageszeit = ohneTageszeit() ? e.tageszeit || null : zeitWahl === KU.anfang.tageszeit({ titel: felder.titel }) || (!e.tageszeit && zeitWahl === KU.anfang.tageszeit(Object.assign({ titel: '' }, e))) ? null : zeitWahl;
       const wann = f.wann.value;
       const ist = termin();
       if (ist && !w('datum', 'wochentage', 'monatfrei', 'monatstag', 'monatwtag', 'jahr')()) return stopp('Ein Termin braucht ein Datum oder feste Tage.');
       if (kannRolle) Object.assign(felder, { verabredung: ist, uhrzeit: ist ? f.uhrzeit.value || null : null, packen: ist && f.packen.checked });
       if (e.art === 'schritt') felder.art = 'schritt';
       else if (einmal()) {
-        if (wann === 'datum' && !f.datum.value) return stopp('An welchem Datum?');
-        const vorlauf = wann === 'datum' ? Number(f.vorlauf.value) : 0;
-        Object.assign(felder, { art: 'aufgabe', pflicht: f.rolle.wert() === 'aufgabe', termin: wann === 'datum' ? f.datum.value : null, turnus: null, proWoche: null, alleTage: null, ab: null, gruppe: null, imTracker: false,
-          vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: 0, frosch: !ist && f.frosch.checked, darfAusfallen: wann === 'datum' && f.darfAusfallen.checked });
+        const frist = wann === 'bis';
+        if ((wann === 'datum' || frist) && !f.datum.value) return stopp(frist ? 'Bis wann spätestens?' : 'An welchem Datum?');
+        const vorlauf = frist ? KU.daten.FRIST_VORLAUF : wann === 'datum' ? Number(f.vorlauf.value) : 0;
+        Object.assign(felder, { art: 'aufgabe', pflicht: f.rolle.wert() === 'aufgabe', termin: wann === 'datum' || frist ? f.datum.value : null, frist, turnus: null, proWoche: null, alleTage: null, ab: null, gruppe: null, imTracker: false,
+          vorlauf, vorher: vorlauf && !frist ? f.vorher.value.trim() : '', spielraum: 0, frosch: !ist && f.frosch.checked, darfAusfallen: wann === 'datum' && f.darfAusfallen.checked });
       } else {
         const n = wann === 'woche' ? Math.round(Number(f.proWoche.value)) : abstandTage();
         if ((wann === 'woche' || wann === 'tage') && !(n >= 1)) return stopp('Wie oft? Bitte eine Zahl ab 1.');
@@ -205,20 +218,23 @@
         }
         if (f.imTracker.checked && !e.imTracker && KU.tracker.reihen(app().state).length >= KU.tracker.MAX_REIHEN) return stopp('Auf der Monatsseite sind schon 8 Reihen. Nimm erst eine andere heraus.');
         const vorlauf = ['jahr', 'monatstag', 'monatwtag'].includes(wann) ? Number(f.vorlauf.value) : 0;
-        Object.assign(felder, { art: e.art === 'mensch' ? 'mensch' : 'gewohnheit', termin: null, frosch: false, turnus: tu, proWoche: wann === 'woche' ? n : null, alleTage: wann === 'tage' ? n : null, ab: abWert(),
+        Object.assign(felder, { art: e.art === 'mensch' ? 'mensch' : 'gewohnheit', termin: null, frist: false, frosch: false, turnus: tu, proWoche: wann === 'woche' ? n : null, alleTage: wann === 'tage' ? n : null, ab: abWert(),
           vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: tu && !ist && wann !== 'jahr' ? Number(f.spielraum.value) : 0, darfAusfallen: !!tu && wann !== 'monatfrei' && f.darfAusfallen.checked,
           imTracker: f.imTracker.checked, kurz: f.kurz.value.trim() || null });
         if (e.art !== 'mensch') Object.assign(felder, { pflicht: f.rolle.wert() === 'aufgabe', mini: ist ? '' : f.mini.value.trim(), menge: f.menge.value.trim(), immer: !tu && f.immer.checked, sport: !ist && f.sport.checked, gruppe: ist ? null : f.gruppe.value || null });
       }
       app().aendern(st => {
         const r = KU.daten.eintragSpeichern(st, felder, app().jetzt());
+        // Eine neue Gewohnheit steht gleich heute da, wenn sie heute dran sein kann
+        const frisch = r.state.eintraege.find(x => x.id === r.id);
+        if (!e.id && !einmal() && !felder.turnus && !felder.gruppe && KU.rhythmus.faellig(r.state, frisch, heute) && !(wann === 'tage' && f.zuletzt.value)) r.state = KU.reihe.holen(r.state, heute, r.id, app().jetzt());
         return !einmal() && wann === 'tage' && f.zuletzt.value !== zuletztAlt ? KU.reihe.zuletztGemacht(r.state, r.id, f.zuletzt.value || null, app().jetzt()) : r.state;
       });
       schliesse();
-      melde(e.id ? 'Gespeichert' : 'Ist drin' + (felder.termin ? ' – ' + wannLang(felder.termin) : felder.turnus ? ' – ' + KU.turnus.text(felder) : ' – kommt in die Reihe, wenn es dran ist'));
+      melde(e.id ? 'Gespeichert' : 'Ist drin' + (felder.frist ? ' – spätestens ' + wannLang(felder.termin) : felder.termin ? ' – ' + wannLang(felder.termin) : felder.turnus ? ' – ' + KU.turnus.text(felder) : einmal() ? ' – liegt im Braindump' : ''));
     };
     zeigen();
-    const name = kannRolle ? 'Eintrag' : ARTNAME[e.art];
+    const name = !e.id && eintrag && eintrag.art === 'gewohnheit' ? 'Gewohnheit' : kannRolle ? 'Eintrag' : ARTNAME[e.art];
     oeffne([...haupt.map(z => z.el), h('details', { class: 'mehr-felder' }, h('summary', {}, 'Mehr einstellen'), mehr.map(z => z.el)), fehler, h('div', { class: 'reihe-knoepfe' },
       e.id ? h('button', { class: 'link', onclick: () => { app().aendern(st => KU.daten.eintragAus(st, e.id, app().jetzt())); schliesse(); melde('Entfernt'); } }, 'Entfernen') : null,
       h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),
@@ -287,7 +303,7 @@
     const t = String(textWert || '').trim();
     if (!t) return;
     app().aendern(s => KU.daten.eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: t, termin: termin || null }, dazu), app().jetzt()).state);
-    melde(!termin ? 'Abgelegt. Du musst es dir nicht merken.' : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den To-dos') : 'Geplant für ' + wannLang(termin));
+    melde(!termin ? 'Liegt im Braindump. Du musst es dir nicht merken.' : dazu.frist ? 'Spätestens ' + wannLang(termin) : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den To-dos') : 'Geplant für ' + wannLang(termin));
   }
 
   // Text + Wann: heute, morgen, übermorgen, ein Datum oder irgendwann
@@ -295,16 +311,17 @@
     const plus = n => KU.zeit.plusTage(app().heute(), n);
     const f = h('input', { type: 'text', placeholder: 'z. B. Paket wegbringen' });
     const datum = h('input', { type: 'date', value: plus(3), min: app().heute(), 'aria-label': 'Datum' });
-    const wahl = wahlChips([['irgendwann', 'Irgendwann'], ['0', 'Heute'], ['1', 'Morgen'], ['2', 'Übermorgen'], ['datum', 'Datum …']], wann, false, () => zeigen());
+    const wahl = wahlChips([['irgendwann', 'Irgendwann'], ['0', 'Heute'], ['1', 'Morgen'], ['2', 'Übermorgen'], ['datum', 'Datum …'], ['bis', 'Spätestens bis …']], wann, false, () => zeigen());
     const was = wahlChips([['aufgabe', 'To-do'], ['termin', 'Termin']], 'aufgabe', false, () => zeigen());
     const uhrzeit = h('input', { type: 'time', 'aria-label': 'Uhrzeit (optional)' });
     const wasFeld = h('div', { class: 'feld wann-wahl' }, h('span', {}, 'Was ist es?'), was.el, uhrzeit);
-    const istTermin = () => wahl.wert() !== 'irgendwann' && was.wert() === 'termin';
-    const zeigen = () => { datum.hidden = wahl.wert() !== 'datum'; wasFeld.hidden = wahl.wert() === 'irgendwann'; uhrzeit.hidden = !istTermin(); };
+    const ohneWas = () => ['irgendwann', 'bis'].includes(wahl.wert());
+    const istTermin = () => !ohneWas() && was.wert() === 'termin';
+    const zeigen = () => { datum.hidden = !['datum', 'bis'].includes(wahl.wert()); wasFeld.hidden = ohneWas(); uhrzeit.hidden = !istTermin(); };
     zeigen();
-    const dazu = () => (istTermin() ? { verabredung: true, pflicht: false, uhrzeit: uhrzeit.value || null } : {});
-    const termin = () => { const w = wahl.wert(); return w === 'irgendwann' ? null : w === 'datum' ? datum.value || null : plus(Number(w)); };
-    const ok = () => { if (!f.value.trim()) return f.focus(); const t = termin(); if (wahl.wert() === 'datum' && !t) return datum.focus(); const d = dazu(); schliesse(); schnell(f.value, t, d); };
+    const dazu = () => (istTermin() ? { verabredung: true, pflicht: false, uhrzeit: uhrzeit.value || null } : wahl.wert() === 'bis' ? { frist: true, vorlauf: KU.daten.FRIST_VORLAUF } : {});
+    const termin = () => { const w = wahl.wert(); return w === 'irgendwann' ? null : w === 'datum' || w === 'bis' ? datum.value || null : plus(Number(w)); };
+    const ok = () => { if (!f.value.trim()) return f.focus(); const t = termin(); if (!datum.hidden && !t) return datum.focus(); const d = dazu(); schliesse(); schnell(f.value, t, d); };
     f.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
     oeffne([f, h('div', { class: 'feld wann-wahl' }, h('span', {}, 'Wann?'), wahl.el, datum), wasFeld,
       h('button', { class: 'link', onclick: () => { const t = termin(); const titel = f.value.trim(); const d = dazu(); schliesse(); formular(Object.assign({ art: 'aufgabe', titel, termin: t }, d)); } }, 'Wiederholen, erinnern, Bereich wählen …'),
@@ -349,7 +366,7 @@
   // --- Liste ---
   function zeile(e) {
     const st = app().state;
-    const r = KU.turnus.text(e) || (e.termin ? (e.verabredung ? 'am ' : 'bis ') + e.termin.slice(8, 10) + '.' + e.termin.slice(5, 7) + '.' : '');
+    const r = KU.turnus.text(e) || (e.termin ? (e.frist ? 'bis ' : 'am ') + e.termin.slice(8, 10) + '.' + e.termin.slice(5, 7) + '.' : '');
     const erledigt = (e.art === 'aufgabe' || e.art === 'schritt') && KU.rhythmus.letzte(st, e.id);
     return h('button', { class: 'liste-zeile' + (erledigt ? ' erledigt' : ''), onclick: () => formular(e) },
       h('span', { class: 'farbpunkt', style: { background: 'var(--' + KU.tracker.farbe(st, e) + ')' } }),
@@ -436,5 +453,7 @@
     if (/[?&]neu/.test(location.hash)) { history.replaceState(null, '', '#/eintraege'); KU.uiKopf.oeffnen(); }
   }
 
-  root.KU.uiEintrag = { wahlChips, WOCHE, render, formular, zielFormular, schnell, schnellOeffnen, sprechen };
+  const neueGewohnheit = () => formular({ art: 'gewohnheit' });
+
+  root.KU.uiEintrag = { neueGewohnheit, wahlChips, WOCHE, render, formular, zielFormular, schnell, schnellOeffnen, sprechen };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
