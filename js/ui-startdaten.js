@@ -11,9 +11,9 @@
       if (!datei) return;
       try {
         const inhalt = JSON.parse(await datei.text());
-        const vorher = KU.app.state.eintraege.length;
+        const zahl = () => KU.app.state.eintraege.length + (KU.app.state.stuecke || []).length, vorher = zahl();
         KU.app.aendern(s => KU.startdaten.einspielen(s, inhalt, KU.app.jetzt()));
-        const neu = KU.app.state.eintraege.length - vorher;
+        const neu = zahl() - vorher;
         melde(neu === 1 ? '1 Eintrag eingespielt' : neu > 1 ? neu + ' Einträge eingespielt' : 'Startdaten aktualisiert');
       } catch (e) {
         melde(e && /Startdaten/.test(e.message) ? e.message : 'Die Datei ließ sich nicht lesen.');

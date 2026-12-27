@@ -4,8 +4,7 @@
   const { h, oeffne, schliesse, melde } = KU.dom;
   const app = () => KU.app;
   const ui = () => KU.uiSeiten;
-  const offen = new Set();
-  const VIELE = 8;
+  let alltagAuf = false;
 
   function heuteGemacht(e) {
     const tag = app().heute();
@@ -46,36 +45,30 @@
     oeffne([ui().feld('Was', t), ui().feld('Zuletzt gemacht (falls du es weißt)', tag), h('div', { class: 'feld' }, h('span', {}, 'Wie oft ungefähr?'), abstand.el), fehler, ui().knoepfe('Speichern', ok)], 'Neu im Haushalt');
   }
 
-  function wieder(x) {
-    if (!x.naechstes || x.stand !== 'zeit') return null;
-    const n = KU.zeit.abstand(app().heute(), x.naechstes);
-    return n < 1 ? null : n === 1 ? 'morgen' : n < 14 ? 'in ' + n + ' Tagen' : n < 60 ? 'in ' + Math.round(n / 7) + ' Wochen' : 'im ' + KU.zeit.monatName(x.naechstes);
-  }
-
+  // Eine Zeile am Notizbrett: Name und Datumsfeld. Leer heißt nur, dass noch nichts eingetragen ist
   function zeile(x) {
-    const e = x.eintrag, heute = x.letzte === app().heute(), w = wieder(x);
+    const e = x.eintrag, titel = e ? e.titel : x.titel, heute = app().heute(), alt = x.letzte || '';
+    const feld = h('input', { type: 'date', value: alt, max: heute, class: alt ? '' : 'leer', 'aria-label': titel + ': zuletzt gemacht am', onchange: () => {
+      const tag = feld.value;
+      if (tag === alt || (tag && (tag < '2000' || tag > heute))) return;
+      app().aendern(st => (e ? KU.haushalt.zuletzt(st, e.id, tag || null, app().jetzt()) : KU.haushalt.neu(st, { titel, alleTage: x.alleTage, tag }, app().jetzt())));
+    } });
+    return h('div', { class: 'brett-zeile' + (x.stand === 'dran' ? ' dran' : '') },
+      h('button', { class: 'brett-name', onclick: () => (e ? fenster(e) : neuFenster(titel, x.alleTage)) }, titel, alt ? h('small', {}, KU.haushalt.vorText(x.vor) + (x.stand === 'dran' ? ' · darf mal wieder' : '')) : null), feld);
+  }
+  const zettel = (titel, liste) => (liste.length ? h('section', { class: 'brett-zettel' }, h('h3', {}, titel), liste.map(zeile)) : null);
+  const alltagZeile = x => {
+    const e = x.eintrag, heute = x.letzte === app().heute();
     return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(app().state, e) + ')' } },
       h('button', { class: 'kreis-knopf klein' + (heute ? ' an' : ''), 'aria-label': (heute ? 'Doch nicht heute: ' : 'Heute gemacht: ') + e.titel, onclick: () => heuteGemacht(e) }, heute ? '✓' : ''),
-      h('button', { class: 'plan-titel', onclick: () => fenster(e) }, e.titel, h('small', {}, KU.haushalt.vorText(x.vor) + ' · ' + (e.turnus ? KU.turnus.text(e.turnus) : KU.haushalt.abstandText(e.alleTage)))),
-      w ? h('span', { class: 'leise wieder' }, w) : null);
-  }
-
-  function block(id, titel, liste, zu) {
-    if (!liste.length) return null;
-    const auf = offen.has(id), zeigen = auf ? liste : liste.slice(0, zu ? 0 : VIELE), rest = liste.length - zeigen.length;
-    return ui().karte(titel, zeigen.map(zeile), rest || auf && liste.length > (zu ? 0 : VIELE)
-      ? h('button', { class: 'link', 'aria-expanded': String(auf), onclick: () => { auf ? offen.delete(id) : offen.add(id); app().zeichnen(); } }, auf ? 'Weniger zeigen' : zu ? liste.length + ' anzeigen' : rest + ' weitere') : null);
-  }
+      h('button', { class: 'plan-titel', onclick: () => fenster(e) }, e.titel, h('small', {}, KU.haushalt.vorText(x.vor) + ' · ' + KU.haushalt.abstandText(e.alleTage))));
+  };
 
   function render(el) {
-    const u = KU.haushalt.uebersicht(app().state, app().heute()), ideen = KU.haushalt.ideen(app().state).slice(0, 6);
-    const nichts = !u.dran.length && !u.zeit.length && !u.nie.length && !u.alltag.length;
-    el.append(ui().kopf('Haushalt', h('button', { class: 'knopf haupt', onclick: () => neuFenster() }, '＋ Hinzufügen')),
-      h('p', { class: 'leise' }, 'Was wann zuletzt dran war. Der Kreis trägt heute ein, der Name öffnet ein anderes Datum.'),
-      ui().spalten(
-        [block('dran', 'Wieder an der Reihe', u.dran) || (nichts ? null : ui().karte('Wieder an der Reihe', h('p', { class: 'leise' }, 'Gerade ist alles in Ordnung.'))), block('nie', 'Noch ohne Datum', u.nie)],
-        [block('zeit', 'Hat noch Zeit', u.zeit), block('alltag', 'Im Alltag', u.alltag, true),
-          ideen.length ? h('details', { class: 'karte ideen-karte', open: root.matchMedia('(min-width: 900px)').matches }, h('summary', {}, 'Vorschläge'), h('div', { class: 'wahl-chips' }, ideen.map(([t, n]) => h('button', { class: 'wahl-chip vorschlag', 'aria-pressed': 'false', onclick: () => neuFenster(t, n) }, '＋ ' + t)))) : null]));
+    const b = KU.haushalt.brett(app().state, app().heute());
+    el.append(ui().kopf('Haushalt', h('button', { class: 'knopf haupt', onclick: () => neuFenster() }, '＋ Hinzufügen')), h('p', { class: 'leise' }, 'Wann war es zuletzt dran?'),
+      h('div', { class: 'brett' }, zettel('Ab und zu', b.selten), h('div', {}, zettel('Jede Woche', b.woche),
+        b.alltag.length ? h('details', { class: 'karte ideen-karte', open: alltagAuf, ontoggle: ev => { alltagAuf = ev.target.open; } }, h('summary', {}, 'Im Alltag'), b.alltag.map(alltagZeile)) : null)));
   }
 
   root.KU.uiHaushalt = { render };

@@ -4,6 +4,7 @@
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
+  const mod = () => (inNode ? require('./stuecke.js') : root.KU.stuecke);
   const monatsziele = () => (inNode ? require('./monatsziele.js') : root.KU.monatsziele);
 
   const liste = (x, name) => {
@@ -18,6 +19,7 @@
     const bereiche = liste(datei.bereiche, 'bereiche');
     const ziele = liste(datei.ziele, 'ziele');
     const eintraege = liste(datei.eintraege, 'eintraege');
+    const stuecke = liste(datei.stuecke, 'stuecke');
     const D = daten();
     let s = D.kopie(state);
     const ms = jetzt.getTime();
@@ -73,6 +75,21 @@
         s = monatsziele().speichern(s, monat, felder, jetzt).state;
       }
       s = monatsziele().geplant(s, monat, jetzt);
+    }
+    // Workouts, Übungen, Reisen: nur, was es noch nicht gibt; Geändertes und Gelöschtes bleibt, wie es ist
+    for (const x of stuecke) {
+      const id = 'start-' + schl(x, x.art);
+      if ((s.stuecke || []).some(y => y.id === id)) continue;
+      const f = Object.assign({}, x, { id });
+      delete f.schluessel; delete f.eintrag;
+      if (x.workout) f.workout = 'start-' + x.workout;
+      const e = x.eintrag && s.eintraege.find(y => y.aktiv && y.schluessel === x.eintrag);
+      if (x.art === 'reise') {
+        const da = mod().liste(s, 'reise').find(y => (e && y.eintragId === e.id) || y.titel.toLowerCase() === x.titel.toLowerCase());
+        if (da) { s = mod().speichern(s, { id: da.id, bild: da.bild || x.bild, bildVon: da.bild ? da.bildVon : x.bildVon }, jetzt).state; continue; }
+        if (e) f.eintragId = e.id;
+      }
+      s = mod().speichern(s, f, jetzt).state;
     }
     return s;
   }

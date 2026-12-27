@@ -7,7 +7,7 @@
   const B = () => KU.buecher;
   const LESEREISE = /\.github\.io$/.test(location.hostname) ? '../lesereise/' : 'https://victoriahoff97-sketch.github.io/lesereise/';
   const bild = (b, klasse) => KU.uiCover.cover(b, klasse);
-  let planAlles = false, stapelAlles = false, jahr = null;
+  let monateAuf = false, planAlles = false, stapelAlles = false, jahr = null;
   const aendern = fn => app().aendern(st => fn(st, app().jetzt()));
   const komma = n => String(n).replace('.', ',');
   const monatText = m => KU.zeit.monatName(m + '-01') + (m.slice(0, 4) === app().heute().slice(0, 4) ? '' : ' ' + m.slice(0, 4));
@@ -79,13 +79,16 @@
 
   function planKarte(monate) {
     const erst = window.matchMedia('(min-width: 900px)').matches ? 6 : 3, zeigen = planAlles ? monate : monate.slice(0, erst), diesen = app().heute().slice(0, 7);
-    return ui().karte('Leseplan', !monate.length ? h('p', { class: 'leise' }, 'Bücher mit einem festen Monat stehen hier.') : null,
-      h('div', { class: 'leseweg' }, zeigen.map(x => {
+    const reihe = B().ruecken(app().state), jetzt = reihe.find(x => x.buch.stand !== 'gelesen');
+    return ui().karte(['Leseplan', reihe.length ? h('span', { class: 'leise' }, reihe.filter(x => x.buch.stand === 'gelesen').length + ' von ' + reihe.length) : null], !monate.length && !reihe.length ? h('p', { class: 'leise' }, 'Bücher mit einem festen Monat stehen hier.') : null,
+      reihe.length ? h('div', { class: 'rueckenregal' }, reihe.map(x => h('button', { class: 'ruecken-platz ' + x.buch.stand + (x === jetzt ? ' als-naechstes' : ''), title: x.buch.titel, 'aria-label': x.buch.titel + (x.buch.stand === 'gelesen' ? ', gelesen' : ''), onclick: () => (x.buch.stand === 'gelesen' ? fertigFenster : fenster)(x.buch) },
+        KU.uiCover.ruecken(x.buch), h('small', {}, x.monat ? KU.zeit.monatName(x.monat + '-01').slice(0, 3) : '')))) : null,
+      h('details', { class: 'nach-monaten', open: monateAuf, ontoggle: ev => { monateAuf = ev.target.open; } }, h('summary', {}, 'Monat für Monat, mit Covern und Hörbüchern'), h('div', { class: 'leseweg' }, zeigen.map(x => {
         const fertig = x.buecher.filter(b => b.stand === 'gelesen').length;
         return h('div', { class: 'weg-monat' + (x.monat === diesen ? ' jetzt' : '') }, h('div', { class: 'weg-name' }, h('h4', {}, monatText(x.monat)), h('small', {}, fertig ? fertig + ' von ' + x.buecher.length + ' gelesen' : x.buecher.length === 1 ? 'ein Buch' : x.buecher.length + ' Bücher')),
           h('div', { class: 'weg-buecher' }, x.buecher.map(planBuch)));
       })),
-      monate.length > erst ? h('button', { class: 'link', onclick: () => { planAlles = !planAlles; app().zeichnen(); } }, planAlles ? 'Weniger zeigen' : 'Weiter bis ' + monatText(monate[monate.length - 1].monat)) : null);
+      monate.length > erst ? h('button', { class: 'link', onclick: () => { planAlles = !planAlles; app().zeichnen(); } }, planAlles ? 'Weniger zeigen' : 'Weiter bis ' + monatText(monate[monate.length - 1].monat)) : null));
   }
 
   // Im Regal stehen die Bücher mit dem Cover nach vorn, die Sterne auf der Kante des Bretts
@@ -141,9 +144,9 @@
       h('p', { class: 'leise', id: 'cover-status', 'aria-live': 'polite' }),
       ui().karte('Gerade dabei', g.laeuft.length ? h('div', { class: 'laeuft-reihe' }, g.laeuft.map(laeuftKarte)) : h('p', { class: 'leise' }, 'Gerade liegt kein Buch auf dem Nachttisch.')),
       regalKarte(s, g, j), planKarte(monate),
-      ui().karte(['Stapel', g.stapel.length ? h('span', { class: 'leise' }, String(g.stapel.length)) : null], g.stapel.length ? h('div', { class: 'weg-buecher' }, stapel.map(planBuch)) : h('p', { class: 'leise' }, 'Ungelesene Bücher ohne festen Monat.'),
+      ui().karte(['Ungelesen', g.stapel.length ? h('span', { class: 'leise' }, String(g.stapel.length)) : null], g.stapel.length ? h('div', { class: 'weg-buecher' }, stapel.map(planBuch)) : h('p', { class: 'leise' }, 'Ungelesene Bücher ohne festen Monat.'),
         g.stapel.length > 12 ? h('button', { class: 'link', onclick: () => { stapelAlles = !stapelAlles; app().zeichnen(); } }, stapelAlles ? 'Weniger zeigen' : g.stapel.length - 12 + ' weitere') : null));
-    KU.uiCover.nachholen([...g.laeuft, ...g.regal, ...monate.flatMap(x => x.buecher), ...stapel]);
+    KU.uiCover.nachholen([...g.laeuft, ...g.regal, ...B().ruecken(s).map(x => x.buch).filter(b => b.stand !== 'gelesen'), ...g.stapel, ...monate.flatMap(x => x.buecher)]);
   }
 
   root.KU.uiBuecher = { render };

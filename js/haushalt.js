@@ -55,10 +55,21 @@
     return tag ? zuletzt(r.state, r.id, tag, jetzt) : r.state;
   }
 
-  const IDEEN = [['Vorhänge waschen', 365], ['Bettwäsche wechseln', 14], ['Fenster putzen', 91], ['Matratze wenden', 182], ['Backofen reinigen', 91], ['Kühlschrank auswischen', 91], ['Waschmaschine reinigen', 91], ['Wasserkocher entkalken', 91]];
-  const ideen = state => { const da = state.eintraege.filter(e => e.aktiv).map(e => e.titel.toLowerCase()); return IDEEN.filter(([t]) => !da.some(x => x.includes(t.split(' ')[0].toLowerCase()))); };
+  // Steht immer am Notizbrett, auch bevor es je gemacht wurde. Das Muster erkennt dieselbe Sache unter anderem Namen
+  const IMMER = [['Vorhänge waschen', 365, /vorh[aä]ng|gardinen/i], ['Bettwäsche wechseln', 14, /bettw[aä]sche|bett.*bezieh/i], ['Fenster putzen', 91, /fenster/i], ['Matratze wenden', 182, /matratze.*(wend|dreh)/i], ['Kissen und Decken waschen', 182, /(kissen|decke).*wasch/i],
+    ['Backofen reinigen', 91, /backofen/i], ['Kühlschrank auswischen', 91, /kühlschrank/i], ['Gefrierfach abtauen', 365, /gefrier|abtau/i], ['Spülmaschine reinigen', 91, /spülmaschine/i], ['Waschmaschine reinigen', 91, /waschmaschine/i],
+    ['Wasserkocher entkalken', 91, /entkalk|wasserkocher/i], ['Dunstabzug reinigen', 182, /dunstabzug/i], ['Heizkörper abstauben', 182, /heizk/i], ['Rauchmelder prüfen', 365, /rauchmelder/i]];
+  const ideen = state => { const da = state.eintraege.filter(e => e.aktiv && !e.frei).map(e => e.titel); return IMMER.filter(([, , m]) => !da.some(x => m.test(x))).map(([t, n]) => [t, n]); };
 
-  const api = { uebersicht, vorText, abstandText, ABSTAENDE, zuletzt, neu, ideen, sammelkarte };
+  // Das Notizbrett: selten = seltener als jede Woche samt dem, was noch nie eingetragen war; woche; alltag. Feste Reihenfolge, damit man sich zurechtfindet
+  function brett(state, heute) {
+    const u = uebersicht(state, heute), alle = [...u.dran, ...u.zeit, ...u.nie], woche = x => !x.eintrag.turnus && x.eintrag.alleTage <= ALLTAG;
+    const nr = t => { const i = IMMER.findIndex(([, , m]) => m.test(t)); return i < 0 ? IMMER.length : i; }, titel = x => (x.eintrag ? x.eintrag.titel : x.titel);
+    const ordne = l => l.sort((a, b) => nr(titel(a)) - nr(titel(b)) || titel(a).localeCompare(titel(b), 'de'));
+    return { selten: ordne([...alle.filter(x => !woche(x)), ...ideen(state).map(([t, n]) => ({ titel: t, alleTage: n, letzte: null, vor: null, stand: 'nie' }))]), woche: ordne(alle.filter(woche)), alltag: u.alltag };
+  }
+
+  const api = { brett, uebersicht, vorText, abstandText, ABSTAENDE, zuletzt, neu, ideen, sammelkarte };
   root.KU = root.KU || {};
   root.KU.haushalt = api;
   if (inNode) module.exports = api;

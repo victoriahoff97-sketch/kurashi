@@ -62,7 +62,7 @@
       h('div', { class: 'ziel-oben' }, h('span', { class: 'ziel-titel' }, z.titel),
         h('span', { class: 'ziel-stand' }, fertig ? '✓ ' : '', st.text.replace(/(\d)\.(\d)(?=\D|$)/g, '$1,$2'))),
       h('div', { class: 'ziel-unten' }, seg
-        ? h('div', { class: 'rosen' + (seg.length > ROSEN ? ' viele' : '') }, seg.map((x, i) => h('button', { html: KU.zeichen.seerose(x.fertig),
+        ? h('div', { class: 'rosen' + (seg.length > ROSEN ? ' viele' : ''), style: { '--je': seg.length > ROSEN ? Math.ceil(seg.length / Math.ceil(seg.length / ROSEN)) : Math.max(8, seg.length) } }, seg.map((x, i) => h('button', { html: KU.zeichen.seerose(x.fertig),
           class: 'rosen-knopf' + (x.id ? '' : ' still'), title: x.titel || '',
           'aria-label': (x.titel || 'Schritt') + (x.fertig ? ' – geschafft, antippen zum Zurücknehmen' : ''),
           disabled: !x.id, onclick: () => segmentTippen(z, seg, i) })))

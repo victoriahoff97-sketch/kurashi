@@ -106,7 +106,7 @@
 
   function maleKarte(u) {
     // Was schon mit Übungen unter „Letzte Trainings“ steht, nicht doppelt zeigen
-    if (!u.letzte.length || u.letzte.every(x => KU.training.einheit(app().state, x.tag))) return null;
+    if (!u.letzte.length || u.letzte.every(x => KU.training.amTag(app().state, x.tag).length)) return null;
     const text = x => [KU.sport.saetze(u.eintrag, x) !== null ? satz(KU.sport.saetze(u.eintrag, x)) : x.menge != null ? komma(x.menge) + ' ' + u.einheit : null, (DANACH.find(([w]) => w === x.danach) || [])[1]].filter(Boolean).join(' · ');
     return h('div', { class: 'karte' }, h('h3', {}, 'Letzte Male'), u.letzte.slice(0, 5).map(x => h('div', { class: 'plan-zeile' },
       h('button', { class: 'plan-titel', title: 'Ändern', onclick: () => malFenster(u.eintrag, x) }, KU.zeit.wochentagName(x.tag) + ', ' + KU.zeit.datumLang(x.tag), h('small', {}, text(x) || 'geschafft')))));

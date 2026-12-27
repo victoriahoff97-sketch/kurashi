@@ -117,6 +117,8 @@
   function zurueck() {
     if (KU.uiAtem.offen()) { KU.uiAtem.schliessen(); return true; }
     if (document.querySelector('.fenster-hg')) { KU.dom.schliesse(); return true; }
+    const oben = location.hash.match(/^(#\/?\w+)\/./);
+    if (oben) { location.hash = oben[1]; return true; }
     if (ansicht() !== 'heute') { location.hash = '#/heute'; return true; }
     return false;
   }

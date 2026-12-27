@@ -66,6 +66,12 @@
     return null;
   }
 
+  // Neues Bild überall einsetzen, wo das Buch gerade zu sehen ist
+  function tauschen(b) {
+    document.querySelectorAll('[data-cover="' + b.id + '"]').forEach(el => el.replaceWith(cover(b, el.className.replace(/^cover ?| ?kommt/g, ''))));
+    document.querySelectorAll('[data-ruecken="' + b.id + '"]').forEach(el => el.replaceWith(ruecken(b)));
+  }
+
   async function hole(b) {
     const eins = await apple(b), w = await bester(b, eins);
     if (!eins && vorlaeufig.has(b.id)) return versucht.add(b.id); // da steht schon etwas, und Besseres gibt es gerade nicht
@@ -75,7 +81,7 @@
     else if (treffer) vorlaeufigMerken(b.id, treffer.bild);
     versucht.add(b.id);
     const neu = KU.stuecke.finde(KU.app.state, b.id);
-    if (neu && treffer) document.querySelectorAll('[data-cover="' + b.id + '"]').forEach(el => el.replaceWith(cover(neu, el.className.replace(/^cover ?| ?kommt/g, ''))));
+    if (neu && treffer) tauschen(neu);
   }
 
   const offen = () => schlange.map(id => KU.stuecke.finde(KU.app.state, id)).filter(b => b && !C().gesucht(b) && !versucht.has(b.id));
@@ -83,13 +89,29 @@
     const el = document.getElementById('cover-status'), n = offen().length;
     if (el) el.textContent = laeuft && n ? 'Die Cover kommen nach und nach, noch ' + n + '.' : '';
   }
-  // Läuft nur, solange die Bücherseite offen ist
+  // Der offene Katalog hat kein enges Limit: damit steht schnell überall ein Bild, das genaue kommt danach
+  async function vorab() {
+    const ohne = offen().filter(b => !vorlaeufig.has(b.id));
+    const einer = async () => {
+      for (let b = ohne.shift(); b && navigator.onLine; b = ohne.shift()) {
+        const t = await bester(b, await openlibrary(b));
+        const neu = t && !vorlaeufig.has(b.id) && KU.stuecke.finde(KU.app.state, b.id);
+        if (!neu || C().gesucht(neu)) continue;
+        vorlaeufigMerken(b.id, t.bild);
+        tauschen(neu);
+      }
+    };
+    await Promise.all([einer(), einer(), einer()]);
+  }
+
+  // Beginnt auf der Bücherseite und läuft weiter, solange die App offen ist
   async function nachholen(buecher) {
     schlange = buecher.map(b => b.id);
     if (laeuft) return status();
     laeuft = true;
     await warte(400);
-    while (/^#\/?buecher/.test(location.hash) && !document.hidden && navigator.onLine) {
+    vorab();
+    while (!document.hidden && navigator.onLine) {
       const b = offen()[0];
       if (!b) break;
       status();
@@ -101,12 +123,12 @@
   }
 
   // Eigenes Foto klein genug für den Abgleich
-  async function verkleinern(datei) {
-    const bild = await createImageBitmap(datei), f = Math.min(1, 360 / bild.width, 540 / bild.height);
+  async function verkleinern(datei, breite = 360, hoehe = 540, guete = 0.82) {
+    const bild = await createImageBitmap(datei), f = Math.min(1, breite / bild.width, hoehe / bild.height);
     const c = h('canvas', {});
     c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
     c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.82);
+    return c.toDataURL('image/jpeg', guete);
   }
 
   function waehlen(b) {
@@ -130,5 +152,13 @@
     los();
   }
 
-  root.KU.uiCover = { cover, nachholen, waehlen, vorlaeufig };
+  // Buchrücken: die Farben kommen vom linken Rand des Covers, so sieht er dem echten ähnlich
+  function ruecken(b) {
+    const zahl = [...b.titel].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7), url = C().istBild(b) ? b.cover : C().gesucht(b) ? null : vorlaeufig.get(b.id);
+    const breite = Math.max(25, Math.min(50, 14 + (b.seiten || 380) / 17)), hoehe = 150 + zahl % 5 * 8, gross = Math.max(10, Math.min(15, hoehe * 1.75 / b.titel.length, breite * .5));
+    return h('span', { class: 'ruecken' + (b.sprache === 'EN' ? ' en' : ''), 'data-ruecken': b.id, style: { '--f': 'var(--' + FARBEN[zahl % FARBEN.length] + ')', '--b': breite + 'px', '--h': hoehe + 'px', '--gr': gross + 'px' } },
+      url ? h('i', { style: { backgroundImage: 'url("' + url.replace(/["\\\n]/g, '') + '")' } }) : null, h('b', {}, b.titel));
+  }
+
+  root.KU.uiCover = { ruecken, verkleinern, cover, nachholen, waehlen, vorlaeufig };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -716,23 +716,8 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 .ideen { margin-top: 10px; }
 .seiten-blatt .wahl-chip.vorschlag, #ansicht > .karte .wahl-chip.vorschlag { padding: 7px 14px; }
 .weg-knopf { border: 0; background: none; color: var(--muted); font-size: 19px; line-height: 1; padding: 6px 8px; }
-.reise-wahl { display: flex; gap: 10px; overflow-x: auto; margin: 12px 0 18px; padding-bottom: 2px; }
-.reise-zeile { flex: 0 0 auto; display: grid; gap: 2px; min-width: 150px; padding: 11px 15px; text-align: left; border: 1px solid var(--line-2); border-radius: 16px; background: var(--card); }
-.reise-zeile[aria-pressed="true"] { border-color: var(--sora); box-shadow: inset 0 0 0 1px var(--sora); }
-.reise-kopf { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: flex-end; justify-content: space-between; }
-.reise-kopf h2 { margin: 0; font-family: var(--font-titel); font-weight: 400; font-size: 27px; line-height: 1.15; }
-.reise-kopf p { margin: 3px 0 0; }
 .notiz-karte textarea { width: 100%; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card-2); padding: 10px 12px; resize: vertical; }
 .tage-chips { margin-bottom: 8px; }
-.uebung { display: flex; align-items: center; gap: 10px; min-height: 54px; }
-.uebung + .uebung { border-top: 1px solid var(--line); }
-.uebung .plan-titel { flex: 1; min-width: 0; }
-.uebung.voll .plan-titel { color: var(--muted); }
-.saetze-punkte { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; max-width: 50%; padding: 12px 4px 12px 10px; border: 0; background: none; }
-.saetze-punkte i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--matcha); }
-.saetze-punkte i.an { background: var(--matcha); }
-.einheit { padding: 9px 0; }
-.einheit + .einheit { border-top: 1px solid var(--line); }
 .knopf.klein { padding: 6px 13px; font-size: 14px; }
 .buch-wege { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
 .fenster h4 { margin: 0 0 4px; }
@@ -896,9 +881,10 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .bereich-zeichen { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--f); background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--f) 30%, transparent), color-mix(in srgb, var(--f) 9%, transparent) 72%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--f) 38%, transparent); }
 .ziel-zeile2 { padding: 9px 0; }
 .ziel-zeile2 + .ziel-zeile2 { border-top: 1px solid var(--line); }
-.rosen { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 1px; margin: 0 -5px; }
-.rosen-knopf { all: unset; box-sizing: border-box; cursor: pointer; width: 40px; height: 38px; padding: 2px 3px; border-radius: 12px; }
-.rosen.viele .rosen-knopf { width: 29px; height: 32px; padding: 2px 1px; }
+.rosen { flex: 1; display: grid; grid-template-columns: repeat(var(--je), minmax(0, 40px)); gap: 2px 1px; margin: 0 -5px; }
+.rosen-knopf { all: unset; box-sizing: border-box; cursor: pointer; width: 100%; height: 38px; padding: 2px 3px; border-radius: 12px; }
+.rosen.viele { grid-template-columns: repeat(var(--je), minmax(0, 34px)); }
+.rosen.viele .rosen-knopf { height: 32px; padding: 2px 1px; }
 .rosen-knopf[disabled] { cursor: default; }
 .rosen-knopf:focus-visible { outline: 2px solid var(--f); }
 .rose { display: block; width: 100%; height: 100%; }
@@ -924,3 +910,169 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .neuer-bereich { display: block; margin: 4px 0 22px; }
 .plus-links { flex-wrap: wrap; gap: 12px 18px; }
 @media (min-width: 900px) { .ziel-bloecke { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; } }
+
+/* Training: Workouts als Karten, der Plan als Tabelle */
+.wo-wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 14px; }
+.wo-karte { position: relative; display: grid; gap: 3px; align-content: start; padding: 14px 12px 12px; text-align: left; border: 1px solid var(--line-2); border-radius: 18px; background: var(--card); overflow: hidden; }
+.wo-karte::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--f); opacity: .5; }
+.wo-karte strong { font-family: var(--font-titel); font-weight: 400; font-size: 18px; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.wo-karte span { font-size: 13px; color: var(--ink-2); }
+.wo-karte .wo-zuletzt { color: var(--f); }
+.wo-karte[aria-pressed="true"] { border-color: var(--f); background: linear-gradient(180deg, var(--f-soft), transparent 90%), var(--card); }
+.wo-karte[aria-pressed="true"]::before { opacity: 1; }
+.plan-karte { padding: 18px; }
+.plan-karte h2 { margin: 0; font-family: var(--font-titel); font-weight: 400; font-size: 27px; line-height: 1.15; }
+.plan-karte .tage-chips { margin: 10px 0 4px; }
+.ue-liste { margin-top: 6px; }
+.ue { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 74px; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; text-align: left; color: var(--ink); }
+.ue:first-child { border-top: 0; }
+.ue-nr { font-family: var(--font-titel); font-size: 19px; color: var(--f); text-align: center; }
+.ue-nr.kreis { width: 30px; height: 30px; display: grid; place-items: center; border: 2px solid var(--f); border-radius: 50%; font-size: 15px; }
+.ue.voll .ue-nr.kreis { background: var(--f); color: var(--card); }
+.ue.voll .ue-name { color: var(--muted); }
+.ue-name { font-weight: 600; line-height: 1.25; }
+.ue-name small { display: block; font-weight: 400; color: var(--muted); }
+.ue-wdh { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ue-wdh i { font-style: normal; color: var(--muted); margin: 0 4px; }
+.ue-kg { justify-self: end; color: var(--f); font-weight: 600; font-size: 14px; text-align: right; }
+.plan-karte .aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 14px; }
+.plan-karte .knopf.breit { flex: 1; min-width: 200px; padding: 13px; }
+.lauf-leiste { position: sticky; top: 8px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 6px; padding: 10px 12px 10px 18px; border: 1px solid var(--f); border-radius: 18px; background: linear-gradient(var(--f-soft), var(--f-soft)), var(--card); }
+.lauf-zeit { font-family: var(--font-titel); font-weight: 400; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tr-woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; font-size: 13px; }
+.tr-tag { display: grid; justify-items: center; gap: 5px; color: var(--muted); }
+.tr-tag i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line-2); font-style: normal; }
+.tr-tag.geplant i { border: 2px dashed var(--f); }
+.tr-tag.voll i { background: var(--f); border-color: var(--f); color: var(--card); }
+.tr-tag.heute > span { color: var(--ink); font-weight: 700; }
+.tr-tag small { min-height: 1.2em; font-size: 11px; white-space: nowrap; }
+.einheit { display: grid; gap: 2px; width: 100%; padding: 10px 0; border: 0; background: none; text-align: left; color: var(--ink); }
+.einheit + .einheit { border-top: 1px solid var(--line); }
+.mal-zeit { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 2px 0 10px; }
+.mal-zeit input { width: 3.2em; padding: 2px 4px; border: 0; border-bottom: 2px solid var(--f); background: none; font-family: var(--font-titel); font-size: 46px; text-align: center; color: var(--ink); }
+.satz-liste { margin-bottom: 14px; }
+.satz-zeile { display: flex; align-items: center; gap: 10px; min-height: 46px; }
+.satz-zeile > span { flex: 1; min-width: 0; }
+.satz-zeile .kreis-knopf { width: 34px; height: 34px; flex: none; font-size: 18px; }
+.satz-zeile b { min-width: 1.2em; text-align: center; font-size: 18px; }
+.satz-zeile.aus > span, .satz-zeile.aus b { color: var(--muted); }
+@media (min-width: 900px) { .wo-wahl { gap: 14px; } .wo-karte { padding: 18px 18px 15px; } .wo-karte strong { font-size: 24px; } .ue { min-height: 62px; grid-template-columns: 34px minmax(0, 1fr) auto 92px; } .ue-wdh { font-size: 21px; } .ue-kg { font-size: 16px; } }
+
+/* Haushalt: Notizbrett mit Zetteln */
+.brett { display: grid; gap: 22px; align-items: start; margin-top: 12px; padding: 20px 14px; border-radius: 20px; border: 1px solid var(--line-2); background: var(--card); }
+.brett-zettel { position: relative; padding: 24px 16px 10px; border-radius: 4px 4px 14px 4px; color: #2b3430; background: linear-gradient(#f8f2e2, #f1e8d2); box-shadow: 0 8px 18px -8px var(--buchschatten); }
+.brett-zettel::before { content: ""; position: absolute; top: -8px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb48a, #d2622f 60%, #97401b); box-shadow: 1px 5px 6px -1px rgba(40, 20, 8, .45); }
+.brett-zettel + * > .brett-zettel::before, .brett > div .brett-zettel::before { background: radial-gradient(circle at 35% 30%, #a9dccb, #3f8f7b 60%, #22594b); }
+.brett-zettel h3 { margin: 0 0 4px; font-family: var(--font-titel); font-weight: 400; font-size: 23px; color: inherit; }
+.brett-zeile { display: flex; align-items: center; gap: 8px; min-height: 50px; border-bottom: 1px solid rgba(70, 90, 100, .2); }
+.brett-zeile:last-child { border-bottom: 0; }
+.brett-name { flex: 1; min-width: 0; padding: 7px 0; border: 0; background: none; text-align: left; color: inherit; font-weight: 600; line-height: 1.25; }
+.brett-name small { display: block; font-weight: 400; color: #5d675f; }
+.brett-zeile.dran .brett-name small { color: #a4481a; }
+.brett-zeile input { flex: none; width: 138px; min-width: 0; padding: 6px 8px; border: 1px solid rgba(70, 90, 100, .3); border-radius: 8px; background: rgba(255, 255, 255, .55); color: #2b3430; color-scheme: light; font-size: 15px; }
+.brett-zeile input.leer:not(:focus) { border-style: dashed; background: none; color: rgba(43, 52, 48, .42); }
+.brett .ideen-karte { margin: 22px 0 0; }
+@media (min-width: 900px) { .brett { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 26px 24px; } }
+
+/* Leseplan: Buchrücken nebeneinander wie im echten Regal */
+.karte > .weg-buecher .plan-buch { grid-template-rows: 1fr 34px; }
+.rueckenregal { display: flex; align-items: flex-end; overflow-x: auto; margin: 4px 0 6px; padding: 14px 14px 0; border-radius: 6px; background: linear-gradient(var(--holz-hell), var(--holz-hell)) 0 calc(100% - 24px) / 100% 5px no-repeat, linear-gradient(180deg, var(--holz-tief), var(--holz)); box-shadow: inset 0 8px 16px -8px rgba(0, 0, 0, .5); scroll-snap-type: x proximity; }
+.ruecken-platz { flex: none; display: grid; justify-items: center; padding: 0; border: 0; background: none; }
+.ruecken-platz small { width: 100%; height: 29px; padding-top: 10px; font-size: 12px; line-height: 1; color: var(--auf-holz); text-align: left; white-space: nowrap; overflow: visible; }
+.ruecken { position: relative; display: grid; place-items: center; width: var(--b); height: var(--h); overflow: hidden; border-radius: 3px 3px 1px 1px; background: var(--f); box-shadow: 1px 0 0 rgba(0, 0, 0, .35); }
+.ruecken i { position: absolute; inset: 0; background-size: 900% 100%; background-position: 2% 50%; }
+.ruecken::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .38), rgba(255, 255, 255, .16) 22%, rgba(0, 0, 0, .1) 55%, rgba(0, 0, 0, .42)); }
+.ruecken b { position: relative; z-index: 1; max-height: calc(var(--h) - 14px); overflow: hidden; writing-mode: vertical-rl; font-size: var(--gr); line-height: 1.1; font-weight: 700; color: #fff; text-shadow: 0 0 3px rgba(0, 0, 0, .9), 0 0 6px rgba(0, 0, 0, .7); text-align: center; }
+.ruecken:not(.en) b { transform: rotate(180deg); }
+.ruecken-platz.gelesen .ruecken { opacity: .62; }
+.ruecken-platz.als-naechstes .ruecken { transform: translateY(-9px); box-shadow: 0 0 0 2px var(--auf-holz); }
+.nach-monaten { margin-top: 12px; }
+.nach-monaten > summary { cursor: pointer; color: var(--ink-2); min-height: 40px; display: flex; align-items: center; }
+
+/* Jahresziele am Handy: höchstens zwei Reihen Seerosen, kleinere Köpfe */
+@media (max-width: 899px) {
+  .ziel-block { padding: 10px 14px 7px; border-radius: 18px; }
+  .ziel-bloecke { gap: 8px; }
+  .ziel-bereich { gap: 9px; margin-bottom: 1px; font-size: 19px; }
+  .bereich-zeichen { width: 32px; height: 32px; }
+  .bereich-zeichen svg { width: 19px; height: 19px; }
+  .ziel-zeile2 { padding: 5px 0; gap: 2px; }
+  .rosen, .rosen.viele { grid-template-columns: repeat(var(--je), minmax(0, 1fr)); gap: 0; margin: 0 -3px; }
+  .rosen .rosen-knopf, .rosen.viele .rosen-knopf { height: 27px; padding: 1px; }
+}
+
+/* Reisen: große Bildfelder und der Planer */
+.reise-felder { display: grid; gap: 12px; margin-top: 12px; }
+.reise-feld, .reise-titel { position: relative; display: block; overflow: hidden; border-radius: 22px; color: #fff; text-decoration: none; box-shadow: 0 10px 24px -12px var(--buchschatten); }
+.reise-feld { width: 100%; height: 178px; padding: 0; border: 0; text-align: left; }
+.reise-bild, .reise-bild > span, .reise-bild svg, .reise-bild img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.reise-bild { background: linear-gradient(180deg, #6fa3b8, #2f6272); }
+.reise-bild img { object-fit: cover; transition: transform .6s ease; }
+.reise-bild::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(4, 16, 18, .12) 30%, rgba(4, 16, 18, .78)); }
+.reise-worte { position: absolute; left: 20px; right: 20px; bottom: 16px; display: grid; gap: 2px; text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+.reise-worte strong, .reise-worte h1 { margin: 0; font-family: var(--font-titel); font-weight: 400; font-size: 34px; line-height: 1.1; color: #fff; }
+.reise-worte span, .reise-worte p { margin: 0; font-size: 15px; color: rgba(255, 255, 255, .92); }
+.reise-feld.leer { opacity: .8; }
+.reise-frueher { margin: 24px 0 0; font-family: var(--font-titel); font-weight: 400; font-size: 21px; }
+.reise-felder.frueher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reise-felder.frueher .reise-feld { height: 120px; }
+.reise-felder.frueher strong { font-size: 21px; }
+.reise-titel { height: 230px; margin-bottom: 4px; }
+.reise-zurueck, .reise-knoepfe button { min-height: 38px; display: inline-flex; align-items: center; padding: 6px 14px; border: 0; border-radius: 99px; background: rgba(4, 16, 18, .55); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
+.reise-zurueck { position: absolute; left: 14px; top: 14px; }
+.reise-knoepfe { position: absolute; right: 64px; top: 14px; display: flex; gap: 8px; }
+.bild-von { margin: 0 4px; font-size: 11px; color: var(--muted); text-align: right; }
+.bild-von a { color: inherit; }
+.reise-tage { margin-top: 10px; }
+.reise-tage .plan-kopf h3 { margin: 0; font-family: var(--font-titel); font-weight: 400; font-size: 21px; }
+.reise-tagwahl { display: flex; gap: 7px; overflow-x: auto; margin: 10px -4px 4px; padding: 2px 4px 6px; }
+.reise-tagknopf { flex: none; width: 48px; padding: 7px 0 6px; display: grid; justify-items: center; border: 1px solid var(--line-2); border-radius: 15px; background: var(--card-2); color: var(--ink); }
+.reise-tagknopf b { font-family: var(--font-titel); font-weight: 400; font-size: 20px; line-height: 1.1; }
+.reise-tagknopf small { font-size: 12px; color: var(--muted); }
+.reise-tagknopf.voll { border-color: var(--sora); }
+.reise-tagknopf[aria-pressed="true"] { background: var(--sora); border-color: var(--sora); color: var(--card); }
+.reise-tagknopf[aria-pressed="true"] small { color: inherit; }
+.reise-tag h4 { display: flex; align-items: baseline; gap: 9px; margin: 8px 0 2px; font-family: var(--font-titel); font-weight: 400; font-size: 21px; }
+.reise-tag h4 small { font-family: var(--font-ui); font-size: 13px; color: var(--muted); }
+.reise-ablauf { margin: 4px 0 2px 6px; border-left: 2px solid var(--sora); }
+.reise-punkt { position: relative; display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 6px; width: 100%; min-height: 42px; align-items: center; padding: 6px 0 6px 16px; border: 0; background: none; color: var(--ink); text-align: left; line-height: 1.3; }
+.reise-punkt::before { content: ""; position: absolute; left: -6px; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--sora); }
+.reise-zeit { color: var(--sora); font-weight: 600; font-variant-numeric: tabular-nums; }
+.reise-klappe > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; font-family: var(--font-titel); font-size: 20px; }
+.reise-klappe > summary::-webkit-details-marker { display: none; }
+.reise-klappe[open] > summary { margin-bottom: 10px; }
+.reise-klappe > summary .leise { font-family: var(--font-ui); font-size: 14px; }
+.geld-gross strong { font-family: var(--font-titel); font-weight: 400; font-size: 32px; }
+.topf { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; margin: 9px 0; }
+.topf .balken { grid-column: 1 / -1; }
+.topf .balken > div { background: var(--sora); }
+.topf.drueber .balken > div { background: var(--shu); }
+.topf-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.ausgaben { margin-top: 10px; }
+.ausgabe-neu { flex-wrap: wrap; }
+.ausgabe-neu > input { flex: 1 1 120px; }
+.topf-wahl { flex: 1 1 130px; min-width: 0; padding: 9px 10px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card-2); color: var(--ink); }
+.foto-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.foto-raster button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 13px; overflow: hidden; background: var(--card-2); }
+.foto-raster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-raster .foto-neu { border: 1.5px dashed var(--line-2); font-size: 26px; color: var(--muted); }
+.foto-gross { display: block; max-width: 100%; max-height: 62vh; margin: 0 auto; border-radius: 12px; }
+.reise-bildwahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0; max-height: 52vh; overflow-y: auto; }
+.reise-bildwahl button { aspect-ratio: 1.5; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--card-2); }
+.reise-bildwahl img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.reise-bildwahl p { grid-column: 1 / -1; }
+@media (min-width: 900px) {
+  .reise-felder { gap: 16px; }
+  .reise-feld { height: 232px; }
+  .reise-feld:hover img { transform: scale(1.03); }
+  .reise-worte { left: 30px; bottom: 24px; }
+  .reise-worte strong, .reise-worte h1 { font-size: 48px; }
+  .reise-worte span, .reise-worte p { font-size: 17px; }
+  .reise-felder.frueher { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .reise-felder.frueher .reise-worte { left: 18px; bottom: 14px; }
+  .reise-titel { height: 300px; }
+  .reise-knoepfe { right: 14px; }
+  .reise-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+  .reise-raster .reise-tag { padding: 8px 14px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-2); }
+  .reise-raster .dazu-feld input { background: var(--card); }
+}

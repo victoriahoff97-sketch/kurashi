@@ -182,8 +182,7 @@
     for (const x of s.erledigt) if (x.tag === tag && !x.geloescht && !frei.has(x.eintragId)) Object.assign(x, { geloescht: true, geaendert: ms });
     const t = s.tage[tag];
     if (t) { for (const k of Object.keys(t.kleines || {})) t.kleines[k] = { an: false, am: ms }; t.geaendert = ms; }
-    const tr = (s.stuecke || []).find(x => x.id === 'tr-' + tag && !x.geloescht);
-    if (tr) Object.assign(tr, { saetze: {}, werte: [], fertig: false, geaendert: ms });
+    for (const x of s.stuecke || []) if (x.art === 'einheit' && x.tag === tag && !x.geloescht) Object.assign(x, { geloescht: true, geaendert: ms });
     return neuBauen(s, tag, jetzt);
   }
 

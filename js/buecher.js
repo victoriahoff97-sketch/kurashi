@@ -25,6 +25,12 @@
       .filter(x => x.monat === monat || x.buecher.some(b => b.stand !== 'gelesen'));
   }
 
+  // Wie im echten Regal: alles Gedruckte aus dem Leseplan in Lesereihenfolge, Hörbücher haben keinen Rücken
+  function ruecken(state) {
+    const alle = mod('stuecke').liste(state, 'buch').filter(b => b.plan && !b.hoeren && b.stand !== 'abgebrochen');
+    return alle.sort((a, b) => (a.plan < b.plan ? -1 : a.plan > b.plan ? 1 : (a.folge || 0) - (b.folge || 0))).map((b, i, l) => ({ buch: b, monat: i && l[i - 1].plan === b.plan ? null : b.plan }));
+  }
+
   const anteil = b => (b.seiten ? Math.min(1, (b.seite || 0) / b.seiten) : 0);
 
   // Weitergelesen: hakt „Lesen“ für heute gleich mit ab
@@ -137,7 +143,7 @@
     return { state: s, neu };
   }
 
-  const api = { geordnet, planMonate, anteil, seite, fertig, stellen, loeschen, lesereiseLesen, lesereiseUebernehmen, goodreads };
+  const api = { geordnet, planMonate, ruecken, anteil, seite, fertig, stellen, loeschen, lesereiseLesen, lesereiseUebernehmen, goodreads };
   root.KU = root.KU || {};
   root.KU.buecher = api;
   if (inNode) module.exports = api;
