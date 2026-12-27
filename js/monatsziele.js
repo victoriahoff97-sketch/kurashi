@@ -4,8 +4,8 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
 
-  // Vor dem Neustart abgehakt (ausprobiert) gilt als offen
-  const abgehakt = (state, z) => !!z.erledigtAm && daten().zaehltAm(state, z.erledigtAm);
+  // Vor dem Neustart abgehakt (ausprobiert) gilt als offen, außer das Ziel gehört selbst zu einem Monat davor
+  const abgehakt = (state, z, monat) => !!z.erledigtAm && (daten().zaehltAm(state, z.erledigtAm) || monat < (state.einstellungen.neustart || '').slice(0, 7));
 
   const monatHolen = (s, monat) => s.monate[monat] || (s.monate[monat] = { thema: null, ziele: [], geaendert: 0 }); // thema: frühere Monatsthemen, bleibt für ältere Fassungen stehen
 
@@ -34,13 +34,13 @@
     const s = daten().kopie(state);
     const m = monatHolen(s, monat);
     const z = m.ziele.find(x => x.id === id);
-    if (z && z.art === 'haken') { z.erledigtAm = abgehakt(s, z) ? null : tag; m.geaendert = jetzt.getTime(); }
+    if (z && z.art === 'haken') { z.erledigtAm = abgehakt(s, z, monat) ? null : tag; m.geaendert = jetzt.getTime(); }
     return s;
   }
 
   function stand(state, monat, z) {
     if (z.art === 'haken') {
-      const wert = abgehakt(state, z) ? 1 : 0;
+      const wert = abgehakt(state, z, monat) ? 1 : 0;
       return { wert, ziel: 1, anteil: wert, text: wert ? 'geschafft' : 'offen', fertig: !!wert };
     }
     const er = daten().gezaehlt(state).filter(e => e.eintragId === z.eintragId && e.tag.slice(0, 7) === monat);

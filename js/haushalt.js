@@ -61,12 +61,13 @@
     ['Wasserkocher entkalken', 91, /entkalk|wasserkocher/i], ['Dunstabzug reinigen', 182, /dunstabzug/i], ['Heizkörper abstauben', 182, /heizk/i], ['Rauchmelder prüfen', 365, /rauchmelder/i]];
   const ideen = state => { const da = state.eintraege.filter(e => e.aktiv && !e.frei).map(e => e.titel); return IMMER.filter(([, , m]) => !da.some(x => m.test(x))).map(([t, n]) => [t, n]); };
 
-  // Das Notizbrett: selten = seltener als jede Woche samt dem, was noch nie eingetragen war; woche; alltag. Feste Reihenfolge, damit man sich zurechtfindet
+  // Das Notizbrett: oefter = öfter als einmal im Jahr, Häufiges zuerst; jahr = einmal im Jahr oder seltener; alltag. Feste Reihenfolge, damit man sich zurechtfindet
   function brett(state, heute) {
-    const u = uebersicht(state, heute), alle = [...u.dran, ...u.zeit, ...u.nie], woche = x => !x.eintrag.turnus && x.eintrag.alleTage <= ALLTAG;
+    const u = uebersicht(state, heute), alle = [...u.dran, ...u.zeit, ...u.nie, ...ideen(state).map(([t, n]) => ({ titel: t, alleTage: n, letzte: null, vor: null, stand: 'nie' }))];
+    const t = x => (x.eintrag || {}).turnus, tage = x => (t(x) ? (t(x).art === 'jahr' || (t(x).monate || []).length === 1 ? 365 : t(x).art === 'wochentage' ? 7 * (t(x).jede || 1) : 30) : (x.eintrag || x).alleTage);
     const nr = t => { const i = IMMER.findIndex(([, , m]) => m.test(t)); return i < 0 ? IMMER.length : i; }, titel = x => (x.eintrag ? x.eintrag.titel : x.titel);
-    const ordne = l => l.sort((a, b) => nr(titel(a)) - nr(titel(b)) || titel(a).localeCompare(titel(b), 'de'));
-    return { selten: ordne([...alle.filter(x => !woche(x)), ...ideen(state).map(([t, n]) => ({ titel: t, alleTage: n, letzte: null, vor: null, stand: 'nie' }))]), woche: ordne(alle.filter(woche)), alltag: u.alltag };
+    const ordne = l => l.sort((a, b) => tage(a) - tage(b) || nr(titel(a)) - nr(titel(b)) || titel(a).localeCompare(titel(b), 'de'));
+    return { oefter: ordne(alle.filter(x => tage(x) < 365)), jahr: ordne(alle.filter(x => tage(x) >= 365)), alltag: u.alltag };
   }
 
   const api = { brett, uebersicht, vorText, abstandText, ABSTAENDE, zuletzt, neu, ideen, sammelkarte };

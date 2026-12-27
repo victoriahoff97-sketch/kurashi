@@ -130,6 +130,7 @@
     eingerichtet: () => !!KU.WOLKE_CONFIG,
     angemeldet: () => !!nutzer,
     email: () => (nutzer ? nutzer.email : null),
+    fehlt: () => [...gesperrt], // was das Konto nicht annimmt
     status: () => (KU.WOLKE_CONFIG ? zustand : 'aus'),
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -104,8 +104,14 @@
     return s;
   }
 
+  // Zum Vergleichen zweier Geräte: gleiche Zahl und gleiche letzte Änderung heißt gleicher Stand
+  function kennzahl(state) {
+    const d = datensaetze(state);
+    return { zahl: d.length, letzte: d.reduce((n, x) => Math.max(n, x.geaendert), 0) };
+  }
+
   const SAMMLUNGEN = [...LISTEN, ...KARTEN, 'einstellungen'];
-  const api = { SAMMLUNGEN, zusammenfuehren, datensaetze, ausDatensaetzen };
+  const api = { kennzahl, SAMMLUNGEN, zusammenfuehren, datensaetze, ausDatensaetzen };
   root.KU = root.KU || {};
   root.KU.abgleich = api;
   if (inNode) module.exports = api;

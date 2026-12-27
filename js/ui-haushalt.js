@@ -56,7 +56,7 @@
     return h('div', { class: 'brett-zeile' + (x.stand === 'dran' ? ' dran' : '') },
       h('button', { class: 'brett-name', onclick: () => (e ? fenster(e) : neuFenster(titel, x.alleTage)) }, titel, alt ? h('small', {}, KU.haushalt.vorText(x.vor) + (x.stand === 'dran' ? ' · darf mal wieder' : '')) : null), feld);
   }
-  const zettel = (titel, liste) => (liste.length ? h('section', { class: 'brett-zettel' }, h('h3', {}, titel), liste.map(zeile)) : null);
+  const zettel = (titel, liste) => (liste.length ? h('section', { class: 'brett-zettel' }, h('h3', {}, titel), h('div', { class: 'brett-liste' }, liste.map(zeile))) : null);
   const alltagZeile = x => {
     const e = x.eintrag, heute = x.letzte === app().heute();
     return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(app().state, e) + ')' } },
@@ -67,7 +67,7 @@
   function render(el) {
     const b = KU.haushalt.brett(app().state, app().heute());
     el.append(ui().kopf('Haushalt', h('button', { class: 'knopf haupt', onclick: () => neuFenster() }, '＋ Hinzufügen')), h('p', { class: 'leise' }, 'Wann war es zuletzt dran?'),
-      h('div', { class: 'brett' }, zettel('Ab und zu', b.selten), h('div', {}, zettel('Jede Woche', b.woche),
+      h('div', { class: 'brett' }, zettel('Mehrmals im Jahr', b.oefter), h('div', {}, zettel('Einmal im Jahr', b.jahr),
         b.alltag.length ? h('details', { class: 'karte ideen-karte', open: alltagAuf, ontoggle: ev => { alltagAuf = ev.target.open; } }, h('summary', {}, 'Im Alltag'), b.alltag.map(alltagZeile)) : null)));
   }
 

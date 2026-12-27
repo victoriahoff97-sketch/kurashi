@@ -23,9 +23,13 @@
       return;
     }
     if (w.angemeldet()) {
+      const k = KU.abgleich.kennzahl(KU.app.state), z = new Date(k.letzte), zwei = n => String(n).padStart(2, '0');
+      const lage = { verbunden: 'Verbunden', offline: 'Gerade ohne Internet, der Rest folgt später', fehler: 'Der Abgleich klappt gerade nicht' }[w.status()] || 'Verbindet sich …';
       el.append(h('div', { class: 'karte' },
         h('p', {}, 'Angemeldet als ', h('b', {}, w.email()), '.'),
         h('p', { class: 'leise' }, 'Alles, was du hier abhakst, erscheint auch auf deinen anderen Geräten.'),
+        h('p', { class: 'stand-vergleich' }, h('b', {}, lage), h('br'), k.zahl + ' gespeicherte Sachen, letzte Änderung ' + (k.letzte ? z.getDate() + '.' + (z.getMonth() + 1) + '. um ' + zwei(z.getHours()) + ':' + zwei(z.getMinutes()) + ':' + zwei(z.getSeconds()) : 'noch keine')),
+        h('p', { class: 'leise' }, w.fehlt().length ? 'Achtung: Projekte, Reisen, Training und Bücher nimmt dein Konto noch nicht an. Sie bleiben bisher nur auf diesem Gerät.' : 'Steht hier auf beiden Geräten dasselbe, sind sie auf dem gleichen Stand.'),
         h('button', { class: 'knopf', onclick: async () => { await w.abmelden(); melde('Abgemeldet'); } }, 'Abmelden')));
       return;
     }

@@ -972,7 +972,15 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .brett-zeile input { flex: none; width: 138px; min-width: 0; padding: 6px 8px; border: 1px solid rgba(70, 90, 100, .3); border-radius: 8px; background: rgba(255, 255, 255, .55); color: #2b3430; color-scheme: light; font-size: 15px; }
 .brett-zeile input.leer:not(:focus) { border-style: dashed; background: none; color: rgba(43, 52, 48, .42); }
 .brett .ideen-karte { margin: 22px 0 0; }
-@media (min-width: 900px) { .brett { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 26px 24px; } }
+@media (min-width: 900px) {
+  [data-seite="haushalt"] #ansicht { max-width: none; width: auto; margin: 18px 22px; }
+  .brett { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 26px 24px; }
+}
+@media (min-width: 1200px) {
+  .brett { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .brett > .brett-zettel .brett-liste { columns: 2; column-gap: 34px; }
+  .brett-liste .brett-zeile { break-inside: avoid; }
+}
 
 /* Leseplan: Buchrücken nebeneinander wie im echten Regal */
 .karte > .weg-buecher .plan-buch { grid-template-rows: 1fr 34px; }

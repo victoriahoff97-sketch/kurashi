@@ -1,5 +1,6 @@
 // Startdaten aus der Zielfindung (Kurashi-Start.json, git-ignoriert) einspielen.
 // Bereiche, Ziele und Einträge tragen einen Schlüssel; zweimal Einspielen ändert, verdoppelt aber nichts.
+// Mit nurNeu: true kommt nur dazu, was fehlt: ein inzwischen verschobenes Datum bleibt, auch auf einem zweiten Gerät entsteht nichts doppelt.
 // Einträge verweisen per Schlüssel auf Bereich und Ziel, Monatsziele per Schlüssel auf ihren Eintrag.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -53,11 +54,13 @@
     for (const e of eintraege) {
       const k = schl(e, e.art);
       const da = s.eintraege.find(x => x.schluessel === k);
+      if (da && datei.nurNeu) { eintragId[k] = da.id; continue; }
       const felder = Object.assign({}, e, { id: da ? da.id : undefined, schluessel: k, bereich: bereichId[e.bereich] || null, zielId: zielId[e.ziel] || null });
       delete felder.ziel;
       const r = D.eintragSpeichern(s, felder, jetzt);
       s = r.state;
       eintragId[k] = r.id;
+      if (datei.nurNeu) { eintragId[k] = 'start-' + k; s.eintraege.find(x => x.id === r.id).id = eintragId[k]; }
     }
 
     // Unterpunkte erst jetzt verknüpfen: die Sammelkarte darf auch später in der Datei stehen
@@ -70,6 +73,7 @@
     for (const [monat, mz] of Object.entries(datei.monatsziele || {})) {
       for (const z of liste(mz, 'monatsziele ' + monat)) {
         const vorhanden = monatsziele().liste(s, monat).find(x => x.titel === z.titel);
+        if (vorhanden && datei.nurNeu) continue;
         const felder = Object.assign({}, z, { id: vorhanden ? vorhanden.id : undefined, eintragId: eintragId[z.eintrag] || null });
         delete felder.eintrag;
         s = monatsziele().speichern(s, monat, felder, jetzt).state;
