@@ -18,7 +18,7 @@
 
   function index(state) {
     const m = new Map();
-    for (const e of daten().erledigungen(state)) m.set(e.eintragId + '|' + e.tag, e);
+    for (const e of daten().gezaehlt(state)) m.set(e.eintragId + '|' + e.tag, e);
     return m;
   }
 
@@ -45,7 +45,7 @@
   function proTagUndBereich(state) {
     const nachId = new Map(state.eintraege.map(e => [e.id, e]));
     const m = new Map();
-    for (const er of daten().erledigungen(state)) {
+    for (const er of daten().gezaehlt(state)) {
       const e = nachId.get(er.eintragId);
       if (!e) continue;
       const b = bereichVon(state, e);
@@ -77,7 +77,7 @@
   // Auswertung eines Bereichs: alles daraus mit Anzahl im Monat und letztem Mal (Sammelkarte → ihre Unterpunkte)
   // mon: 'YYYY-MM' (ein Monat) oder 'YYYY' (das ganze Jahr)
   function bereichRueckblick(state, bereichId, mon) {
-    const tage = { has: t => t.slice(0, mon.length) === mon };
+    const tage = { has: t => t.slice(0, mon.length) === mon && daten().zaehltAm(state, t) };
     const er = daten().erledigungen(state);
     const aktiv = state.eintraege.filter(e => e.aktiv && !e.zaehler);
     const hatKinder = new Set(aktiv.filter(e => e.gruppe).map(e => e.gruppe));

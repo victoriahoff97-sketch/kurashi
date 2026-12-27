@@ -190,6 +190,16 @@
       el.append(h('div', { class: 'hinweis' }, 'Das ist dein ' + KU.mini.inWoche(s, tag) + '. Mini-Tag diese Woche. Alles okay? Brauchst du Entlastung?'));
     }
 
+    // Ab dem 1. Januar einmal fragen: die Probezeit im Dezember soll nicht mitzählen
+    if (KU.daten.neustartFragen(s, tag)) {
+      el.append(h('div', { class: 'karte planen' },
+        h('h3', {}, 'Frisch ins neue Jahr'),
+        h('p', { class: 'leise' }, 'Kreise und Ziele beginnen bei null, der Dezember zählt nicht mit. Deine Einträge bleiben, und die App weiß weiter, was du wann zuletzt gemacht hast.'),
+        h('div', { class: 'reihe-knoepfe' },
+          h('button', { class: 'link', onclick: () => app.aendern(st => KU.daten.neustart(st, null, app.jetzt())) }, 'Dezember mitzählen'),
+          h('button', { class: 'knopf haupt', onclick: () => { app.aendern(st => KU.daten.neustart(st, KU.daten.NEUSTART_TAG, app.jetzt())); melde('Alles beginnt bei null.'); } }, 'Frisch starten'))));
+    }
+
     // Eine Woche vor Monatsbeginn: Monatsziele für den nächsten Monat sammeln
     const planMonat = KU.monatsziele.planen(s, tag);
     if (planMonat && KU.uiMonat) {

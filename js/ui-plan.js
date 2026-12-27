@@ -60,6 +60,17 @@
           h('button', { class: 'pille klein', onclick: () => { app().aendern(s => KU.turnus.vorschlagAnnehmen(s, v.id, app().jetzt())); melde('Umgestellt: ' + v.neu); } }, 'Umstellen'))))));
   }
 
+  // Mit „So lassen“ weggeklickte Vorschläge: noch einmal ansehen und alle übernehmen (nur in den Einstellungen)
+  function abgelehnteLink() {
+    const liste = KU.turnus.vorschlaege(app().state, app().heute(), true);
+    if (!liste.length) return null;
+    const oeffnen = () => KU.dom.oeffne([
+      liste.map(v => h('div', { class: 'vorschlag' }, h('div', {}, h('strong', {}, v.titel), h('small', {}, 'bisher: ' + v.alt), h('small', { class: 'neu' }, 'besser: ' + v.neu)))),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: KU.dom.schliesse }, 'Abbrechen'),
+        h('button', { class: 'knopf haupt', onclick: () => { KU.dom.schliesse(); app().aendern(s => KU.turnus.abgelehnteAnnehmen(s, app().jetzt())); melde(liste.length === 1 ? '1 Abstand umgestellt' : liste.length + ' Abstände umgestellt'); } }, 'Alle übernehmen'))], 'Passendere Abstände');
+    return h('button', { class: 'link', onclick: oeffnen }, liste.length === 1 ? '1 weggeklickter Vorschlag für Abstände ›' : liste.length + ' weggeklickte Vorschläge für Abstände ›');
+  }
+
   // Eine gesammelte Aufgabe: abhaken, bearbeiten oder in den heutigen Tag holen
   function sammelZeile(e) {
     const s = app().state;
@@ -131,5 +142,5 @@
       klein ? h('button', { class: 'link', onclick: () => { kleinkram = !kleinkram; app().zeichnen(); } }, kleinkram ? 'Haushalts-Unterpunkte ausblenden' : 'Haushalts-Unterpunkte zeigen (' + klein + ')') : null);
   }
 
-  root.KU.uiPlan = { render, kurz, vorschlagsKarte };
+  root.KU.uiPlan = { render, kurz, vorschlagsKarte, abgelehnteLink };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -42,6 +42,23 @@
 
   const erledigungen = state => state.erledigt.filter(e => !e.geloescht);
 
+  // Neustart (Stichtag): Ziele, Kreise und Statistik zählen erst ab diesem Tag. Gelöscht wird nichts,
+  // denn die Abstände („alle 14 Tage“) und erledigte Einmal-Aufgaben brauchen die älteren Haken weiter.
+  // einstellungen.neustart: Tag | null = alles zählt (bewusst so gewählt) | fehlt = noch nicht gefragt
+  const NEUSTART_TAG = '2027-01-01';
+  const zaehltAm = (state, tag) => tag >= (state.einstellungen.neustart || '');
+  const gezaehlt = state => erledigungen(state).filter(e => zaehltAm(state, e.tag));
+
+  function neustart(state, tag, jetzt) {
+    const s = kopie(state);
+    s.einstellungen.neustart = tag;
+    s.einstellungen.geaendert = jetzt.getTime();
+    return s;
+  }
+
+  const neustartFragen = (state, heute) => heute >= NEUSTART_TAG && state.einstellungen.neustart === undefined
+    && erledigungen(state).some(e => e.tag < NEUSTART_TAG);
+
   function erledigen(state, eintragId, jetzt, opt = {}) {
     const s = kopie(state);
     const tag = opt.tag || tagVon(jetzt); // opt.tag: für einen früheren Tag nachgetragen
@@ -91,7 +108,7 @@
     return erledigen(r.state, r.id, jetzt);
   }
 
-  const api = { ARTEN, leer, neueId, kopie, eintragSpeichern, eintragAus, erledigungen, erledigen, rueckgaengig, tagNotieren, zielSpeichern, freiErledigt };
+  const api = { NEUSTART_TAG, zaehltAm, gezaehlt, neustart, neustartFragen, ARTEN, leer, neueId, kopie, eintragSpeichern, eintragAus, erledigungen, erledigen, rueckgaengig, tagNotieren, zielSpeichern, freiErledigt };
   root.KU = root.KU || {};
   root.KU.daten = api;
   if (inNode) module.exports = api;

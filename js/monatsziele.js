@@ -4,6 +4,9 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
 
+  // Vor dem Neustart abgehakt (ausprobiert) gilt als offen
+  const abgehakt = (state, z) => !!z.erledigtAm && daten().zaehltAm(state, z.erledigtAm);
+
   const monatHolen = (s, monat) => s.monate[monat] || (s.monate[monat] = { thema: null, ziele: [], geaendert: 0 });
 
   function speichern(state, monat, felder, jetzt) {
@@ -31,16 +34,16 @@
     const s = daten().kopie(state);
     const m = monatHolen(s, monat);
     const z = m.ziele.find(x => x.id === id);
-    if (z && z.art === 'haken') { z.erledigtAm = z.erledigtAm ? null : tag; m.geaendert = jetzt.getTime(); }
+    if (z && z.art === 'haken') { z.erledigtAm = abgehakt(s, z) ? null : tag; m.geaendert = jetzt.getTime(); }
     return s;
   }
 
   function stand(state, monat, z) {
     if (z.art === 'haken') {
-      const wert = z.erledigtAm ? 1 : 0;
+      const wert = abgehakt(state, z) ? 1 : 0;
       return { wert, ziel: 1, anteil: wert, text: wert ? 'geschafft' : 'offen', fertig: !!wert };
     }
-    const er = daten().erledigungen(state).filter(e => e.eintragId === z.eintragId && e.tag.slice(0, 7) === monat);
+    const er = daten().gezaehlt(state).filter(e => e.eintragId === z.eintragId && e.tag.slice(0, 7) === monat);
     const wert = z.art === 'tage' ? new Set(er.map(e => e.tag)).size : Math.round(er.reduce((n, e) => n + (Number(e.menge) || 0), 0) * 10) / 10;
     const ziel = z.ziel || 1;
     return { wert, ziel, anteil: Math.min(1, wert / ziel), text: (wert + '/' + ziel + ' ' + (z.einheit || '')).trim(), fertig: wert >= ziel };

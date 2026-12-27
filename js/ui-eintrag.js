@@ -350,6 +350,16 @@
       h('span', { class: 'leise' }, erledigt ? 'erledigt' : r));
   }
 
+  // Neustart zum 1. Januar: nachholen oder zurücknehmen
+  function neustartZeile(s) {
+    const D = KU.daten;
+    const setze = (tag, text) => () => { app().aendern(st => D.neustart(st, tag, app().jetzt())); melde(text); };
+    if (app().heute() < D.NEUSTART_TAG) return h('p', { class: 'leise' }, 'Ab dem 1. Januar kannst du auf der Heute-Seite frisch starten: Kreise und Ziele beginnen dann bei null.');
+    return s.einstellungen.neustart
+      ? h('p', { class: 'leise' }, 'Kreise und Ziele zählen ab dem ' + KU.zeit.datumLang(s.einstellungen.neustart) + '. ', h('button', { class: 'link', onclick: setze(null, 'Alles zählt wieder mit.') }, 'Dezember wieder mitzählen'))
+      : h('p', { class: 'leise' }, 'Der Dezember zählt gerade mit. ', h('button', { class: 'link', onclick: setze(D.NEUSTART_TAG, 'Alles beginnt bei null.') }, 'Ab 1. Januar bei null beginnen'));
+  }
+
   function render(el) {
     const s = app().state;
     const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei);
@@ -395,7 +405,7 @@
           h('button', { class: 'knopf klein', 'aria-label': 'Hinzufügen zu ' + (b ? b.name : 'ohne Bereich'), onclick: () => neuIn(id) }, '＋')),
         teile.length ? teile : h('p', { class: 'leise' }, 'Noch nichts. Mit ＋ legst du etwas an.'));
     };
-    if (KU.uiPlan) { const g = KU.uiPlan.vorschlagsKarte(); if (g) el.append(g); }
+    if (KU.uiPlan) { const g = KU.uiPlan.vorschlagsKarte(); if (g) el.append(g); const w = KU.uiPlan.abgelehnteLink(); if (w) el.append(w); }
     for (const b of s.einstellungen.bereiche) el.append(karteFuer(b));
     const ohne = karteFuer(null);
     if (ohne) el.append(ohne);
@@ -410,6 +420,7 @@
     const extra = h('div', { class: 'karte' }, h('h3', {}, 'Konto und Daten'),
       h('a', { class: 'knopf', href: '#/anmelden' }, KU.wolke && KU.wolke.angemeldet && KU.wolke.angemeldet() ? 'Konto' : 'Anmelden'));
     if (KU.uiStartdaten) extra.append(' ', KU.uiStartdaten.knopf());
+    extra.append(neustartZeile(s));
     el.append(extra);
     if (/[?&]neu/.test(location.hash)) { history.replaceState(null, '', '#/eintraege'); schnellOeffnen(); }
   }

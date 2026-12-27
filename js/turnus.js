@@ -188,14 +188,15 @@
   }
 
   // Einträge, für die es inzwischen einen passenderen Abstand gibt: [{id, titel, alt, neu, felder, weg}]
-  function vorschlaege(state, heute) {
+  // abgelehnte: stattdessen die, bei denen „So lassen“ getippt wurde
+  function vorschlaege(state, heute, abgelehnte = false) {
     const z = zeit();
     const fertig = new Set(daten().erledigungen(state).map(x => x.eintragId));
     const aus = [];
     const dazu = (e, alt, felder, weg = []) => aus.push({ id: e.id, titel: e.titel, alt, neu: text(Object.assign({}, e, felder)), felder, weg });
     const gleich = new Map();
     for (const e of state.eintraege) {
-      if (!e.aktiv || e.zaehler || e.frei || e.abstandOk || e.turnus) continue;
+      if (!e.aktiv || e.zaehler || e.frei || !!e.abstandOk !== abgelehnte || e.turnus) continue;
       if (e.art === 'aufgabe' && e.termin && e.termin >= heute && !fertig.has(e.id)) {
         if (/^Weihnacht/i.test(e.titel)) dazu(e, 'nur ' + z.datumLang(e.termin) + ' ' + e.termin.slice(0, 4), { art: 'gewohnheit', pflicht: true, termin: null, turnus: { art: 'jahr', tag: e.termin.slice(5), seit: heute } });
         else if (!e.frosch) gleich.set(e.titel, [...(gleich.get(e.titel) || []), e]);
@@ -220,16 +221,23 @@
     return aus;
   }
 
-  function vorschlagAnnehmen(state, id, jetzt) {
-    const v = vorschlaege(state, zeit().tagUndStunde(jetzt).tag).find(x => x.id === id);
-    if (!v) return state;
+  function annehmen(state, liste, jetzt) {
     const s = daten().kopie(state);
-    for (const e of s.eintraege) {
-      if (e.id === id) Object.assign(e, v.felder, { geaendert: jetzt.getTime() });
-      else if (v.weg.includes(e.id)) Object.assign(e, { aktiv: false, geaendert: jetzt.getTime() });
+    const nachId = new Map(s.eintraege.map(e => [e.id, e]));
+    for (const v of liste) {
+      Object.assign(nachId.get(v.id), v.felder, { abstandOk: false, geaendert: jetzt.getTime() });
+      for (const id of v.weg) Object.assign(nachId.get(id), { aktiv: false, geaendert: jetzt.getTime() });
     }
     return s;
   }
+
+  const vorschlagAnnehmen = (state, id, jetzt) => {
+    const liste = vorschlaege(state, zeit().tagUndStunde(jetzt).tag).filter(x => x.id === id);
+    return liste.length ? annehmen(state, liste, jetzt) : state;
+  };
+
+  // Aus Versehen „So lassen“ getippt: alle weggeklickten Vorschläge doch übernehmen
+  const abgelehnteAnnehmen = (state, jetzt) => annehmen(state, vorschlaege(state, zeit().tagUndStunde(jetzt).tag, true), jetzt);
 
   // „So lassen“: nicht noch einmal fragen, auch nicht für die gleichnamigen Einzeltermine
   function vorschlagAblehnen(state, id, jetzt) {
@@ -240,7 +248,7 @@
     return s;
   }
 
-  const api = { einheiten, inTagen, vorschlaege, vorschlagAnnehmen, vorschlagAblehnen, KURZ, lage, kommende, text, einmaligeGeburtstage, jaehrlichMachen };
+  const api = { einheiten, inTagen, vorschlaege, vorschlagAnnehmen, vorschlagAblehnen, abgelehnteAnnehmen, KURZ, lage, kommende, text, einmaligeGeburtstage, jaehrlichMachen };
   root.KU = root.KU || {};
   root.KU.turnus = api;
   if (inNode) module.exports = api;
