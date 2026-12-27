@@ -3,7 +3,7 @@
 (function (root) {
   const KU = root.KU;
   const SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(f => 'vendor/firebase/' + f);
-  const RUHE_MS = 2000;
+  const RUHE_MS = 1000;
 
   let auth = null;
   let db = null;
@@ -16,6 +16,7 @@
   let geladen = new Set();
   let gesperrt = new Set(); // Sammlungen, die das Konto (noch) nicht annimmt: der übrige Abgleich läuft weiter
   let timer = null;
+  let geklaert = false; // weiß die App schon, ob jemand angemeldet ist?
   let bereit = null;
 
   const schl = d => d.sammlung + '/' + d.id;
@@ -107,10 +108,15 @@
     if (!KU.WOLKE_CONFIG) return;
     root.addEventListener('online', () => { if (nutzer) setze('verbunden'); });
     root.addEventListener('offline', () => { if (nutzer) setze('offline'); });
+    // Handy weggelegt, gleich am Tablet weiter: nicht erst die Pause abwarten
+    const jetztHoch = () => { if (timer) hochladen(); };
+    if (root.document) root.document.addEventListener('visibilitychange', () => { if (root.document.hidden) jetztHoch(); });
+    root.addEventListener('pagehide', jetztHoch);
     try { await laden(); } catch (e) { setze('fehler'); return; }
     auth.onAuthStateChanged(u => {
       abmeldenIntern();
       nutzer = u;
+      geklaert = true;
       if (u) beobachten(); else setze('aus');
       if (KU.app && KU.app.zeichnen) KU.app.zeichnen();
     });
@@ -129,6 +135,8 @@
     start, anmelden, passwortVergessen, abmelden, vormerken,
     eingerichtet: () => !!KU.WOLKE_CONFIG,
     angemeldet: () => !!nutzer,
+    geklaert: () => geklaert,
+    geladen: () => !!nutzer && geladen.size === KU.abgleich.SAMMLUNGEN.length,
     email: () => (nutzer ? nutzer.email : null),
     fehlt: () => [...gesperrt], // was das Konto nicht annimmt
     status: () => (KU.WOLKE_CONFIG ? zustand : 'aus'),

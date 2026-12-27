@@ -42,6 +42,25 @@
     });
   }
 
+  // Einmal je Sportart: an welchen Tagen? Bis dahin steht sie nicht von selbst in der Liste
+  let gewaehlteTage = null; // {id, tage}: bleibt stehen, wenn die Seite zwischendurch neu gezeichnet wird
+  function tageKarte() {
+    const e = KU.sport.ohneTage(app().state)[0];
+    if (!e) return null;
+    if (!gewaehlteTage || gewaehlteTage.id !== e.id) gewaehlteTage = { id: e.id, tage: [] };
+    const w = KU.uiEintrag.wahlChips(KU.uiEintrag.WOCHE, gewaehlteTage.tage, true, () => { gewaehlteTage.tage = w.wert(); });
+    const setzen = tage => { gewaehlteTage = null; app().aendern(st => KU.sport.tageSetzen(st, e.id, tage, app().jetzt())); };
+    return h('div', { class: 'karte sport-tage' }, h('h3', {}, name(e) + ': an welchen Tagen?'),
+      h('p', { class: 'leise' }, 'Es steht dann nur an diesen Tagen da. Verpasst du einen, bleibt es bis zum nächsten stehen.'), w.el,
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => { setzen(null); melde('Steht da, bis es ' + e.proWoche + '× in der Woche geschafft ist.'); } }, 'Egal wann'),
+        h('button', { class: 'knopf haupt', onclick: () => {
+          const tage = KU.uiEintrag.WOCHE.map(x => x[0]).filter(d => w.wert().includes(d));
+          if (!tage.length) return melde('Tippe zuerst mindestens einen Tag an.');
+          setzen(tage);
+          melde(name(e) + ': immer ' + tage.map(d => KU.turnus.KURZ[d]).join(', '));
+        } }, 'Speichern')));
+  }
+
   // Steht klein auf der offenen Karte, wenn es stimmt
   function beweisText(e) {
     if (!KU.sport.istSport(e)) return null;
@@ -133,5 +152,5 @@
       maleKarte(u)));
   }
 
-  root.KU.uiSport = { render, uebersicht, antwortKnoepfe, frageKarten, beweisText };
+  root.KU.uiSport = { tageKarte, render, uebersicht, antwortKnoepfe, frageKarten, beweisText };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -34,9 +34,12 @@
     if (KU.wolke && KU.wolke.vormerken) KU.wolke.vormerken();
   }
 
+  // Was sich aus anderem ergibt: das Training steht an den Tagen des Übungsplans
+  const gepflegt = s => KU.sport.ausPlan(s, jetzt());
+
   // fn: state -> state. Wendet an, speichert, zeichnet neu.
   function aendern(fn) {
-    state = fn(state);
+    state = gepflegt(fn(state));
     speichern();
     zeichnen();
   }
@@ -49,7 +52,7 @@
 
   // Von der Wolke: Zustand ersetzen ohne erneutes Hochladen
   function ersetzen(neu) {
-    state = neu;
+    state = gepflegt(neu);
     try { KU.ablage.ort().setItem(SCHLUESSEL, JSON.stringify(state)); } catch (e) { /* bleibt im Speicher */ }
     widgetSchreiben();
     zeichnen();
@@ -124,7 +127,7 @@
   }
 
   function start() {
-    state = laden();
+    state = gepflegt(laden());
     letzterTag = heute();
     aussehenZeigen();
     KU.uiTeich.start();

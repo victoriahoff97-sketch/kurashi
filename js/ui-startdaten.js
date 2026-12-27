@@ -19,7 +19,15 @@
         melde(e && /Startdaten/.test(e.message) ? e.message : 'Die Datei ließ sich nicht lesen.');
       }
     });
-    return h('span', {}, wahl, h('button', { class: 'knopf', onclick: () => wahl.click() }, 'Startdaten einspielen'));
+    // Ohne Anmeldung läge alles nur hier, und die anderen Geräte wüssten nichts davon
+    const los = () => {
+      const w = KU.wolke;
+      if (!w || !w.eingerichtet()) return wahl.click();
+      if (!w.angemeldet()) { melde('Melde dich zuerst an, dann kommt alles auf alle Geräte.'); location.hash = '#/anmelden'; return; }
+      if (!w.geladen()) return melde('Der Abgleich ist noch nicht fertig. Versuch es gleich noch einmal.');
+      wahl.click();
+    };
+    return h('span', {}, wahl, h('button', { class: 'knopf', onclick: los }, 'Startdaten einspielen'));
   }
 
   root.KU.uiStartdaten = { knopf };

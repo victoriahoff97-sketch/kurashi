@@ -52,7 +52,9 @@
     const zahl = st === 'leer' ? Math.max(1, KLEINE - mod('reihe').karten(state, tag).filter(e => e.immer).length) : KLEINE;
     const rang = e => (e.id === zuerst ? 0 : e.weg || e.wegVon ? 1 : e.vollTag ? 2 : hatMini(e) ? 3 : e.art === 'gewohnheit' ? 4 : 9);
     const passt = e => !e.immer && !e.frosch && !e.verabredung && (st === 'leer' ? e.weg || e.wegVon || hatMini(e) : rang(e) < 9);
-    return [...mod('weg').heute(state, tag, true), ...mod('reihe').karten(state, tag).filter(e => !e.weg && !e.wegVon)]
+    // Sport an seinem festen Tag: bei fast leerer Batterie zählt seine kleine Variante
+    const sport = st === 'leer' ? mod('sport').liste(state).filter(e => e.turnus && (mod('rhythmus').heuteErledigt(state, e.id, tag) || mod('reihe').termine(state, tag).some(x => x.id === e.id))) : [];
+    return [...mod('weg').heute(state, tag, true), ...sport, ...mod('reihe').karten(state, tag).filter(e => !e.weg && !e.wegVon && !sport.some(x => x.id === e.id))]
       .filter(passt).map((e, i) => [e, i]).sort((a, b) => rang(a[0]) - rang(b[0]) || a[1] - b[1]).slice(0, zahl).map(x => x[0].id);
   }
 

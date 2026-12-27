@@ -218,7 +218,7 @@
         }
         if (f.imTracker.checked && !e.imTracker && KU.tracker.reihen(app().state).length >= KU.tracker.MAX_REIHEN) return stopp('Auf der Monatsseite sind schon 8 Reihen. Nimm zuerst eine andere heraus.');
         const vorlauf = ['jahr', 'monatstag', 'monatwtag'].includes(wann) ? Number(f.vorlauf.value) : 0;
-        Object.assign(felder, { art: e.art === 'mensch' ? 'mensch' : 'gewohnheit', termin: null, frist: false, frosch: false, turnus: tu, proWoche: wann === 'woche' ? n : null, alleTage: wann === 'tage' ? n : null, ab: abWert(),
+        Object.assign(felder, { art: e.art === 'mensch' ? 'mensch' : 'gewohnheit', termin: null, frist: false, frosch: false, turnus: tu, tageEgal: wann === 'woche', proWoche: wann === 'woche' ? n : null, alleTage: wann === 'tage' ? n : null, ab: abWert(),
           vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: tu && !ist && wann !== 'jahr' ? Number(f.spielraum.value) : 0, darfAusfallen: !!tu && wann !== 'monatfrei' && f.darfAusfallen.checked,
           imTracker: f.imTracker.checked, kurz: f.kurz.value.trim() || null });
         if (e.art !== 'mensch') Object.assign(felder, { pflicht: f.rolle.wert() === 'aufgabe', mini: ist ? '' : f.mini.value.trim(), menge: f.menge.value.trim(), immer: !tu && f.immer.checked, sport: !ist && f.sport.checked, gruppe: ist ? null : f.gruppe.value || null });

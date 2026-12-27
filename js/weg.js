@@ -24,7 +24,7 @@
 
   // Die Gewohnheit, an die der Weg kommt, falls es sie schon gibt
   function vorhanden(state, art) {
-    const g = state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && !e.gruppe && !e.turnus);
+    const g = state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && !e.gruppe && (!e.turnus || (e.turnus.art === 'wochentage' && mod('sport').istSport(e))));
     return art === 'training' ? g.find(e => e.schluessel === 'training') || g.find(e => /training/i.test(e.titel)) || null : g.find(e => e.atmen) || null;
   }
 
@@ -32,7 +32,7 @@
     const v = ARTEN[art];
     const e = vorhanden(state, art);
     const w = (e && e.weg) || {};
-    return { id: e ? e.id : null, titel: e ? e.titel : v.name, platz: w.platz || v.platz, tage: (w.tage || v.tage).slice(), mini: (e && e.mini) || v.mini, wenn: w.wenn || v.wenn, dann: w.dann || v.dann, schritte: v.schritte.slice() };
+    return { id: e ? e.id : null, titel: e ? e.titel : v.name, platz: w.platz || v.platz, tage: (w.tage || (e && e.turnus && e.turnus.tage) || v.tage).slice(), mini: (e && e.mini) || v.mini, wenn: w.wenn || v.wenn, dann: w.dann || v.dann, schritte: v.schritte.slice() };
   }
 
   const schrittTitel = x => String((x && x.titel) || (typeof x === 'string' ? x : '')).trim();
@@ -52,7 +52,7 @@
     return s;
   }
 
-  const grund = f => ({ proWoche: f.tage.length, alleTage: null, mini: String(f.mini || '').trim() });
+  const grund = f => ({ proWoche: f.tage.length, alleTage: null, turnus: null, mini: String(f.mini || '').trim() });
   const wegFelder = f => ({ platz: String(f.platz || '').trim(), tage: f.tage.slice(), wenn: String(f.wenn || '').trim(), dann: String(f.dann || '').trim() });
 
   function anlegen(state, art, f, jetzt) {
@@ -74,7 +74,9 @@
 
   // Der Weg endet, die Gewohnheit bleibt; geschaffte Schritte bleiben als geschafft stehen
   function beenden(state, id, jetzt) {
+    const e = finde(state, id);
     let s = speichern(state, { id, weg: null }, jetzt).state;
+    if (mod('sport').istSport(e) && e.weg.tage.length < 7) s = mod('sport').tageSetzen(s, id, e.weg.tage, jetzt); // die Tage gelten weiter
     for (const { eintrag, fertig } of schritte(s, id)) if (!fertig) s = mod('daten').eintragAus(s, eintrag.id, jetzt);
     return ablehnen(s, finde(state, id).weg.art, jetzt); // nicht gleich wieder anbieten
   }
@@ -115,7 +117,7 @@
     const imWochentag = t => e.weg.tage.includes(z.wochentag(t));
     if (maleSeit(state, e.id, montag, tag) >= e.weg.tage.length) return false;
     if (imWochentag(tag)) return true;
-    const von = seit > montag ? seit : montag;
+    const von = [seit, montag, e.weg.tageAb || ''].sort().pop(); // neue Tage fordern die Woche davor nicht nach
     const geplant = z.wochenTage(tag).filter(t => t >= von && t < tag && imWochentag(t)).length;
     return geplant > maleSeit(state, e.id, montag, tag);
   }

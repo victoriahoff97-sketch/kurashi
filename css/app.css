@@ -1084,3 +1084,7 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
   .reise-raster .reise-tag { padding: 8px 14px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--card-2); }
   .reise-raster .dazu-feld input { background: var(--card); }
 }
+
+/* Frage nach den Sporttagen: die ganze Woche in einer Zeile */
+.sport-tage .wahl-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 420px; }
+.sport-tage .wahl-chip { padding-left: 0; padding-right: 0; text-align: center; justify-content: center; }

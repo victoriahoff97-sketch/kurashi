@@ -360,7 +360,8 @@
     // Hinweise kommen einzeln und nur, wenn sie gerade dran sind
     // Solange die eigenen Sachen noch im Konto liegen, steht nur das da: einzurichten gibt es hier noch nichts
     const neuesGeraet = KU.uiAnmelden.hinweis();
-    dazu(oben, neuesGeraet);
+    dazu(oben, neuesGeraet || KU.uiAnmelden.warnung());
+    if (!neuesGeraet) dazu(oben, KU.uiSport.tageKarte());
     const winter = neuesGeraet ? null : KU.uiRuhe.angebot();
     dazu(oben, winter);
     if (!neuesGeraet) dazu(oben, KU.uiWoche.sonntagsKarte(tag));

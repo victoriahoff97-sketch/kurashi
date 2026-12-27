@@ -72,7 +72,9 @@
     const neuesGeraet = fern.einstellungen && ohneBereiche(lokal.einstellungen) && !ohneBereiche(fern.einstellungen);
     for (const k of LISTEN) {
       const m = new Map((s[k] || []).map(x => [x.id, x]));
-      for (const f of fern[k] || []) m.set(f.id, m.has(f.id) ? neuer(m.get(f.id), f) : f);
+      // Vor dem ersten Anmelden eingelesene Startdaten kennen die Bereiche noch nicht: dann gilt, was im Konto steht
+      const konto = id => neuesGeraet && k !== 'erledigt' && id.startsWith('start-');
+      for (const f of fern[k] || []) m.set(f.id, m.has(f.id) && !konto(f.id) ? neuer(m.get(f.id), f) : f);
       s[k] = [...m.values()];
     }
     for (const k of KARTEN) {

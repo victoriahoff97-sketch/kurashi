@@ -1,6 +1,7 @@
 // Sport: wie oft, wie viele Sätze, die letzten Wochen und „Wie war es danach?“.
 // eintrag.sport = true | false (fehlt: Training und Laufen aus den Startdaten gelten als Sport)
 // eintrag.uebungen, saetzeJe = Plan einer vollen Einheit · haken.saetze = selbst eingetragene Zahl
+// eintrag.tageEgal = true: bewusst ohne feste Tage · eintrag.tageAusPlan: Tage des Übungsplans, als sie zuletzt übernommen wurden
 // haken.danach = 1 besser | 0 gleich | -1 schlechter | null = nicht gefragt werden | fehlt = noch offen
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -15,6 +16,39 @@
   const istSport = e => !!e.aktiv && e.art === 'gewohnheit' && (e.sport === undefined ? VON_SELBST.includes(e.schluessel) : !!e.sport);
   const liste = state => state.eintraege.filter(istSport);
   const plan = e => ({ uebungen: e.uebungen || UEBUNGEN, saetzeJe: e.saetzeJe || SAETZE_JE });
+
+  // --- Feste Tage ---
+  // Nur „2× pro Woche“ sagt nicht, wann: solcher Sport steht nicht von selbst da, die Heute-Seite fragt einmal nach den Tagen
+  const wartet = e => istSport(e) && e.proWoche > 0 && e.proWoche < 7 && !e.turnus && !e.weg && !e.gruppe && !e.tageEgal;
+  const ohneTage = state => state.eintraege.filter(wartet);
+
+  function tageFelder(e, tage, heute) {
+    if (e.weg) return { proWoche: tage.length, weg: Object.assign({}, e.weg, { tage: tage.slice(), tageAb: heute }) };
+    // Ohne Spielraum: Verpasstes steht bis zum nächsten festen Tag da, und Nachholen zählt für das verpasste Mal
+    return { proWoche: null, alleTage: null, tageEgal: false, immer: false, spielraum: 0, darfAusfallen: false, turnus: { art: 'wochentage', tage: tage.slice(), seit: heute } };
+  }
+
+  // tage: [0–6], leer oder null = egal wann, dann gilt wieder das Wochensoll
+  function tageSetzen(state, id, tage, jetzt) {
+    const e = finde(state, id);
+    if (!e) return state;
+    const felder = tage && tage.length ? tageFelder(e, tage, mod('zeit').tagUndStunde(jetzt).tag) : { tageEgal: true };
+    return mod('daten').eintragSpeichern(state, Object.assign({ id }, felder), jetzt).state;
+  }
+
+  // Das Training übernimmt die Tage aus dem Übungsplan, und noch einmal, wenn der sich ändert.
+  // Läuft auf jedem Gerät von selbst. Deshalb steht hier nicht die Uhrzeit: am selben Tag kommt überall dasselbe heraus,
+  // und was jemand wirklich selbst eingestellt hat, ist immer neuer.
+  function ausPlan(state, jetzt) {
+    const t = mod('training'), e = t.gewohnheit(state);
+    if (!e) return state;
+    const tage = [1, 2, 3, 4, 5, 6, 0].filter(d => t.workouts(state).some(w => w.zaehlt !== false && t.tage(state, w.id).includes(d)));
+    const plan = tage.join(',');
+    if (!plan || plan === e.tageAusPlan || (e.tageAusPlan === undefined && (e.turnus || e.tageEgal))) return state;
+    const s = mod('daten').kopie(state), heute = mod('zeit').tagUndStunde(jetzt).tag, x = finde(s, e.id);
+    Object.assign(x, tageFelder(e, tage, heute), { tageAusPlan: plan, geaendert: (e.geaendert || 0) + 1 + Math.max(0, mod('zeit').abstand('2026-01-01', heute)) });
+    return s;
+  }
 
   // Sätze einer Einheit; Sport mit eigener Menge (km) hat keine. Die Mini-Variante zählt als eine Übung.
   function saetze(e, haken) {
@@ -75,7 +109,7 @@
       eintrag: e, anzahl: alle.length, ziel: ziel && !e.menge ? ziel.mass.ziel : null, mengenZiel: ziel && e.menge ? ziel.mass.ziel : null,
       saetze: e.menge ? null : alle.reduce((n, x) => n + saetze(e, x), 0),
       menge: e.menge ? rund(alle.reduce((n, x) => n + (Number(x.menge) || 0), 0)) : null, einheit: e.menge || null,
-      wochen, reihen: Math.max(e.proWoche || 1, ...wochen.map(w => w.anzahl)),
+      wochen, reihen: Math.max(e.proWoche || (e.turnus && e.turnus.tage && e.turnus.tage.length) || 1, ...wochen.map(w => w.anzahl)),
       danach: antworten(alle), letzte: alle,
     };
   }
@@ -86,7 +120,7 @@
     return d.antworten >= AB_ANTWORTEN && d.besser * 2 > d.antworten ? { besser: d.besser, antworten: d.antworten } : null;
   }
 
-  const api = { istSport, liste, plan, saetze, fragen, notieren, kw, uebersicht, beweis };
+  const api = { wartet, ohneTage, tageSetzen, ausPlan, istSport, liste, plan, saetze, fragen, notieren, kw, uebersicht, beweis };
   root.KU = root.KU || {};
   root.KU.sport = api;
   if (inNode) module.exports = api;
