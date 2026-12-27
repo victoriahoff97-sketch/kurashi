@@ -82,7 +82,7 @@
 
   // Was heute aus dem Kopf in die Ablage gewandert und noch offen ist, neueste zuerst
   const heuteAbgelegt = (state, tag) => state.eintraege
-    .filter(e => e.aktiv && e.art === 'aufgabe' && !e.frei && !e.zaehler && e.erstellt === tag && offen(state, e)).reverse();
+    .filter(e => e.aktiv && e.art === 'aufgabe' && !e.frei && !e.verabredung && !e.zaehler && e.erstellt === tag && offen(state, e)).reverse();
 
   const api = { VOLL_ARTEN, AUSSER_HAUS, tagHolen, ortVorschlag, KARTEN, plan, planSetzen, vorschlagBis, anbieten, waehlbar, ruht, ruhende, istVoll, vollSetzen, zuerst, morgenZuerst, heuteAbgelegt };
   root.KU = root.KU || {};

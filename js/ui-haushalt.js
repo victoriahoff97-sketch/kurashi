@@ -75,7 +75,7 @@
       ui().spalten(
         [block('dran', 'Wieder an der Reihe', u.dran) || (nichts ? null : ui().karte('Wieder an der Reihe', h('p', { class: 'leise' }, 'Gerade ist alles in Ordnung.'))), block('nie', 'Noch ohne Datum', u.nie)],
         [block('zeit', 'Hat noch Zeit', u.zeit), block('alltag', 'Im Alltag', u.alltag, true),
-          ideen.length ? ui().karte('Vielleicht auch', h('div', { class: 'wahl-chips' }, ideen.map(([t, n]) => h('button', { class: 'wahl-chip vorschlag', 'aria-pressed': 'false', onclick: () => neuFenster(t, n) }, '＋ ' + t)))) : null]));
+          ideen.length ? h('details', { class: 'karte ideen-karte', open: root.matchMedia('(min-width: 900px)').matches }, h('summary', {}, 'Vorschläge'), h('div', { class: 'wahl-chips' }, ideen.map(([t, n]) => h('button', { class: 'wahl-chip vorschlag', 'aria-pressed': 'false', onclick: () => neuFenster(t, n) }, '＋ ' + t)))) : null]));
   }
 
   root.KU.uiHaushalt = { render };

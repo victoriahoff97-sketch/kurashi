@@ -1,11 +1,11 @@
 // Anfangen leicht machen: ein erster Schritt unter 30 Sekunden für Aufgaben, die liegen geblieben sind,
 // und die Tageszeit, in die ein Eintrag gehört.
-// eintrag.tageszeit = 'morgen' | 'tag' | 'abend' | fehlt = nach dem Titel
+// eintrag.tageszeit = 'morgen' | 'tag' (egal wann, früher „mittags“) | 'abend' | fehlt = nach dem Titel
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
 
-  const ZEITEN = [['morgen', 'Morgens'], ['tag', 'Mittags'], ['abend', 'Abends']];
+  const ZEITEN = [['morgen', 'Morgens'], ['tag', 'Egal wann'], ['abend', 'Abends']];
   const LIEGT_TAGE = 7;
   const ALLGEMEIN = 'Alles bereitlegen, was du dafür brauchst';
 
@@ -33,8 +33,8 @@
     [/kaufen|besorgen|geschenk/i, 'Auf die Einkaufsliste schreiben'],
   ];
   const TITEL_ZEIT = [
-    ['morgen', /wanikani|reviews|lernschlange|katzenklo|vitamin|tablette|medikament/i],
-    ['abend', /\blesen\b|hautpflege|abend|ordnung|haushalt/i],
+    ['morgen', /\bmorgens\b|morgenroutine|katzenklo|vitamin|tablette|medikament/i],
+    ['abend', /\blesen\b|hautpflege|abend/i],
   ];
 
   function ersterSchritt(e) {

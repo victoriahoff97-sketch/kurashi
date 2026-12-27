@@ -235,7 +235,7 @@
     };
     zeigen();
     const name = !e.id && eintrag && eintrag.art === 'gewohnheit' ? 'Gewohnheit' : kannRolle ? 'Eintrag' : ARTNAME[e.art];
-    oeffne([...haupt.map(z => z.el), h('details', { class: 'mehr-felder' }, h('summary', {}, 'Mehr einstellen'), mehr.map(z => z.el)), fehler, h('div', { class: 'reihe-knoepfe' },
+    oeffne([...haupt.map(z => z.el), h('details', { class: 'mehr-felder' }, h('summary', {}, 'Mehr einstellen'), mehr.map(z => z.el)), KU.projekte.teilbar(e) ? h('button', { class: 'link', type: 'button', onclick: () => KU.uiProjekte.teilenFenster(e) }, 'In kleine Schritte teilen') : null, fehler, h('div', { class: 'reihe-knoepfe' },
       e.id ? h('button', { class: 'link', onclick: () => { app().aendern(st => KU.daten.eintragAus(st, e.id, app().jetzt())); schliesse(); melde('Entfernt'); } }, 'Entfernen') : null,
       h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),
       h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], (e.id ? '' : 'Neu: ') + name);

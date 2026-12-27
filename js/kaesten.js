@@ -5,8 +5,8 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const ORT = 'kurashi-kaesten';
   const START = {
-    schmal: { eins: ['hinweise', 'tag', 'packen', 'atmen', 'monat', 'bewerbung', 'demnaechst', 'mehr', 'widget', 'ritual'] },
-    drei: { links: ['termine', 'morgens', 'aktionen', 'packen', 'demnaechst', 'monat'], mitte: ['hinweise', 'mittags', 'bewerbung'], rechts: ['akku', 'abends', 'atmen', 'mehr', 'widget', 'ritual'] },
+    schmal: { eins: ['hinweise', 'zettel', 'tag', 'packen', 'atmen', 'monat', 'bewerbung', 'mehr', 'widget', 'ritual'] },
+    drei: { links: ['termine', 'morgens', 'aktionen', 'packen', 'monat'], mitte: ['hinweise', 'zettel', 'mittags', 'bewerbung'], rechts: ['akku', 'abends', 'atmen', 'mehr', 'widget', 'ritual'] },
   };
   const art = breit => (breit ? 'drei' : 'schmal');
 

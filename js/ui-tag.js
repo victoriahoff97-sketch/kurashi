@@ -73,20 +73,38 @@
         h('button', { class: 'knopf', onclick: () => KU.dom.schliesse() }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], x ? 'Kleinen Haken ändern' : 'Neuer kleiner Haken');
   }
 
+  // Feierabend-Zettel: morgens liegt der letzte da, nachmittags eine Zeile zum Aufschreiben
+  function zettelFenster(tag, start) {
+    const F = KU.feierabend, feld = h('textarea', { rows: '4', placeholder: 'Was ist offen, und womit geht es weiter?' }, start === undefined ? F.text(app().state, tag) : start);
+    KU.dom.oeffne([feld, h('p', { class: 'leise' }, 'Am nächsten Arbeitstag liegt er morgens hier. Bis dahin darfst du es vergessen.'),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', html: KU.dom.MIKRO, onclick: () => { const bisher = feld.value.trimEnd(); KU.uiEintrag.sprechen(t => zettelFenster(tag, [bisher, t.trim()].filter(Boolean).join('\n'))); } }),
+        h('span', { class: 'dehnen' }), h('button', { class: 'knopf', onclick: () => KU.dom.schliesse() }, 'Abbrechen'),
+        h('button', { class: 'knopf haupt', onclick: () => { KU.dom.schliesse(); app().aendern(s => F.schreiben(s, tag, feld.value, app().jetzt())); if (feld.value.trim()) KU.dom.melde('Notiert. Schönen Feierabend.'); } }, 'Ablegen'))], 'Feierabend-Zettel');
+  }
+  function zettel(tag) {
+    const F = KU.feierabend, s = app().state, alt = F.vonGestern(s, tag);
+    if (alt) return h('div', { class: 'karte zettel' }, h('div', { class: 'zettel-kopf' }, h('span', {}, 'Dein Zettel von ' + KU.zeit.wochentagName(alt.tag)),
+      h('button', { class: 'link', onclick: () => app().aendern(st => F.gelesen(st, alt.id, tag, app().jetzt())) }, 'Gelesen')), h('p', {}, alt.text));
+    if (!F.dran(s, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde)) return null;
+    const da = F.text(s, tag);
+    return h('button', { class: 'karte schmal-karte', onclick: () => zettelFenster(tag) }, h('strong', {}, 'Feierabend-Zettel'), h('span', { class: 'leise' }, da ? '✓ liegt bereit' : 'Was ist noch offen?'));
+  }
+
   // Einstellungen: dunkler oder heller Teich, je Gerät
   function karteAussehen() {
     return h('div', { class: 'karte' }, h('h3', {}, 'Aussehen'), h('p', { class: 'leise' }, 'Gilt nur für dieses Gerät.'),
       h('div', { class: 'wahl-chips' }, [['dunkel', 'Dunkler Teich'], ['hell', 'Heller Teich']].map(([id, name]) =>
-        h('button', { class: 'wahl-chip', 'aria-pressed': String(app().aussehen() === id), onclick: () => app().aussehenSetzen(id) }, name))));
+        h('button', { class: 'wahl-chip', 'aria-pressed': String(app().aussehen() === id), onclick: () => app().aussehenSetzen(id) }, name))),
+      KU.fassung.geht() ? h('button', { class: 'link', onclick: KU.fassung.selbst }, 'Nach neuer Fassung sehen') : null);
   }
 
-  // Einstellungen: ab wann mittags und abends beginnen
+  // Einstellungen: bis wann es morgens ist, ab wann abends
   function karteZeiten() {
     const b = KU.tagesplan.beginn(app().state);
     const feld = (id, name) => h('label', {}, name, h('input', { type: 'number', min: '5', max: '23', value: b[id], onchange: ev => app().aendern(s => KU.tagesplan.beginnSetzen(s, id, ev.target.value, app().jetzt())) }));
     return h('div', { class: 'karte' }, h('h3', {}, 'Tageszeiten'),
-      h('p', { class: 'leise' }, 'Heute zeigt immer den Block, der gerade dran ist. Ab wie viel Uhr?'),
-      h('div', { class: 'groessen' }, feld('tag', 'Mittags'), feld('abend', 'Abends')));
+      h('p', { class: 'leise' }, 'Was an keine Uhrzeit gebunden ist, steht den ganzen Tag da. Morgens und abends klappen auf, wenn es so weit ist.'),
+      h('div', { class: 'groessen' }, feld('tag', 'Morgens bis'), feld('abend', 'Abends ab')));
   }
 
   // --- Widget auf den Startbildschirm (nur in der Android-App) ---
@@ -169,5 +187,5 @@
         h('button', { class: 'knopf haupt', onclick: () => { const t = feld.value.split('\n'); schliesse(); app().aendern(s => KU.packen.setzen(s, t, app().jetzt())); } }, 'Speichern'))], 'Packliste');
   }
 
-  root.KU.uiTag = { kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, akku, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
+  root.KU.uiTag = { zettel, kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, akku, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

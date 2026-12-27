@@ -3,7 +3,6 @@
   const KU = root.KU;
   const { h, melde } = KU.dom;
   const app = () => KU.app;
-  const TAGE_KURZ = 7;
   const TAGE_LANG = 60;
   let ganzesJahr = false;
   let kleinkram = false;
@@ -32,13 +31,6 @@
   }
 
   // Auf der Heute-Seite: die nächsten 7 Tage, höchstens 4 Zeilen
-  function kurz() {
-    const liste = KU.reihe.vorschau(app().state, app().heute(), TAGE_KURZ).filter(x => !KU.reihe.istKleinkram(x.eintrag));
-    return h('div', { class: 'karte demnaechst' },
-      h('h3', { class: 'plan-kopf' }, 'Demnächst', h('a', { class: 'link', href: '#/aufgaben', onclick: () => { reiter = 'demnaechst'; } }, liste.length > 4 ? 'alle ' + liste.length + ' ›' : 'mehr ›')),
-      liste.length ? liste.slice(0, 4).map(zeile) : h('p', { class: 'leise' }, 'In den nächsten 7 Tagen steht nichts Festes an.'));
-  }
-
   function geburtstagsHinweis() {
     const n = KU.turnus.einmaligeGeburtstage(app().state).length;
     if (!n) return null;
@@ -167,5 +159,5 @@
       klein ? h('button', { class: 'link', onclick: () => { kleinkram = !kleinkram; app().zeichnen(); } }, kleinkram ? 'Haushalts-Unterpunkte ausblenden' : 'Haushalts-Unterpunkte zeigen (' + klein + ')') : null);
   }
 
-  root.KU.uiPlan = { render, zeige: r => { reiter = r; }, kurz, vorschlagsKarte, abgelehnteLink };
+  root.KU.uiPlan = { render, zeige: r => { reiter = r; }, vorschlagsKarte, abgelehnteLink };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

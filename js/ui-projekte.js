@@ -50,7 +50,7 @@
   function anfangen(p) {
     const s = P().anfangen(app().state, p.id, app().jetzt());
     if (s) return aendern((st, j) => P().anfangen(st, p.id, j));
-    oeffne([h('p', { class: 'leise' }, 'Drei Projekte laufen schon. Welches darf so lange ruhen?'), h('div', { class: 'wahl' }, P().geordnet(app().state).laeuft.map(x => h('button', { class: 'wahl-knopf', onclick: () => { schliesse(); aendern((st, j) => P().anfangen(st, p.id, j, x.id)); } }, h('strong', {}, x.titel)))),
+    oeffne([h('p', { class: 'leise' }, 'Drei Projekte laufen schon. Welches darf so lange ruhen?'), h('div', { class: 'wahl' }, P().grosse(app().state).map(x => h('button', { class: 'wahl-knopf', onclick: () => { schliesse(); aendern((st, j) => P().anfangen(st, p.id, j, x.id)); } }, h('strong', {}, x.titel)))),
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'))], p.titel + ' anfangen');
   }
 
@@ -90,12 +90,25 @@
       h('p', { class: 'leise' }, 'Größeres in kleinen Schritten. Der jeweils nächste steht bei Heute.'));
     if (ideen.length) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Aus deinen Jahreszielen, bereit zum Planen.'),
       h('div', { class: 'wahl-chips' }, ideen.map(x => h('button', { class: 'wahl-chip vorschlag', 'aria-pressed': 'false', onclick: () => fenster(x) }, '＋ ' + x.titel)))));
-    if (g.laeuft.length) el.append(h('div', { class: 'projekt-karten' }, g.laeuft.map(karte)));
+    const gross = g.laeuft.filter(p => !p.klein), klein = g.laeuft.filter(p => p.klein);
+    if (gross.length) el.append(h('div', { class: 'projekt-karten' }, gross.map(karte)));
     else if (!ideen.length) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Gerade läuft kein Projekt. Ein Name und ein erster kleiner Schritt genügen.')));
+    if (klein.length) el.append(h('h2', { class: 'projekt-klein' }, 'To-dos in Schritten'), h('div', { class: 'projekt-karten' }, klein.map(karte)));
     const wartet = g.ideen.length ? ui().karte('Wartet noch', g.ideen.map(p => zeile(p, 'Anfangen', P().schritte(s, p.id).length ? null : 'noch ohne Schritte'))) : null;
     const war = g.fertig.length ? ui().karte('Geschafft', g.fertig.slice(0, 12).map(p => zeile(p, 'Wieder öffnen', p.fertig ? kurzTag(p.fertig) : null))) : null;
     if (wartet && war) el.append(ui().spalten([wartet], [war])); else if (wartet || war) el.append(wartet || war);
   }
 
-  root.KU.uiProjekte = { render };
+  // Aus dem To-do-Fenster heraus: eine Zeile je Schritt
+  function teilenFenster(e) {
+    const liste = h('textarea', { rows: '5', placeholder: 'Unterlagen heraussuchen\nNummer aufschreiben\nAnrufen' }, e.ersterSchritt ? e.ersterSchritt + '\n' : '');
+    oeffne([h('p', { class: 'leise' }, 'Ein Schritt je Zeile, der kleinste zuerst. Auf Heute steht immer nur der nächste.'), liste, ui().knoepfe('Aufteilen', () => {
+      if (!liste.value.trim()) return liste.focus();
+      schliesse();
+      aendern((st, j) => P().teilen(st, e.id, liste.value.split(/\r?\n/).map(z => z.replace(/^\s*[-–•*]\s*/, '')), j));
+      melde('Aufgeteilt. Der erste Schritt ist dran.');
+    })], e.titel);
+  }
+
+  root.KU.uiProjekte = { render, teilenFenster };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

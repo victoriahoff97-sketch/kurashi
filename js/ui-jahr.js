@@ -10,12 +10,12 @@
     const jahr = heute.slice(0, 4);
     if (jahr < ZIELJAHR) {
       const bis = KU.zeit.abstand(heute, ZIELJAHR + '-01-01');
-      return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, ZIELJAHR, h('span', { class: 'jahr-jp' }, ' 年')),
+      return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, ZIELJAHR),
         h('p', { class: 'leise' }, 'Startet in ' + bis + (bis === 1 ? ' Tag' : ' Tagen') + '. Bis dahin darfst du in Ruhe ausprobieren.'));
     }
     const tag = KU.zeit.abstand(jahr + '-01-01', heute) + 1;
     const alle = KU.zeit.abstand(jahr + '-01-01', (Number(jahr) + 1) + '-01-01');
-    return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, jahr, h('span', { class: 'jahr-jp' }, ' 年')),
+    return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, jahr),
       h('div', { class: 'jahr-lauf' }, h('div', { style: { width: Math.round(tag / alle * 100) + '%' } })),
       h('p', { class: 'leise' }, 'Tag ' + tag + ' von ' + alle));
   }

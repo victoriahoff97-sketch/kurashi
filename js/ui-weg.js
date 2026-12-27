@@ -54,10 +54,9 @@
   function angebot() {
     const art = KU.weg.anbieten(app().state, app().heute());
     if (!art) return null;
-    const text = { training: 'Erst ein paar Tage vorbereiten, dann ganz klein anfangen. Jeder Schritt zählt.', runterkommen: 'Jeden Abend ein paar ruhige Atemzüge, das Handy begleitet dich.' }[art];
-    return h('div', { class: 'karte planen' }, h('h3', {}, KU.weg.ARTEN[art].name + ' Schritt für Schritt'), h('p', { class: 'leise' }, text),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => tun((s, j) => KU.weg.ablehnen(s, art, j)) }, 'Nein danke'),
-        h('button', { class: 'knopf haupt', onclick: () => formular(art) }, 'Ansehen')));
+    const text = { training: ['Training aufbauen', 'In kleinen Schritten'], runterkommen: ['Abends runterkommen', 'Ein paar ruhige Atemzüge'] }[art];
+    return h('div', { class: 'karte schmal-karte' }, h('button', { class: 'schmal-text', onclick: () => formular(art) }, h('strong', {}, text[0]), h('span', { class: 'leise' }, text[1] + ' ›')),
+      h('button', { class: 'schmal-weg', 'aria-label': 'Nein danke', title: 'Nein danke', onclick: () => tun((s, j) => KU.weg.ablehnen(s, art, j)) }, '✕'));
   }
 
   // --- Jahresseite ---

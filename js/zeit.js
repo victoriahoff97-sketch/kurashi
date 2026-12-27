@@ -4,7 +4,6 @@
   const TAGESBEGINN = 4;
   const WOCHENTAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-  const MONATE_JP = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
   const zwei = n => String(n).padStart(2, '0');
 
   // stunde läuft von 4 bis 27: 1 Uhr nachts ist Stunde 25 des Vortags.
@@ -35,7 +34,6 @@
 
   const wochentagName = tag => WOCHENTAGE[wochentag(tag)];
   const monatName = m => MONATE[Number(m.slice(5, 7)) - 1];
-  const monatJp = m => MONATE_JP[Number(m.slice(5, 7)) - 1];
   // z. B. '12. Januar'
   const datumLang = tag => Number(tag.slice(8, 10)) + '. ' + monatName(monat(tag));
 
@@ -45,7 +43,7 @@
     return n < 0 ? 'war bis ' + kurz + ' dran' : n === 0 ? 'spätestens heute' : n === 1 ? 'spätestens morgen' : 'spätestens ' + (n < 7 ? WOCHENTAGE[wochentag(bis)].slice(0, 2) + ', ' : '') + kurz + (bis.slice(0, 4) === tag.slice(0, 4) || n < 180 ? '' : bis.slice(0, 4));
   }
 
-  const api = { fristText, TAGESBEGINN, MONATE_JP, tagUndStunde, wochentag, plusTage, abstand, montag, wochenTage, monat, tageImMonat, wochentagName, monatName, monatJp, datumLang };
+  const api = { fristText, TAGESBEGINN, tagUndStunde, wochentag, plusTage, abstand, montag, wochenTage, monat, tageImMonat, wochentagName, monatName, datumLang };
   root.KU = root.KU || {};
   root.KU.zeit = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

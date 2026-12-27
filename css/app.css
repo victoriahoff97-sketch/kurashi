@@ -1,4 +1,4 @@
-/* Kurashi 暮らし: ein Koi-Teich in Grün, Creme, Koi-Orange und Seerosenrosa. Dunkel ist der Normalfall,
+/* Kurashi: ein Koi-Teich in Grün, Creme, Koi-Orange und Seerosenrosa. Dunkel ist der Normalfall,
    hell stellt man je Gerät in den Einstellungen ein (data-aussehen). Der Akzent (--thema) ist das Koi-Orange. */
 :root {
   --paper: #0b211f; --paper-2: #102a27;
@@ -20,7 +20,6 @@
   --font-ui: "Figtree", "Segoe UI", system-ui, sans-serif;
   --font-titel: "Newsreader", "Iowan Old Style", Georgia, serif;
   --font-jp: "Noto Sans JP", "Yu Gothic UI", sans-serif;
-  --font-kanji: "Klee One", "Yu Mincho", "Noto Serif JP", serif;
   color-scheme: dark;
 }
 :root[data-aussehen="hell"] {
@@ -47,7 +46,6 @@ body { background: var(--paper); color: var(--ink); font-family: var(--font-ui);
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .jp { font-family: var(--font-jp); }
-.kanji { font-family: var(--font-kanji); font-weight: 600; }
 .leise { color: var(--muted); font-size: 13px; }
 
 #app { max-width: 560px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
@@ -70,7 +68,6 @@ nav.unten a.aktiv { color: var(--ink); }
 
 /* Heute */
 .tag-titel { font-size: 24px; font-weight: 700; margin: 0 0 6px; }
-.tag-titel .kanji { color: var(--thema); font-size: 18px; }
 .termin { display: flex; align-items: center; gap: 9px; padding: 9px 11px; border-radius: var(--radius-sm); margin-bottom: 10px; background: var(--card); box-shadow: var(--shadow); }
 .termin b { font-size: 12px; color: var(--muted); }
 .termin.ueberfaellig { background: var(--shu-soft); color: var(--shu); }
@@ -142,8 +139,8 @@ a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
 .tr-zeile { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
 .tr-zeile.kopf { margin-bottom: 3px; }
 .tr-name { width: 88px; flex: none; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tr-kreise { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--tage), 1fr); gap: 1.5px; }
-.tr-zahl { font-size: 9px; color: var(--muted); text-align: center; }
+.tr-kreise { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(var(--tage), minmax(0, 1fr)); gap: 1.5px; }
+.tr-zahl { font-size: 9px; color: var(--muted); display: flex; justify-content: center; white-space: nowrap; }
 .tr-kreis { display: inline-block; width: 100%; max-width: 13px; aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--kreis-leer); justify-self: center; box-sizing: border-box; }
 .legende .tr-kreis, .ausmalen .tr-kreis { width: 12px; vertical-align: -1px; }
 .tr-kreis.voll { background: var(--f); border-color: var(--f); }
@@ -253,7 +250,6 @@ button.tr-zeile.bereich-zeile { all: unset; display: flex; align-items: center; 
 /* Zahnrad oben rechts: Einträge, Bereiche, Anmeldung, Sicherung */
 #app { position: relative; }
 #zahnrad { position: absolute; top: 10px; right: 12px; z-index: 5; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--muted); text-decoration: none; font-size: 19px; background: var(--card); border: 1px solid var(--line); }
-.link-zeile { display: block; margin: 4px 2px 12px; font-size: 13px; color: var(--muted); }
 /* Karte dreht sich auf ihre Mini-Variante */
 @keyframes umdrehen { 0% { transform: perspective(600px) rotateX(-90deg); opacity: .4; } 100% { transform: perspective(600px) rotateX(0); opacity: 1; } }
 .karte-zeile.dreht { animation: umdrehen .35s ease-out; }
@@ -289,7 +285,6 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .tr-pfeil.leer { visibility: hidden; }
 /* Jahresseite */
 .jahr-kopf { margin-bottom: 14px; }
-.jahr-jp { font-weight: 400; color: var(--muted); font-size: .6em; }
 .jahr-lauf { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 6px 0 4px; }
 .jahr-lauf > div { height: 100%; background: var(--thema); border-radius: 99px; }
 .pille.klein { flex: 0 0 auto; padding: 6px 12px; font-size: 13px; color: var(--f); border-color: var(--f); background: var(--card); }
@@ -338,7 +333,6 @@ h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
 .plan-zeile .kreis-knopf { color: var(--f); }
 .plan-kopf { display: flex; justify-content: space-between; align-items: baseline; }
 .hinweis-leise { margin: 0 2px 10px; }
-.demnaechst { margin-top: 14px; }
 div.feld { margin-bottom: 12px; }
 /* Aufgaben: Sammlung */
 .plan-reiter { margin: 8px 0 14px; }
@@ -529,8 +523,6 @@ button.tag-ort { display: block; border: none; background: none; padding: 4px 0;
 .fest-eintrag { display: grid; gap: 2px; width: 100%; padding: 11px 14px; margin-bottom: 8px; text-align: left; border: 1px solid var(--line-2); border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
 
 /* Will ich: farbige Karten. Muss sein: schmale Zeilen ohne Farbe */
-.gruppe-name { margin: 8px 2px 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-.gruppe.will + .gruppe-name { margin-top: 14px; font-weight: 400; color: var(--muted); }
 .karte-zeile.tag-karte.schlicht { min-height: 42px; padding: 3px 4px 3px 13px; margin-bottom: 0; border-radius: 0; background: none; box-shadow: none; }
 .gruppe.muss > * + * { border-top: 1px solid var(--line); }
 .tag-karte.schlicht .kreis-knopf { width: 22px; height: 22px; margin: 0 3px; border-width: 1.5px; font-size: 12px; color: var(--muted); }
@@ -600,7 +592,6 @@ button.tag-ort { margin: 0; padding: 5px 0; font-size: 15px; color: var(--auf-wa
 .filter-knopf { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--card); color: var(--ink-2); font: inherit; font-size: 14px; cursor: pointer; }
 .filter-knopf.an { background: var(--haupt); color: var(--auf-haupt); }
 .aktionen .knopf { white-space: nowrap; }
-.tr-neu { margin-top: 10px; }
 .aktionen .knopf:not(.breit):not(.rund) { padding-left: 13px; padding-right: 13px; }
 #teich-hinweis { position: absolute; top: 194px; left: 16px; z-index: 2; margin: 0; padding: 6px 13px; border-radius: 99px; background: rgba(7, 24, 22, .66); color: #dbe6d6; font-size: 13.5px; pointer-events: none; }
 body:not([data-seite="heute"]) #teich-hinweis { display: none; }
@@ -613,7 +604,6 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 .dein-tag > .tag-abschnitt:first-child, .block-name { font-family: var(--font-titel); font-weight: 400; font-size: 23px; line-height: 1.15; color: var(--ink); }
 .dein-tag > .tag-abschnitt:first-child { margin: 0 0 9px; }
 .block-kopf { padding-left: 0; }
-.gruppe-name, .gruppe.will + .gruppe-name { font-weight: 400; font-size: 14px; color: var(--muted); margin-left: 0; }
 .fest-zeile { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--muted); font-weight: 400; font-size: 14.5px; }
 .fest-uhr { font-size: 14.5px; color: inherit; }
 /* Gewohnheiten: ruhige Fläche, die Farbe steckt im Kreis. Erst geschafft leuchtet sie */
@@ -852,3 +842,27 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
   .karte > .weg-buecher { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .cover, .cover img { transition: none; } }
+
+/* Schmale Zeilen auf Heute: Angebot, Feierabend-Zettel */
+.schmal-karte { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 16px; border: 0; text-align: left; color: var(--ink); }
+.schmal-karte strong { font-size: 15px; font-weight: 600; }
+.schmal-text { all: unset; cursor: pointer; flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.schmal-weg { all: unset; cursor: pointer; padding: 8px 2px 8px 12px; color: var(--muted); font-size: 13px; }
+.zettel-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; color: var(--muted); }
+.zettel p { margin: 4px 0 0; white-space: pre-line; }
+.folge-knopf { display: block; padding: 4px 0 2px; }
+.projekt-klein { margin: 18px 0 0; font-family: var(--font-titel); font-weight: 500; font-size: 20px; }
+.ideen-karte summary { cursor: pointer; font-family: var(--font-titel); font-size: 19px; }
+.ideen-karte[open] summary { margin-bottom: 10px; }
+#neue-fassung { position: fixed; z-index: 40; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: 92vw; padding: 10px 18px; border: 0; border-radius: 99px; background: var(--haupt); color: var(--auf-haupt); box-shadow: var(--shadow-lg); font-size: 14px; }
+
+/* Heute: Sonne und Mond stehen für morgens und abends, die Mitte ist an keine Uhrzeit gebunden */
+.block-zeichen { display: inline-flex; color: var(--thema); }
+.block-kopf.fest { cursor: default; }
+.block-kopf.zwischen { margin-top: 10px; }
+/* Monat: neue Gewohnheit oben links im Kasten */
+.tr-neu { all: unset; cursor: pointer; width: 34px; height: 30px; margin: -8px 0 -4px -8px; display: grid; place-items: center; font-size: 17px; color: var(--thema); }
+.tr-neu:focus-visible { outline: 2px solid var(--thema); border-radius: 8px; }
+/* Durchgestrichen wird nur der Titel, nicht, was darunter steht */
+.karte-zeile.erledigt .zeile-text { text-decoration: none; }
+.karte-zeile.erledigt .zeile-text > div:first-child { text-decoration: line-through; }

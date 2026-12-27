@@ -83,8 +83,7 @@
     el.append(h('div', { class: 'monat-kopf' },
       h('div', {},
         h('div', { class: 'monat-titel' }, h('button', { class: 'pfeil', 'aria-label': 'Monat zurück', onclick: () => blaettern(-1) }, '‹'),
-          KU.zeit.monatName(monat), h('button', { class: 'pfeil', 'aria-label': 'Monat vor', onclick: () => blaettern(1) }, '›')),
-        h('div', { class: 'leise' }, h('span', { class: 'kanji' }, KU.zeit.monatJp(monat)))),
+          KU.zeit.monatName(monat), h('button', { class: 'pfeil', 'aria-label': 'Monat vor', onclick: () => blaettern(1) }, '›'))),
       imMonat ? h('span', { class: 'plakette' }, 'Tag ' + Number(heute.slice(8, 10))) : null));
 
     // Eine Zeile pro Alltagsbereich; antippen klappt seine Gewohnheiten auf
@@ -94,7 +93,7 @@
       style: z === 'voll' || z === 'mini' ? { '--f': 'var(--' + farbe + ')' } : null, title: tage[i],
     })));
     const tracker = h('div', { class: 'karte tracker', style: { '--tage': tage.length } },
-      h('div', { class: 'tr-zeile kopf' }, h('span', { class: 'tr-name' }),
+      h('div', { class: 'tr-zeile kopf' }, h('span', { class: 'tr-name' }, h('button', { class: 'tr-neu', 'aria-label': 'Neue Gewohnheit', title: 'Neue Gewohnheit', onclick: () => KU.uiEintrag.neueGewohnheit() }, '＋')),
         h('div', { class: 'tr-kreise' }, tage.map((t, i) => h('span', { class: 'tr-zahl' }, (i === 0 || (i + 1) % 5 === 0) ? i + 1 : ''))), h('span', { class: 'tr-anz' })));
     if (!raster.length) tracker.append(h('p', { class: 'leise' }, 'Noch keine Bereiche mit Kreisen.'));
     for (const r of raster) {
@@ -103,7 +102,7 @@
           onclick: ev => { ev.stopPropagation(); offen.has(r.id) ? offen.delete(r.id) : offen.add(r.id); KU.app.zeichnen(); } }, '▸') : h('span', { class: 'tr-pfeil leer', 'aria-hidden': 'true' }), r.name), kreisSpans(r.tage, r.farbe), h('span', { class: 'tr-anz' }, r.tage.filter(z => z === 'voll' || z === 'mini').length || '')));
       if (offen.has(r.id)) for (const g of r.gewohnheiten) tracker.append(h('div', { class: 'tr-zeile unter-zeile-tr' }, h('span', { class: 'tr-name', title: g.titel }, g.titel), kreisSpans(g.tage, r.farbe), h('span', { class: 'tr-anz' }, g.anzahl || '')));
     }
-    tracker.append(h('p', { class: 'leise klein tr-hinweis' }, 'Ein Kreis je Tag. ▸ zeigt die Gewohnheiten.'), h('button', { class: 'knopf tr-neu', onclick: () => KU.uiEintrag.neueGewohnheit() }, '＋ Gewohnheit'));
+    tracker.append(h('p', { class: 'leise klein tr-hinweis' }, 'Ein Kreis je Tag. ▸ zeigt die Gewohnheiten.'));
     el.append(tracker);
 
     const mz = KU.monatsziele.liste(s, monat);
@@ -120,8 +119,6 @@
         const bf = (s.einstellungen.bereiche.find(b => b.id === z.bereich) || {}).farbe;
         return h('div', { class: 'ziel-zeile' }, h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel), ...balken(st.fertig ? 'matcha' : bf || 'thema', st.anteil, st.text));
       }) : h('p', { class: 'leise' }, 'Noch kein Ziel für diesen Monat.')));
-
-    el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'), KU.sport.liste(s).length ? h('a', { class: 'link-zeile leise', href: '#/training' }, 'Zum Training →') : '');
 
     el.append(h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
         h('span', {}, h('span', { class: 'tr-kreis mini', style: { '--f': 'var(--thema)' } }), ' Mini-Tag')));

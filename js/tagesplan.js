@@ -1,4 +1,4 @@
-// Der Tag in drei Blöcken: morgens, mittags, abends. Heute und Widget zeigen zuerst den Block, der gerade dran ist.
+// Der Tag: morgens, abends und dazwischen, was an keine Uhrzeit gebunden ist (Block „tag“). Heute und Widget zeigen zuerst, was gerade dran ist.
 // Eigene Reihenfolge per Verschieben: einstellungen.tagesordnung = {am, tag, liste: [eintragId]}, gilt für alle Tage.
 // In welchen Block ein Eintrag gehört, steht am Eintrag selbst (tageszeit, siehe anfang.js).
 // Verabredungen stehen für sich: sie haben ihre Uhrzeit.
@@ -8,7 +8,7 @@
 
   const STANDARD = { tag: 11, abend: 20 };
 
-  // Ab wie viel Uhr mittags und abends beginnen (einstellungen.tagesBeginn); der Abend liegt immer nach dem Mittag.
+  // Bis wann es morgens ist und ab wann abends (einstellungen.tagesBeginn: tag, abend); der Abend liegt immer danach.
   // Mit tag: Läuft zu der Uhrzeit etwas Festes (Dienst bis 15 Uhr), beginnt der Block erst danach.
   function beginn(state, heute) {
     const b = state.einstellungen.tagesBeginn || {};

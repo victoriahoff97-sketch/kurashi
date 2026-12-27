@@ -137,7 +137,7 @@
     setInterval(() => { if (heute() !== letzterTag || dran() !== letzterBlock) { letzterTag = heute(); letzterBlock = dran(); zeichnen(); } }, 60000);
     zeichnen();
     if (KU.wolke && KU.wolke.start) KU.wolke.start(ersetzen);
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    KU.fassung.start();
   }
 
   // Nur zum Ausprobieren in der Vorschau (Konsole): ausgedachte Einträge, keine echten Namen.
