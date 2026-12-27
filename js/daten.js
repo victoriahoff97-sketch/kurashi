@@ -12,7 +12,7 @@
     return {
       version: 1,
       einstellungen: { bereiche: [], reihengroesse: { 0: 7, 1: 7, 2: 7, 3: 7, 4: 7, 5: 7, 6: 7 }, geaendert: 0 },
-      eintraege: [], erledigt: [], tage: {}, ziele: [], monate: {},
+      eintraege: [], erledigt: [], tage: {}, ziele: [], monate: {}, stuecke: [],
     };
   }
 

@@ -14,6 +14,7 @@
   let bekannt = new Map(); // 'sammlung/id' → geaendert, wie es in der Wolke liegt
   let fernDaten = new Map(); // 'sammlung/id' → Datensatz aus der Wolke
   let geladen = new Set();
+  let gesperrt = new Set(); // Sammlungen, die das Konto (noch) nicht annimmt: der übrige Abgleich läuft weiter
   let timer = null;
   let bereit = null;
 
@@ -48,7 +49,7 @@
 
   function abmeldenIntern() {
     abos.forEach(f => f());
-    abos = []; bekannt = new Map(); fernDaten = new Map(); geladen = new Set();
+    abos = []; bekannt = new Map(); fernDaten = new Map(); geladen = new Set(); gesperrt = new Set();
   }
 
   function zusammen() {
@@ -62,6 +63,10 @@
   }
 
   function beobachten() {
+    const daIst = name => {
+      geladen.add(name);
+      if (geladen.size === KU.abgleich.SAMMLUNGEN.length) { setze(navigator.onLine ? 'verbunden' : 'offline'); zusammen(); }
+    };
     for (const name of KU.abgleich.SAMMLUNGEN) {
       abos.push(sammlung(name).onSnapshot({ includeMetadataChanges: false }, snap => {
         snap.docChanges().forEach(ch => {
@@ -71,16 +76,15 @@
           fernDaten.set(schl(d), Object.assign(d, { daten, geaendert: daten.geaendert || 0 }));
           bekannt.set(schl(d), daten.geaendert || 0);
         });
-        geladen.add(name);
-        if (geladen.size === KU.abgleich.SAMMLUNGEN.length) { setze(navigator.onLine ? 'verbunden' : 'offline'); zusammen(); }
-      }, () => setze('fehler')));
+        daIst(name);
+      }, () => { if (name === 'stuecke') { gesperrt.add(name); daIst(name); } else setze('fehler'); }));
     }
   }
 
   async function hochladen() {
     clearTimeout(timer); timer = null;
     if (!nutzer || geladen.size < KU.abgleich.SAMMLUNGEN.length) return;
-    const offen = KU.abgleich.datensaetze(KU.app.state).filter(d => d.geaendert > (bekannt.has(schl(d)) ? bekannt.get(schl(d)) : -1));
+    const offen = KU.abgleich.datensaetze(KU.app.state).filter(d => !gesperrt.has(d.sammlung) && d.geaendert > (bekannt.has(schl(d)) ? bekannt.get(schl(d)) : -1));
     for (let i = 0; i < offen.length; i += 400) {
       const batch = db.batch();
       for (const d of offen.slice(i, i + 400)) {

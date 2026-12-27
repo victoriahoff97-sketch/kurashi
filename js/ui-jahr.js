@@ -11,7 +11,7 @@
     if (jahr < ZIELJAHR) {
       const bis = KU.zeit.abstand(heute, ZIELJAHR + '-01-01');
       return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, ZIELJAHR, h('span', { class: 'jahr-jp' }, ' 年')),
-        h('p', { class: 'leise' }, 'Startet in ' + bis + (bis === 1 ? ' Tag' : ' Tagen') + '. Du kannst schon üben.'));
+        h('p', { class: 'leise' }, 'Startet in ' + bis + (bis === 1 ? ' Tag' : ' Tagen') + '. Bis dahin darfst du in Ruhe ausprobieren.'));
     }
     const tag = KU.zeit.abstand(jahr + '-01-01', heute) + 1;
     const alle = KU.zeit.abstand(jahr + '-01-01', (Number(jahr) + 1) + '-01-01');
@@ -65,7 +65,7 @@
   function render(el) {
     const s = app().state;
     const heute = app().heute();
-    el.append(kopf(heute));
+    el.append(kopf(heute), KU.uiSeiten.leiste());
     const ziele = KU.bewerbung.ohne(s.ziele).filter(z => z.aktiv);
     if (!ziele.length) el.append(h('p', { class: 'leise' }, 'Noch keine Jahresziele. Über das Zahnrad ⚙ legst du welche an.'));
     // Ein Block je Bereich, in der Reihenfolge der Einstellungen

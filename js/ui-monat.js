@@ -21,7 +21,7 @@
       liste.length ? h('div', { class: 'rb-liste' }, liste.map(x => h('div', { class: 'rb-zeile' + (x.anzahl ? '' : ' still') },
         h('span', { class: 'rb-titel' }, x.titel, x.summe ? h('span', { class: 'rb-summe' }, zahl(x.summe) + ' ' + x.einheit) : null),
         h('span', { class: 'rb-anzahl' }, x.anzahl ? x.anzahl + '×' : ''),
-        h('span', { class: 'rb-wann' }, wann(x.zuletzt))))) : h('p', { class: 'leise' }, 'Noch nichts in diesem Bereich.')), r.name);
+        h('span', { class: 'rb-wann' }, wann(x.zuletzt))))) : h('p', { class: 'leise' }, 'Hier ist noch nichts angelegt.')), r.name);
   }
 
   function balken(farbe, anteil, text) {
@@ -121,7 +121,7 @@
         return h('div', { class: 'ziel-zeile' }, h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel), ...balken(st.fertig ? 'matcha' : bf || 'thema', st.anteil, st.text));
       }) : h('p', { class: 'leise' }, 'Noch kein Ziel für diesen Monat.')));
 
-    el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'), KU.sport.liste(s).length ? h('a', { class: 'link-zeile leise', href: '#/sport' }, 'Sport-Übersicht →') : '');
+    el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'), KU.sport.liste(s).length ? h('a', { class: 'link-zeile leise', href: '#/training' }, 'Zum Training →') : '');
 
     el.append(h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
         h('span', {}, h('span', { class: 'tr-kreis mini', style: { '--f': 'var(--thema)' } }), ' Mini-Tag')));

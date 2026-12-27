@@ -1,4 +1,4 @@
-// Abendritual: Stimmung + Ort, was heute geschafft ist, Frosch, „Noch was passiert?“, Kreise ausmalen.
+// Abendritual: Stimmung + Ort, was heute geschafft ist, Frosch, „Kam noch etwas dazu?“, Kreise ausmalen.
 (function (root) {
   const KU = root.KU;
   const { h, farbStil, frageZahl } = KU.dom;
@@ -39,7 +39,7 @@
       h('h3', {}, 'Heute geschafft'),
       a.erledigt.length
         ? h('div', { class: 'chips' }, a.erledigt.map(e => h('span', { class: 'chip', style: farbStil(e.farbe) }, '✓ ', e.titel)))
-        : h('p', { class: 'leise' }, 'Heute war nichts in der Reihe dran. Das ist auch ein Tag.')));
+        : h('p', { class: 'leise' }, 'Heute stand nichts an. Auch das ist ein guter Tag.')));
 
     el.append(...KU.uiSport.frageKarten(tag));
 
@@ -50,7 +50,7 @@
     }
 
     el.append(h('div', { class: 'karte' },
-      h('h3', {}, 'Noch was passiert?'),
+      h('h3', {}, 'Kam noch etwas dazu?'),
       h('div', { class: 'chips' },
         a.nachtragen.map(e => h('button', { class: 'chip leer', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => nachtragen(e, tag) }, e.kurz || e.titel)),
         h('button', { class: 'chip leer', onclick: () => KU.uiHeute.auchGemacht(tag) }, '＋ anderes'))));
@@ -73,7 +73,7 @@
         h('span', { class: 'kreis-name' }, k.name),
         h('span', { class: 'kreis-was' }, k.zustand === 'leer' ? 'noch offen' : k.was.slice(0, 2).join(', ') + (k.was.length > 2 ? ' …' : ''))))),
       h('p', { class: 'kreise-text' }, voll === kreise.length ? 'Alle ' + kreise.length + ' Bereiche – rund.' : voll + ' von ' + kreise.length + ' Bereichen'),
-      offen.length && offen.length <= 2 ? h('p', { class: 'leise' }, 'Noch offen: ' + offen.join(', ') + '. Eine Kleinigkeit reicht.') : null,
+      offen.length && offen.length <= 2 ? h('p', { class: 'leise' }, 'Noch offen: ' + offen.join(', ') + '. Eine Kleinigkeit genügt.') : null,
       h('p', { class: 'leise' }, 'Morgen: Reihe mit ' + a.morgenGroesse + ' Karten'),
       h('a', { class: 'knopf', href: '#/monat' }, 'Zum Monat')));
   }

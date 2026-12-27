@@ -708,3 +708,65 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 .akku-stufe[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--ink) 13%, transparent); color: var(--ink); }
 .fest-titel { margin: 18px 0 6px; }
 @media (max-width: 639px) { .voll-zeile .wahl-chip { padding: 5px 8px; } .voll-zeile .wahl-chips { gap: 5px; } .voll-zeile .plan-tag { flex-basis: 54px; } }
+
+/* Seiten Reisen, Training, Bücher, Haushalt */
+.seiten-kopf { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; padding-right: 50px; }
+.seiten-kopf > div { flex: 1; min-width: 150px; }
+.seiten-kopf .tag-titel { margin: 0; }
+.seiten-blatt { display: grid; gap: 0 16px; align-items: start; margin-top: 12px; }
+.seiten-spalte { min-width: 0; }
+.seiten-leiste { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.seiten-leiste .pille { text-decoration: none; }
+.karten-weg { margin-left: 8px; font-size: 13px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.dehnen { flex: 1; }
+.wieder { white-space: nowrap; }
+.kreis-knopf.klein.an { background: var(--f); border-color: var(--f); color: var(--card); }
+.dazu-feld { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+.dazu-feld input { flex: 1; min-width: 0; width: 100%; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card-2); }
+.dazu-feld .betrag { flex: 0 0 84px; }
+.dazu-feld .ziel-plus { flex: none; }
+.ideen { margin-top: 10px; }
+.seiten-blatt .wahl-chip.vorschlag, #ansicht > .karte .wahl-chip.vorschlag { padding: 7px 14px; }
+.weg-knopf { border: 0; background: none; color: var(--muted); font-size: 19px; line-height: 1; padding: 6px 8px; }
+.reise-wahl { display: flex; gap: 10px; overflow-x: auto; margin: 12px 0 18px; padding-bottom: 2px; }
+.reise-zeile { flex: 0 0 auto; display: grid; gap: 2px; min-width: 150px; padding: 11px 15px; text-align: left; border: 1px solid var(--line-2); border-radius: 16px; background: var(--card); }
+.reise-zeile[aria-pressed="true"] { border-color: var(--sora); box-shadow: inset 0 0 0 1px var(--sora); }
+.reise-kopf { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: flex-end; justify-content: space-between; }
+.reise-kopf h2 { margin: 0; font-family: var(--font-titel); font-weight: 400; font-size: 27px; line-height: 1.15; }
+.reise-kopf p { margin: 3px 0 0; }
+.notiz-karte textarea { width: 100%; border: 1px solid var(--line-2); border-radius: 12px; background: var(--card-2); padding: 10px 12px; resize: vertical; }
+.tage-chips { margin-bottom: 8px; }
+.uebung { display: flex; align-items: center; gap: 10px; min-height: 54px; }
+.uebung + .uebung { border-top: 1px solid var(--line); }
+.uebung .plan-titel { flex: 1; min-width: 0; }
+.uebung.voll .plan-titel { color: var(--muted); }
+.saetze-punkte { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; max-width: 50%; padding: 12px 4px 12px 10px; border: 0; background: none; }
+.saetze-punkte i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--matcha); }
+.saetze-punkte i.an { background: var(--matcha); }
+.einheit { padding: 9px 0; }
+.einheit + .einheit { border-top: 1px solid var(--line); }
+.laeuft { padding: 4px 0 10px; }
+.laeuft + .laeuft { border-top: 1px solid var(--line); padding-top: 12px; }
+.laeuft .plan-titel { width: 100%; margin-bottom: 8px; font-size: 17px; }
+.laeuft-unten { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+.laeuft-unten input { width: 74px; padding: 7px 9px; text-align: right; border: 1px solid var(--line-2); border-radius: 11px; background: var(--card-2); }
+.knopf.klein { padding: 6px 13px; font-size: 14px; }
+.plan-monat h4 { margin: 12px 0 0; font-size: 13.5px; font-weight: 600; color: var(--yamabuki); }
+.buch-wege { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.regal { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 5px; }
+.ruecken { width: 40px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; padding: 9px 0 7px; border: 0; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--f) 72%, var(--paper)); color: #10231f; box-shadow: inset 4px 0 0 rgba(0, 0, 0, .1); }
+:root[data-aussehen="hell"] .ruecken { background: color-mix(in srgb, var(--f) 80%, var(--paper)); color: #fff; }
+.ruecken span { flex: 1; min-height: 0; writing-mode: vertical-rl; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-titel); font-size: 14.5px; }
+.ruecken small { font-size: 11.5px; font-weight: 700; }
+.fenster h4 { margin: 0 0 4px; }
+@media (max-width: 899px) { .nur-breit { display: none !important; } }
+@media (min-width: 900px) {
+  .nur-schmal { display: none !important; }
+  .seiten-blatt.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seiten-kopf { padding-right: 0; }
+}
+@media (max-width: 899px) {
+  .seiten-kopf { flex-wrap: nowrap; }
+  .seiten-kopf > div { min-width: 0; }
+  .seiten-kopf > .knopf { padding: 7px 13px; font-size: 14px; white-space: nowrap; }
+}

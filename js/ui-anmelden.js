@@ -10,7 +10,7 @@
     'auth/user-not-found': 'E-Mail oder Passwort stimmt nicht.',
     'auth/email-already-in-use': 'Für diese E-Mail gibt es schon ein Konto. Melde dich an.',
     'auth/weak-password': 'Das Passwort braucht mindestens 6 Zeichen.',
-    'auth/network-request-failed': 'Keine Verbindung. Versuch es gleich noch mal.',
+    'auth/network-request-failed': 'Keine Verbindung. Versuch es gleich noch einmal.',
     'auth/operation-not-allowed': 'Neue Konten sind gesperrt. Melde dich mit deinem Konto an.',
     'auth/admin-restricted-operation': 'Neue Konten sind gesperrt. Melde dich mit deinem Konto an.',
   };
@@ -37,16 +37,16 @@
       if (!email.value.trim() || !pw.value) { fehler.textContent = 'Bitte E-Mail und Passwort eingeben.'; return; }
       try {
         await w.anmelden(email.value.trim(), pw.value);
-        melde('Angemeldet. Deine Sachen kommen gleich.');
+        melde('Angemeldet. Deine Einträge sind gleich da.');
         location.hash = '#/heute';
       } catch (e) {
-        fehler.textContent = FEHLER[e && e.code] || 'Das hat nicht geklappt. Versuch es noch mal.';
+        fehler.textContent = FEHLER[e && e.code] || 'Das hat nicht geklappt. Versuch es noch einmal.';
       }
     };
     pw.addEventListener('keydown', e => { if (e.key === 'Enter') los(); });
     const vergessen = async () => {
-      if (!email.value.trim()) { fehler.textContent = 'Trag oben deine E-Mail-Adresse ein, dann tippe noch mal.'; return; }
-      try { await w.passwortVergessen(email.value.trim()); fehler.textContent = 'Du bekommst eine E-Mail, mit der du ein neues Passwort setzt.'; } catch (e) { fehler.textContent = FEHLER[e && e.code] || 'Das hat nicht geklappt. Versuch es noch mal.'; }
+      if (!email.value.trim()) { fehler.textContent = 'Trag oben deine E-Mail-Adresse ein und tippe dann noch einmal.'; return; }
+      try { await w.passwortVergessen(email.value.trim()); fehler.textContent = 'Du bekommst eine E-Mail, mit der du ein neues Passwort setzt.'; } catch (e) { fehler.textContent = FEHLER[e && e.code] || 'Das hat nicht geklappt. Versuch es noch einmal.'; }
     };
     el.append(h('div', { class: 'karte formular' },
       h('p', { class: 'leise' }, 'Einmal pro Gerät. Danach sind deine Ziele, Gewohnheiten und To-dos hier, und alle Geräte bleiben gleich.'),

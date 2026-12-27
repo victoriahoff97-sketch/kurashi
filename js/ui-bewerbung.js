@@ -111,7 +111,7 @@
         letzte ? null : h('button', { class: 'link', onclick: () => schrittFenster(z) }, '＋ Schritt'),
         z.stufe >= 1 && !letzte ? h('button', { class: 'link', onclick: () => terminFenster(z) }, g ? terminText(g) : '＋ Gesprächstermin') : null,
         z.stufe >= 1 && !letzte ? h('button', { class: 'link', onclick: () => tun((st, j) => B().absage(st, z.id, j)) }, 'Absage bekommen') : null,
-        stufe === 'stelle' ? h('button', { class: 'link', onclick: () => { tun((st, j) => B().abschliessen(st, z.id, { ausgang: 'passt' }, j)); melde('Weggelegt. Auch das ist eine Entscheidung.'); } }, 'Passt nicht zu mir') : null),
+        stufe === 'stelle' ? h('button', { class: 'link', onclick: () => { tun((st, j) => B().abschliessen(st, z.id, { ausgang: 'passt' }, j)); melde('Beiseitegelegt. Auch das ist eine Entscheidung.'); } }, 'Passt nicht zu mir') : null),
       h('div', { class: 'reihe-knoepfe' }, letzte
         ? h('button', { class: 'knopf haupt', onclick: () => rueckblickFenster(z) }, 'Kurzer Rückblick')
         : h('button', { class: 'knopf' + (fertig ? ' haupt' : ''), onclick: () => tun((st, j) => B().weiter(st, z.id, j)) }, weiterText(z))));

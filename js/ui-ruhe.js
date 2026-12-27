@@ -33,7 +33,7 @@
     const karten = h('input', { type: 'number', inputmode: 'numeric', min: '1', max: '15', value: alt ? alt.karten : KU.ruhe.KARTEN });
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const start = () => {
-      if (!bis.value || bis.value < heute) { fehler.textContent = 'Bitte ein Datum wählen, das noch kommt.'; return; }
+      if (!bis.value || bis.value < heute) { fehler.textContent = 'Bitte ein Datum in der Zukunft wählen.'; return; }
       const j = app().jetzt();
       const n = Math.max(1, Math.min(15, Math.round(Number(karten.value)) || KU.ruhe.KARTEN));
       schliesse();
@@ -110,7 +110,7 @@
     return h('div', { class: 'karte kopf-leeren' }, h('h3', {}, 'Kopf leeren', h('a', { class: 'link', href: '#/aufgaben' }, 'zum Braindump ›')),
       KU.uiKopf.feld(),
       liste.map(zeile),
-      h('p', { class: 'leise' }, liste.length ? 'Ist abgelegt. Du musst es dir nicht merken.' : 'Schreib oder sprich es ein, dann musst du es dir nicht mehr merken.'));
+      h('p', { class: 'leise' }, liste.length ? 'Gut aufgehoben.' : 'Schreib es auf oder sprich es ein, dann ist es gut aufgehoben.'));
   }
 
   root.KU.uiRuhe = { angebot, einrichten, ruhtZeile, karteEinstellungen, kurzTag, vollNamen, kopfLeeren };

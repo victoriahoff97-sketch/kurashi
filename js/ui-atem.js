@@ -65,7 +65,7 @@
       wahlArt.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === art)));
       wahlLaenge.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === laenge)));
       el.classList.toggle('laeuft', ms >= 0);
-      if (ms < 0) { wort.textContent = 'Mach es dir bequem'; rest.textContent = navigator.vibrate && innerWidth < 900 ? 'Augen zu geht auch, das Handy tippt dich an.' : 'Die Seerose zeigt dir den Takt.'; return; }
+      if (ms < 0) { wort.textContent = 'Mach es dir bequem'; rest.textContent = navigator.vibrate && innerWidth < 900 ? 'Du kannst die Augen schließen, das Handy gibt dir den Takt.' : 'Die Seerose zeigt dir den Takt.'; return; }
       const l = KU.atem.lage(ms, laenge, art);
       if (l.fertig) {
         fertig = true;

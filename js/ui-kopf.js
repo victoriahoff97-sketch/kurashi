@@ -16,7 +16,7 @@
   }
 
   function meldung(r) {
-    if (r.anzahl === 1) return r.heute ? 'Steht heute.' : 'Liegt im Braindump. Du musst es dir nicht merken.';
+    if (r.anzahl === 1) return r.heute ? 'Steht heute.' : 'Gut aufgehoben im Braindump.';
     return r.anzahl + ' Sachen im Braindump' + (r.heute ? ', ' + r.heute + (r.heute === 1 ? ' steht heute.' : ' stehen heute.') : '. Dein Kopf ist frei.');
   }
   function ablegen(text, dazu) {
@@ -27,7 +27,7 @@
 
   // dazu: () => Felder für alle, etwa der gewählte Bereich; danach: läuft vor dem Ablegen (Fenster schließen)
   function feld({ dazu, danach, zeilen = 2 } = {}) {
-    const f = h('textarea', { rows: zeilen, placeholder: 'Was geht dir im Kopf herum? Eine Sache pro Zeile.', 'aria-label': 'Was geht dir im Kopf herum? Eine Sache pro Zeile.' });
+    const f = h('textarea', { rows: zeilen, placeholder: 'Was geht dir durch den Kopf? Ein Gedanke je Zeile.', 'aria-label': 'Was geht dir durch den Kopf? Ein Gedanke je Zeile.' });
     f.value = entwurf;
     const vorschau = h('div', { class: 'kopf-vorschau', 'aria-live': 'polite' });
     const knopf = h('button', { class: 'knopf haupt', onclick: () => {

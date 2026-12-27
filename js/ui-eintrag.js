@@ -155,7 +155,7 @@
     function zeigen() {
       for (const z of [...haupt, ...mehr]) z.el.hidden = !!z.nur && !z.nur();
       const rolle = f.rolle.wert();
-      erklaerung.textContent = rolle === 'aufgabe' ? 'Muss halt gemacht werden: Katzenklo, Bad, Papierkram.' : rolle === 'termin' ? 'Findet statt, ob ich will oder nicht: Buchclub, Arzt, Besuch. Bleibt danach nicht als Rückstand stehen.' : 'Bringt mich dahin, wer ich sein will: Laufen, Japanisch, Date Night.';
+      erklaerung.textContent = rolle === 'aufgabe' ? 'Was erledigt sein will: Katzenklo, Bad, Papierkram.' : rolle === 'termin' ? 'Steht fest im Kalender: Buchclub, Arzt, Besuch. Danach ist er einfach vorbei.' : 'Was dich dahin bringt, wo du hinwillst: Laufen, Japanisch, Date Night.';
       naechstes.textContent = '';
       datumFeld.firstChild.textContent = f.wann.value === 'bis' ? 'Spätestens bis' : 'Datum';
       if (w('bis')() && f.datum.value) {
@@ -175,7 +175,7 @@
       }
       const tu = turnusLesen();
       if (!tu || einmal()) return;
-      if (tu.tage && !tu.tage.length) { naechstes.textContent = 'Tippe mindestens einen Wochentag an.'; return; }
+      if (tu.tage && !tu.tage.length) { naechstes.textContent = 'Wähle mindestens einen Wochentag.'; return; }
       const probe = { id: e.id || '-', aktiv: true, turnus: Object.assign(tu, { seit: heute }), ab: f.ab.value || null, spielraum: Number(f.spielraum.value) };
       const gestern = KU.zeit.plusTage(heute, -1);
       const l = KU.turnus.lage(KU.daten.leer(), probe, gestern);
@@ -204,11 +204,11 @@
       } else {
         const n = wann === 'woche' ? Math.round(Number(f.proWoche.value)) : abstandTage();
         if ((wann === 'woche' || wann === 'tage') && !(n >= 1)) return stopp('Wie oft? Bitte eine Zahl ab 1.');
-        if (wann === 'woche' && n > 7) return stopp('Pro Woche geht höchstens 7.');
+        if (wann === 'woche' && n > 7) return stopp('Pro Woche sind höchstens 7 möglich.');
         if (wann === 'tage' && f.zuletzt.validity.badInput) return stopp('Das Datum bei „Zuletzt gemacht“ ist noch nicht vollständig.');
         if (wann === 'tage' && f.zuletzt.value > heute) return stopp('„Zuletzt gemacht“ kann nicht in der Zukunft liegen.');
         const tu = turnusLesen();
-        if (tu && tu.tage && !tu.tage.length) return stopp('Tippe mindestens einen Wochentag an.');
+        if (tu && tu.tage && !tu.tage.length) return stopp('Wähle mindestens einen Wochentag.');
         if (tu) {
           // Nur ein geänderter Turnus fängt heute neu an – sonst wäre Altes plötzlich überfällig
           const { seit, ...alt } = t;
@@ -216,7 +216,7 @@
           const gleich = (x, y) => kern(x) === kern(y);
           tu.seit = seit && gleich(tu, alt) ? seit : heute;
         }
-        if (f.imTracker.checked && !e.imTracker && KU.tracker.reihen(app().state).length >= KU.tracker.MAX_REIHEN) return stopp('Auf der Monatsseite sind schon 8 Reihen. Nimm erst eine andere heraus.');
+        if (f.imTracker.checked && !e.imTracker && KU.tracker.reihen(app().state).length >= KU.tracker.MAX_REIHEN) return stopp('Auf der Monatsseite sind schon 8 Reihen. Nimm zuerst eine andere heraus.');
         const vorlauf = ['jahr', 'monatstag', 'monatwtag'].includes(wann) ? Number(f.vorlauf.value) : 0;
         Object.assign(felder, { art: e.art === 'mensch' ? 'mensch' : 'gewohnheit', termin: null, frist: false, frosch: false, turnus: tu, proWoche: wann === 'woche' ? n : null, alleTage: wann === 'tage' ? n : null, ab: abWert(),
           vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: tu && !ist && wann !== 'jahr' ? Number(f.spielraum.value) : 0, darfAusfallen: !!tu && wann !== 'monatfrei' && f.darfAusfallen.checked,
@@ -303,7 +303,7 @@
     const t = String(textWert || '').trim();
     if (!t) return;
     app().aendern(s => KU.daten.eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: t, termin: termin || null }, dazu), app().jetzt()).state);
-    melde(!termin ? 'Liegt im Braindump. Du musst es dir nicht merken.' : dazu.frist ? 'Spätestens ' + wannLang(termin) : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den To-dos') : 'Geplant für ' + wannLang(termin));
+    melde(!termin ? 'Gut aufgehoben im Braindump.' : dazu.frist ? 'Spätestens ' + wannLang(termin) : termin === app().heute() ? 'Steht heute bei ' + (dazu.verabredung ? 'den Terminen' : 'den To-dos') : 'Geplant für ' + wannLang(termin));
   }
 
   // Text + Wann: heute, morgen, übermorgen, ein Datum oder irgendwann
@@ -355,7 +355,7 @@
     const wahl = (art, text, erklaerung) => h('button', { class: 'wahl-knopf', onclick: () => { schliesse(); art === 'ziel' ? zielFormular({ bereich: bereich || null }) : formular(Object.assign({ art, bereich: bereich || null }, art === 'geburtstag' ? { art: 'gewohnheit', pflicht: true, titel: 'Geburtstag ', turnus: { art: 'jahr' }, vorlauf: 28, darfAusfallen: true } : art === 'termin' ? { art: 'aufgabe', verabredung: true, termin: app().heute() } : {})); } },
       h('strong', {}, text), h('span', { class: 'leise' }, erklaerung));
     oeffne([h('div', { class: 'wahl' },
-      wahl('aufgabe', 'To-do', 'muss halt gemacht werden: einmal, mittwochs, jeden Monat …'),
+      wahl('aufgabe', 'To-do', 'was erledigt sein will: einmal, mittwochs, jeden Monat …'),
       wahl('gewohnheit', 'Gewohnheit', 'bringt mich dahin, wer ich sein will'),
       wahl('termin', 'Termin', 'findet statt: Buchclub, Arzt, Besuch – einmal oder regelmäßig'),
       wahl('geburtstag', 'Geburtstag oder Jahrestag', 'jedes Jahr am selben Tag, mit Erinnerung vorher'),
@@ -428,7 +428,7 @@
       return h('div', { class: 'karte bereich-karte', style: { '--f': 'var(--' + (b ? b.farbe : 'cha') + ')' } },
         h('h3', {}, b ? h('button', { class: 'bereich-name', onclick: () => bereichFormular(b), title: 'Bereich bearbeiten' }, b.name, b.alltag === false ? h('span', { class: 'leise' }, ' · Projekt') : null) : 'Ohne Bereich',
           h('button', { class: 'knopf klein', 'aria-label': 'Hinzufügen zu ' + (b ? b.name : 'ohne Bereich'), onclick: () => neuIn(id) }, '＋')),
-        teile.length ? teile : h('p', { class: 'leise' }, 'Noch nichts. Mit ＋ legst du etwas an.'));
+        teile.length ? teile : h('p', { class: 'leise' }, 'Noch leer. Mit ＋ legst du etwas an.'));
     };
     if (KU.uiPlan) { const g = KU.uiPlan.vorschlagsKarte(); if (g) el.append(g); const w = KU.uiPlan.abgelehnteLink(); if (w) el.append(w); }
     for (const b of s.einstellungen.bereiche) el.append(karteFuer(b));
@@ -441,7 +441,7 @@
         app().aendern(st => { st = KU.daten.kopie(st); st.einstellungen.reihengroesse[i] = n; st.einstellungen.geaendert = app().jetzt().getTime(); return st; });
       } }))));
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Karten pro Tag'), groesse,
-      h('p', { class: 'leise' }, 'Gilt ab dem nächsten Tag (die heutige Reihe steht schon).')));
+      h('p', { class: 'leise' }, 'Gilt ab morgen, der heutige Tag steht schon.')));
     el.append(KU.uiTag.karteZeiten(), KU.uiRuhe.karteEinstellungen(), KU.uiTag.karteEinstellungen());
     const widget = KU.uiTag.widgetKarte();
     if (widget) el.append(widget);

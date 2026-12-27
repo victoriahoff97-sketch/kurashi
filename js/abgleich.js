@@ -5,7 +5,7 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
 
-  const LISTEN = ['eintraege', 'erledigt', 'ziele'];
+  const LISTEN = ['eintraege', 'erledigt', 'ziele', 'stuecke'];
   const KARTEN = ['tage', 'monate'];
   const neuer = (a, b) => ((a && a.geaendert) || 0) >= ((b && b.geaendert) || 0) ? a : b;
 
@@ -71,7 +71,7 @@
     const s = daten().kopie(lokal);
     const neuesGeraet = fern.einstellungen && ohneBereiche(lokal.einstellungen) && !ohneBereiche(fern.einstellungen);
     for (const k of LISTEN) {
-      const m = new Map(s[k].map(x => [x.id, x]));
+      const m = new Map((s[k] || []).map(x => [x.id, x]));
       for (const f of fern[k] || []) m.set(f.id, m.has(f.id) ? neuer(m.get(f.id), f) : f);
       s[k] = [...m.values()];
     }
@@ -87,7 +87,7 @@
 
   function datensaetze(state) {
     const aus = [];
-    for (const k of LISTEN) for (const x of state[k]) aus.push({ sammlung: k, id: x.id, geaendert: x.geaendert || 0, daten: x });
+    for (const k of LISTEN) for (const x of state[k] || []) aus.push({ sammlung: k, id: x.id, geaendert: x.geaendert || 0, daten: x });
     for (const k of KARTEN) for (const [schl, x] of Object.entries(state[k])) aus.push({ sammlung: k, id: schl, geaendert: x.geaendert || 0, daten: x });
     aus.push({ sammlung: 'einstellungen', id: 'haupt', geaendert: state.einstellungen.geaendert || 0, daten: state.einstellungen });
     return aus;

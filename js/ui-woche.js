@@ -31,7 +31,7 @@
     };
     zeichne();
     const nochmal = () => deineTage(von, zu);
-    oeffne([h('p', { class: 'leise' }, 'Tippe an, was ansteht. Hinter ＋ steht Seltenes wie Schulung oder Frist.'), liste,
+    oeffne([h('p', { class: 'leise' }, 'Wähle, was ansteht. Hinter ＋ findest du Seltenes wie Schulung oder Frist.'), liste,
       h('h3', { class: 'fest-titel' }, 'Feste Zeiten'),
       KU.tagesart.alle(app().state).length ? null : h('p', { class: 'leise' }, 'Zum Beispiel Dienst von 7 bis 15 Uhr. Steht dann schmal und grau auf Heute.'),
       eintraege(nochmal),
@@ -77,7 +77,7 @@
     if (!montag) return null;
     const fertig = () => app().aendern(s => KU.tagesart.gefragt(s, montag, app().jetzt()));
     return h('div', { class: 'karte planen' }, h('h3', {}, 'Deine neue Woche'),
-      h('p', { class: 'leise' }, 'Homeoffice oder Büro, feste Zeiten, was sonst ansteht. Dauert eine Minute.'),
+      h('p', { class: 'leise' }, 'Homeoffice oder Büro, feste Zeiten, was sonst ansteht. In einer Minute erledigt.'),
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: fertig }, 'Diesmal nicht'),
         h('button', { class: 'knopf haupt', onclick: () => deineTage(montag, () => { fertig(); melde('Deine Woche steht.'); }) }, 'Woche ansehen')));
   }

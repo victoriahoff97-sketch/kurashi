@@ -256,7 +256,7 @@
     const tag = zeit().tagUndStunde(jetzt).tag;
     const u = state.eintraege.find(e => e.id === unterId);
     let s = daten().erledigen(state, unterId, jetzt, opt);
-    if (u && u.gruppe && !rhythmus().heuteErledigt(s, u.gruppe, tag)) s = daten().erledigen(s, u.gruppe, jetzt, { mini: !!opt.mini });
+    if (u && u.gruppe && state.eintraege.some(e => e.id === u.gruppe) && !rhythmus().heuteErledigt(s, u.gruppe, tag)) s = daten().erledigen(s, u.gruppe, jetzt, { mini: !!opt.mini });
     return s;
   }
 

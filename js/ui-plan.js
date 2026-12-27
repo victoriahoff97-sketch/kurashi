@@ -110,7 +110,7 @@
     block('Mit Frist', a.fristen);
     block('Fester Termin', zeigen, a.spaeter.length - zeigen.length);
     block('Irgendwann', a.irgendwann);
-    if (!a.anzahl) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, legst du hier ab, ohne dass es schon einen Tag braucht.')));
+    if (!a.anzahl) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, findet hier seinen Platz, auch ohne Datum.')));
     const fertig = KU.reihe.zuletztErledigt(s, heute, 14);
     if (fertig.length) {
       el.append(h('div', { class: 'karte' },
@@ -119,7 +119,7 @@
           h('button', { class: 'kreis-knopf klein an', 'aria-label': 'Doch nicht erledigt: ' + x.eintrag.titel, onclick: () => app().aendern(st => KU.daten.rueckgaengig(st, x.eintrag.id, x.tag, app().jetzt())) }, '✓'),
           h('span', { class: 'plan-titel' }, x.eintrag.titel))) : null));
     }
-    el.append(h('p', { class: 'leise klein' }, 'Titel antippen: bearbeiten, Datum geben oder entfernen ·Kreis: erledigt · „→ Heute“ holt sie in den heutigen Tag.'));
+    el.append(h('p', { class: 'leise klein' }, 'Der Titel öffnet das To-do, der Kreis hakt es ab, „→ Heute“ holt es in den Tag.'));
   }
 
   // Ein Knopf neben der Überschrift statt einer Reihe je Bereich; gewählt steht der Bereich darauf
@@ -161,8 +161,8 @@
       gruppen.get(name).push(x);
     }
     for (const [name, xs] of gruppen) el.append(h('div', { class: 'karte' }, h('h3', {}, name), xs.map(zeile)));
-    if (!liste.length) el.append(h('p', { class: 'leise' }, 'Hier erscheinen Termine, feste Tage und alles, was seltener als alle paar Tage dran ist.'));
-    el.append(h('p', { class: 'leise klein' }, 'Titel antippen: bearbeiten oder verschieben · Kreis: schon erledigt. Wöchentliches steht hier nur für die nächsten 14 Tage.'),
+    if (!liste.length) el.append(h('p', { class: 'leise' }, 'Hier stehen deine Termine und alles, was in nächster Zeit wiederkommt.'));
+    el.append(h('p', { class: 'leise klein' }, 'Der Titel öffnet den Eintrag, der Kreis hakt ihn ab. Wöchentliches reicht hier zwei Wochen voraus.'),
       h('button', { class: 'link', onclick: () => { ganzesJahr = !ganzesJahr; app().zeichnen(); } }, ganzesJahr ? 'Nur 2 Monate zeigen' : 'Das ganze Jahr zeigen'),
       klein ? h('button', { class: 'link', onclick: () => { kleinkram = !kleinkram; app().zeichnen(); } }, kleinkram ? 'Haushalts-Unterpunkte ausblenden' : 'Haushalts-Unterpunkte zeigen (' + klein + ')') : null);
   }

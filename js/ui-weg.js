@@ -30,7 +30,7 @@
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const ok = () => {
       const tage = f.tage.wert();
-      if (!tage.length) { fehler.textContent = 'Tippe mindestens einen Tag an.'; return; }
+      if (!tage.length) { fehler.textContent = 'Wähle mindestens einen Tag.'; return; }
       const felder = { id: v.id, titel: v.titel, platz: f.platz.value, mini: f.mini.value, wenn: f.wenn.value, dann: f.dann.value, tage,
         schritte: zeilen.filter(z => z.feld.value.trim()).map(z => ({ id: z.x.id, titel: z.feld.value, atmen: z.x.atmen })) };
       schliesse();
@@ -39,7 +39,7 @@
       melde(felder.schritte.length ? 'Los geht es mit einem kleinen Schritt.' : 'Los geht es, ganz klein.');
     };
     const feld = (name, el) => h('label', { class: 'feld' }, h('span', {}, name), el);
-    oeffne([h('p', { class: 'leise' }, 'Ist schon ausgefüllt. Ändere nur, was nicht passt.'),
+    oeffne([h('p', { class: 'leise' }, 'Ein Vorschlag. Pass an, was dir nicht gefällt.'),
       h('div', { class: 'feld' }, h('span', {}, '1. Vorbereiten: jeden Tag nur eins davon'), liste, h('button', { type: 'button', class: 'link', onclick: () => dazu({}).focus() }, '＋ Schritt')),
       feld('2. Klein anfangen: das reicht am Anfang', f.mini),
       h('div', { class: 'feld' }, h('span', {}, '3. Danach normal, an diesen Tagen'), f.tage.el),
@@ -54,7 +54,7 @@
   function angebot() {
     const art = KU.weg.anbieten(app().state, app().heute());
     if (!art) return null;
-    const text = { training: 'Erst ein paar Tage vorbereiten, dann ganz klein anfangen. Jeder Schritt zählt.', runterkommen: 'Jeden Abend ein paar ruhige Atemzüge, das Handy macht mit.' }[art];
+    const text = { training: 'Erst ein paar Tage vorbereiten, dann ganz klein anfangen. Jeder Schritt zählt.', runterkommen: 'Jeden Abend ein paar ruhige Atemzüge, das Handy begleitet dich.' }[art];
     return h('div', { class: 'karte planen' }, h('h3', {}, KU.weg.ARTEN[art].name + ' Schritt für Schritt'), h('p', { class: 'leise' }, text),
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => tun((s, j) => KU.weg.ablehnen(s, art, j)) }, 'Nein danke'),
         h('button', { class: 'knopf haupt', onclick: () => formular(art) }, 'Ansehen')));

@@ -61,7 +61,7 @@
           () => { app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), { mini: true })); melde('Ein bisschen zählt auch.'); }))),
         h('span', {}, x.titel))),
       faellig.length > SICHTBAR && !alle.has(e.id) ? h('button', { class: 'link unter-mehr', onclick: () => { alle.add(e.id); app.zeichnen(); } }, '+ ' + (faellig.length - SICHTBAR) + ' weitere') : null,
-      !faellig.length ? h('div', { class: 'unter leise' }, 'Heute ist nichts weiter fällig.') : null);
+      !faellig.length ? h('div', { class: 'unter leise' }, 'Für heute ist hier alles getan.') : null);
   }
 
   // Warum es heute hier steht: Vorlauf, liegen geblieben, einmal im Monat
@@ -123,11 +123,11 @@
       h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt' },
         erledigt ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); zurueck(e, tag); } }) : e.atmen ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); haken(e, tag, {}, true); } }) : {}), erledigt ? (warMini ? '·' : '✓') : e.verabredung ? '✓' : ''),
       h('div', { class: 'zeile-text' },
-        h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : null),
+        h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : erledigt ? null : KU.uiSeiten.zurKarte(e, halt)),
         unter || (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) ? h('div', { class: 'unter' }, (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) || unter) : null,
         hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (istZu(e.id, tag) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
       erledigt ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Heute nicht. Kommt wieder, wenn es noch dran ist', html: SPAETER,
-        onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); melde('Heute nicht. Kommt von selbst wieder.'); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); } }), griff);
+        onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); melde('Für heute beiseitegelegt. Es meldet sich wieder.'); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); } }), griff);
     const aussen = hatKinder ? h('div', { class: 'sammel', style: { '--f': 'var(--' + farbe + ')' } }, zeile, unterliste(e, tag)) : zeile;
     aussen.setAttribute('data-id', e.id);
     if (erledigt) aussen.setAttribute('data-fertig', '');
@@ -140,7 +140,7 @@
     const app = KU.app;
     const bereiche = app.state.einstellungen.bereiche || [];
     let gewaehlt = null;
-    const titel = h('input', { type: 'text', placeholder: 'Etwas anderes, z. B. Einkaufen', 'aria-label': 'Was hast du noch gemacht?' });
+    const titel = h('input', { type: 'text', placeholder: 'Etwas anderes, z. B. Einkaufen', 'aria-label': 'Was hast du noch geschafft?' });
     const chips = bereiche.map(b => h('button', { class: 'chip', style: farbStil(b.farbe), 'aria-pressed': 'false', onclick: ev => {
       gewaehlt = gewaehlt === b.id ? null : b.id;
       chips.forEach(c => c.setAttribute('aria-pressed', String(c === ev.currentTarget && !!gewaehlt)));
@@ -148,7 +148,7 @@
     const speichern = () => {
       const t = titel.value.trim();
       if (!t) return titel.focus();
-      if (!gewaehlt) return melde('Wähl noch den Bereich.');
+      if (!gewaehlt) return melde('Zu welchem Bereich gehört es?');
       KU.dom.schliesse();
       app.aendern(st => KU.daten.freiErledigt(st, { titel: t, bereich: gewaehlt }, app.jetzt()));
       melde('✓ ' + t);
@@ -208,7 +208,7 @@
         i > 0 ? wahl('Weiter nach oben', () => nach(sp, name(nachbarn[i - 1]))) : null,
         i < nachbarn.length - 1 ? wahl('Weiter nach unten', () => nach(sp, nachbarn[i + 2] ? name(nachbarn[i + 2]) : null)) : null,
         sp === 'eins' ? null : [['Eine Spalte nach links', -1], ['Eine Spalte nach rechts', 1]].map(([text, d]) => { const s = SPALTEN[SPALTEN.indexOf(sp) + d]; return s ? wahl(text, () => nach(s, null)) : null; })),
-      h('p', { class: 'leise' }, 'Oder am kleinen Balken halten und ziehen.'),
+      h('p', { class: 'leise' }, 'Du kannst es auch am kleinen Balken ziehen.'),
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => { KU.dom.schliesse(); setze(KU.kaesten.zuruecksetzen(KU.kaesten.lesen(), breit())); } }, 'Alles wie am Anfang'))], NAMEN[id]);
     };
     return h('section', { class: 'kasten k-' + id, 'data-kasten': id }, KU.uiZiehen.kastenGriff({ name: NAMEN[id], ablegen: nach, tippen: wohin }), inhalt);
@@ -243,8 +243,8 @@
       if (vorher !== zeit) melde('Steht ab jetzt bei „' + bloecke.find(b => b.id === zeit).name + '“.');
     };
     const wohin = e => KU.dom.oeffne([h('div', { class: 'wahl' }, bloecke.map(b => h('button', { class: 'wahl-knopf' + (b.liste.includes(e) ? ' an' : ''), onclick: () => { KU.dom.schliesse(); if (!b.liste.includes(e)) ablegen(e)(b.id, null); } }, h('strong', {}, b.name)))),
-      h('p', { class: 'leise' }, 'Oder am Griff halten und an die richtige Stelle ziehen.'),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => { const x = s.eintraege.find(y => y.id === e.id); KU.dom.schliesse(); KU.uiEintrag.formular(x); } }, 'Bearbeiten'))], 'Wann machst du das?');
+      h('p', { class: 'leise' }, 'Du kannst es auch am Griff an die richtige Stelle ziehen.'),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => { const x = s.eintraege.find(y => y.id === e.id); KU.dom.schliesse(); KU.uiEintrag.formular(x); } }, 'Bearbeiten'))], 'Wann passt es am besten?');
     const griff = e => KU.uiZiehen.griff({ name: e.titel, ablegen: ablegen(e), tippen: () => wohin(e) });
 
     // Erst, was ich will (farbige Karten), dann, was halt sein muss (schmale Zeilen)
@@ -267,7 +267,7 @@
     const fest = KU.tagesart.fuer(s, tag).filter(x => x.von).map(x => h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.festeZeiten(() => KU.dom.schliesse()) }, h('span', { class: 'fest-uhr' }, x.von + (x.bis ? ' – ' + x.bis : '')), h('span', {}, x.name)));
     const n = ruht.length;
     const oben = termine.length || fest.length ? [h('div', { class: 'tag-abschnitt' }, 'Termine'), fest, termine] : null;
-    const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Alles für heute ist geschafft. Fertig ist fertig.' : n ? 'Heute muss nichts. Das ist völlig in Ordnung.' : 'Noch nichts da. Leg mit „＋ Gewohnheit“ etwas an.'),
+    const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : n ? 'Heute steht nichts an. Genieß den Tag.' : 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.'),
       n ? h('button', { class: 'link ruht-knopf', 'aria-expanded': String(zeigeRuhende), onclick: () => { ruhendeZeigen = zeigeRuhende ? null : tag; KU.app.zeichnen(); } }, (n === 1 ? '1 Sache ruht heute' : n + ' Sachen ruhen heute') + (zeigeRuhende ? ' ▴' : ' ▾')) : null,
       n && zeigeRuhende ? h('div', { class: 'ruhende' }, KU.anfang.nachTageszeit(ruht).map(e => karte(e, tag, false))) : null];
     if (!breit()) return { tag: [h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' }, oben, bloecke.map(block), unten), aktionen] };
@@ -326,7 +326,7 @@
       const n = KU.monatsziele.liste(s, planMonat).length;
       oben.append(h('div', { class: 'karte planen' },
         h('h3', {}, KU.zeit.monatName(planMonat) + ' planen'),
-        h('p', { class: 'leise' }, n ? n + (n === 1 ? ' Monatsziel steht. Noch was?' : ' Monatsziele stehen. Noch was?') : 'Was willst du im ' + KU.zeit.monatName(planMonat) + ' schaffen?'),
+        h('p', { class: 'leise' }, n ? n + (n === 1 ? ' Monatsziel steht. Noch eins?' : ' Monatsziele stehen. Noch eins?') : 'Was willst du im ' + KU.zeit.monatName(planMonat) + ' schaffen?'),
         h('div', { class: 'reihe-knoepfe' },
           h('button', { class: 'link', onclick: () => app.aendern(st => KU.monatsziele.geplant(st, planMonat, app.jetzt())) }, 'Fertig geplant'),
           h('button', { class: 'knopf haupt', onclick: () => KU.uiMonat.monatszielFormular(planMonat) }, '＋ Monatsziel'))));

@@ -12,14 +12,14 @@
 
   function batterieZeichen(tag) {
     const st = KU.batterie.stufe(app().state, tag);
-    return h('button', { class: 'batterie b-' + st, 'aria-label': 'Batterie: ' + nameVon(st) + ', ändern', title: 'Wie viel geht heute?', onclick: () => batterieFenster(tag) },
+    return h('button', { class: 'batterie b-' + st, 'aria-label': 'Batterie: ' + nameVon(st) + ', ändern', title: 'Wie viel Kraft hast du heute?', onclick: () => batterieFenster(tag) },
       h('span', { class: 'batterie-bild', html: bild(st) }), h('span', { class: 'batterie-name' }, nameVon(st)));
   }
 
   // Tablet: ein eigenes Kästchen, die drei Stufen direkt zum Antippen
   function akku(tag) {
     const jetzt = KU.batterie.stufe(app().state, tag);
-    return h('div', { class: 'karte akku' }, h('h3', {}, 'Wie viel geht heute?'), h('div', { class: 'akku-stufen', role: 'group', 'aria-label': 'Batterie' }, KU.batterie.STUFEN.map(([id, name, text]) =>
+    return h('div', { class: 'karte akku' }, h('h3', {}, 'Wie viel Kraft hast du heute?'), h('div', { class: 'akku-stufen', role: 'group', 'aria-label': 'Batterie' }, KU.batterie.STUFEN.map(([id, name, text]) =>
       h('button', { class: 'akku-stufe b-' + id, 'aria-pressed': String(id === jetzt), title: text, onclick: () => { if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt())); } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, name)))));
   }
 
@@ -29,7 +29,7 @@
       schliesse();
       if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt()));
     } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, h('strong', {}, name), h('span', { class: 'leise' }, text))))),
-      h('p', { class: 'leise' }, 'Gilt nur für heute. Was ruht, kommt von selbst wieder.')], 'Wie viel geht heute?');
+      h('p', { class: 'leise' }, 'Gilt nur für heute. Was ruht, meldet sich wieder.')], 'Wie viel Kraft hast du heute?');
   }
 
   // Ring, der sich füllt; anteil 0…1
@@ -51,7 +51,7 @@
   function karteEinstellungen() {
     const name = (liste, id) => liste.find(x => x[0] === id)[1];
     return h('div', { class: 'karte' }, h('h3', {}, 'Kleine Haken'),
-      h('p', { class: 'leise' }, 'Dinge unter 30 Sekunden, ohne Ziel und ohne Zählen. Tippe einen an, um ihn zu ändern.'),
+      h('p', { class: 'leise' }, 'Kleine Handgriffe ohne Ziel und ohne Zählen. Antippen öffnet sie.'),
       KU.kleines.alle(app().state).map(x => h('button', { class: 'fest-eintrag', onclick: () => hakenFormular(x) }, h('strong', {}, x.name),
         h('span', { class: 'leise' }, name(KU.anfang.ZEITEN, x.zeit) + (x.wann === 'immer' ? '' : ' · ' + name(KU.kleines.WANN, x.wann))))),
       h('button', { class: 'knopf', onclick: () => hakenFormular() }, '＋ Kleiner Haken'));
@@ -94,8 +94,8 @@
   function widgetFenster() {
     const inhalt = h('div', { class: 'widget-fenster', 'aria-live': 'polite' });
     const hilfe = () => [h('strong', {}, 'Kommt keine Frage oder kein Widget?'),
-      h('p', {}, 'Öffne die Rechte von Kurashi und erlaube „Startbildschirm-Verknüpfungen“, falls es dort steht. Dann hierher zurück und noch mal versuchen.'),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => KU.ablage.rechteOeffnen() }, 'Rechte öffnen'), h('button', { class: 'knopf haupt', onclick: fragen }, 'Noch mal versuchen'))];
+      h('p', {}, 'Öffne die Rechte von Kurashi und erlaube „Startbildschirm-Verknüpfungen“, falls es dort steht. Komm dann hierher zurück und versuch es noch einmal.'),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => KU.ablage.rechteOeffnen() }, 'Rechte öffnen'), h('button', { class: 'knopf haupt', onclick: fragen }, 'Noch einmal versuchen'))];
     function fragen() {
       const fragt = KU.ablage.widgetAnlegen();
       inhalt.replaceChildren(h('p', {}, fragt ? 'Dein Handy fragt gleich nach. Tippe dort auf „Hinzufügen“.' : 'Dein Startbildschirm lässt sich von der App aus nicht füllen.'),

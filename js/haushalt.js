@@ -1,0 +1,65 @@
+// Haushalt: wann war etwas zuletzt dran, wann ungefähr wieder. Nutzt die vorhandenen Einträge, zählt und bewertet nichts.
+// Dazu gehört, was in einer Sammelkarte steckt oder im selben Bereich liegt und einen Abstand hat.
+(function (root) {
+  const inNode = typeof module !== 'undefined' && module.exports;
+  const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
+  const ALLTAG = 7; // was öfter dran ist, steht zugeklappt für sich
+
+  const sammelkarte = state => state.eintraege.find(e => e.aktiv && !e.gruppe && state.eintraege.some(x => x.aktiv && x.gruppe === e.id)) || state.eintraege.find(e => e.aktiv && e.schluessel === 'haushalt') || null;
+  const bereichVon = state => { const k = sammelkarte(state); return k ? k.bereich : (state.einstellungen.bereiche.find(b => /haushalt|zuhause/i.test(b.name)) || {}).id || null; };
+
+  function dazu(state) {
+    const karte = sammelkarte(state);
+    const bereich = bereichVon(state);
+    return state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && (e.gruppe || (bereich && e.bereich === bereich && e !== karte)) && (e.alleTage || e.turnus) && !e.zaehler);
+  }
+
+  function zeile(state, e, heute) {
+    const z = mod('zeit'), letzte = mod('rhythmus').letzte(state, e.id);
+    const vor = letzte ? Math.max(0, z.abstand(letzte, heute)) : null;
+    let naechstes = null;
+    if (e.turnus) naechstes = mod('turnus').kommende(state, e, heute, z.plusTage(heute, 400))[0] || null;
+    else if (letzte) naechstes = z.plusTage(letzte, e.alleTage);
+    const dran = mod('rhythmus').faellig(state, e, heute);
+    return { eintrag: e, letzte, vor, naechstes, stand: letzte === null ? 'nie' : dran ? 'dran' : 'zeit' };
+  }
+
+  // dran: am längsten überfällig zuerst · zeit: was als Nächstes kommt zuerst · nie: noch ohne Datum · alltag: öfter als wöchentlich
+  function uebersicht(state, heute) {
+    const aus = { dran: [], zeit: [], nie: [], alltag: [] };
+    for (const e of dazu(state)) { const x = zeile(state, e, heute); aus[!e.turnus && e.alleTage < ALLTAG ? 'alltag' : x.stand].push(x); }
+    const quote = x => (x.eintrag.alleTage ? x.vor / x.eintrag.alleTage : 1);
+    aus.dran.sort((a, b) => quote(b) - quote(a));
+    aus.zeit.sort((a, b) => ((a.naechstes || '9') < (b.naechstes || '9') ? -1 : 1));
+    return aus;
+  }
+
+  function vorText(n) {
+    if (n === null) return 'noch kein Datum';
+    if (n === 0) return 'heute';
+    if (n === 1) return 'gestern';
+    if (n < 14) return 'vor ' + n + ' Tagen';
+    if (n < 60) return 'vor ' + Math.round(n / 7) + ' Wochen';
+    if (n < 365) return 'vor ' + Math.round(n / 30.4) + ' Monaten';
+    return n < 700 ? 'vor einem Jahr' : 'vor ' + Math.round(n / 365) + ' Jahren';
+  }
+
+  const ABSTAENDE = [[7, 'jede Woche'], [14, 'alle 2 Wochen'], [28, 'alle 4 Wochen'], [91, 'alle 3 Monate'], [182, 'alle 6 Monate'], [365, 'einmal im Jahr']];
+  const abstandText = n => { const da = ABSTAENDE.find(([t]) => t === n); return da ? da[1] : n === 1 ? 'jeden Tag' : 'alle ' + n + ' Tage'; };
+
+  const zuletzt = (state, id, tag, jetzt) => mod('reihe').zuletztGemacht(state, id, tag, jetzt);
+
+  function neu(state, { titel, alleTage, tag }, jetzt) {
+    const karte = sammelkarte(state);
+    const r = mod('daten').eintragSpeichern(state, { art: 'gewohnheit', titel, alleTage, bereich: bereichVon(state), gruppe: karte ? karte.id : 'haushalt' }, jetzt);
+    return tag ? zuletzt(r.state, r.id, tag, jetzt) : r.state;
+  }
+
+  const IDEEN = [['Vorhänge waschen', 365], ['Bettwäsche wechseln', 14], ['Fenster putzen', 91], ['Matratze wenden', 182], ['Backofen reinigen', 91], ['Kühlschrank auswischen', 91], ['Waschmaschine reinigen', 91], ['Wasserkocher entkalken', 91]];
+  const ideen = state => { const da = state.eintraege.filter(e => e.aktiv).map(e => e.titel.toLowerCase()); return IDEEN.filter(([t]) => !da.some(x => x.includes(t.split(' ')[0].toLowerCase()))); };
+
+  const api = { uebersicht, vorText, abstandText, ABSTAENDE, zuletzt, neu, ideen, sammelkarte };
+  root.KU = root.KU || {};
+  root.KU.haushalt = api;
+  if (inNode) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
