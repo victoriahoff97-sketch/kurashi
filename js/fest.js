@@ -2,6 +2,7 @@
 // entfernt, behält recht. Überall kommt dasselbe heraus, darum steht hier nie die Uhrzeit des Geräts.
 // - Sport an festen Tagen (sport.js)
 // - Die Hautpflege am Abend heißt „Skincare“; einen eigenen kleinen Haken „Abendroutine“ gibt es nicht mehr (kleines.js)
+// - Titelbilder der Reisen: passendere statt der mitgelieferten; selbst ausgesuchte bleiben
 // - Ab 2027 jeden Tag „Keine Süßigkeiten“, abends und im Tagesabschluss
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -42,7 +43,20 @@
     return s;
   }
 
-  const pflegen = (state, jetzt) => suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt)));
+  const BILDER = [
+    ['Kiyomizu', { bild: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/%E6%A1%9C%E5%B3%B6%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC%E3%81%8B%E3%82%89%E3%81%AE%E6%A1%9C%E5%B3%B620210923-IMG_6634.jpg/1280px-%E6%A1%9C%E5%B3%B6%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC%E3%81%8B%E3%82%89%E3%81%AE%E6%A1%9C%E5%B3%B620210923-IMG_6634.jpg', bildVon: { name: 'くろふね, CC BY 4.0', seite: 'https://commons.wikimedia.org/wiki/File:%E6%A1%9C%E5%B3%B6%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC%E3%81%8B%E3%82%89%E3%81%AE%E6%A1%9C%E5%B3%B620210923-IMG_6634.jpg' }, bildOrt: '50% 48%' }],
+    ['BAVIERA', { bild: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/2010_03_27_Koenigssee.jpg/1280px-2010_03_27_Koenigssee.jpg', bildVon: { name: 'Jens Perschke, CC BY-SA 3.0', seite: 'https://commons.wikimedia.org/wiki/File:2010_03_27_Koenigssee.jpg' }, bildOrt: '50% 45%' }],
+    ['Tower_Bridge_at_Dawn', { bild: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Tower_Bridge_from_west_River_Thames_London_England_01.jpg/1280px-Tower_Bridge_from_west_River_Thames_London_England_01.jpg', bildVon: { name: 'Acabashi, CC BY-SA 4.0', seite: 'https://commons.wikimedia.org/wiki/File:Tower_Bridge_from_west_River_Thames_London_England_01.jpg' }, bildOrt: '50% 42%' }],
+  ];
+  function reisebilder(state) {
+    const neu = r => (BILDER.find(([alt]) => (r.bild || '').includes(alt)) || [])[1], alle = (state.stuecke || []).filter(r => r.art === 'reise' && !r.geloescht && neu(r));
+    if (!alle.length) return state;
+    const s = mod('daten').kopie(state);
+    for (const r of alle) Object.assign(s.stuecke.find(x => x.id === r.id), neu(r), { geaendert: (r.geaendert || 0) + 1 });
+    return s;
+  }
+
+  const pflegen = (state, jetzt) => reisebilder(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt))));
 
   // Tägliches für den Abend, im Tagesabschluss immer zum Antippen: [{eintrag, an}], auch wenn es wegen der Batterie heute ruht
   function amAbend(state, tag) {

@@ -1,5 +1,5 @@
 // Bücher: was gerade läuft, der Leseplan, der Stapel und das Regal des Jahres.
-// {art: 'buch', titel, autor, stand: 'stapel' | 'laeuft' | 'gelesen' | 'abgebrochen', hoeren, seite, seiten, sprache, plan: 'JJJJ-MM' | null, fertig: Tag, sterne, notiz}
+// {art: 'buch', titel, autor, stand: 'stapel' | 'laeuft' | 'gelesen' | 'abgebrochen', hoeren, seite, seiten, sprache, plan: 'JJJJ-MM' | null, fertig: Tag oder nur 'JJJJ', sterne, notiz}
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
@@ -7,7 +7,7 @@
   function geordnet(state, jahr) {
     const alle = mod('stuecke').liste(state, 'buch');
     const nach = f => (a, b) => (f(a) < f(b) ? -1 : f(a) > f(b) ? 1 : 0);
-    const gelesen = alle.filter(b => b.stand === 'gelesen').sort(nach(b => b.fertig || ''));
+    const gelesen = alle.filter(b => b.stand === 'gelesen').sort(nach(b => (b.fertig || '').padEnd(10) + String(b.folge || 0).padStart(4, '0')));
     return {
       laeuft: alle.filter(b => b.stand === 'laeuft').sort(nach(b => (b.hoeren ? '1' : '0') + b.titel)),
       plan: alle.filter(b => b.stand === 'stapel' && b.plan).sort(nach(b => b.plan + String(b.folge || 0).padStart(4, '0'))),
@@ -26,10 +26,15 @@
   }
 
   // Wie im echten Regal: alles Gedruckte aus dem Leseplan in Lesereihenfolge, Hörbücher haben keinen Rücken
-  function ruecken(state) {
-    const alle = mod('stuecke').liste(state, 'buch').filter(b => b.plan && !b.hoeren && b.stand !== 'abgebrochen');
+  // jahr: 'JJJJ' zeigt nur dieses, ohne steht alles da
+  function ruecken(state, jahr) {
+    const alle = mod('stuecke').liste(state, 'buch').filter(b => b.plan && (!jahr || b.plan.slice(0, 4) === jahr) && !b.hoeren && b.stand !== 'abgebrochen');
     return alle.sort((a, b) => (a.plan < b.plan ? -1 : a.plan > b.plan ? 1 : (a.folge || 0) - (b.folge || 0))).map((b, i, l) => ({ buch: b, monat: i && l[i - 1].plan === b.plan ? null : b.plan }));
   }
+
+  // Im Dezember geht der Blick schon ins neue Jahr
+  const planJahr = heute => String(Number(heute.slice(0, 4)) + (heute.slice(5, 7) === '12' ? 1 : 0));
+  const planJahre = (state, heute) => [...new Set(ruecken(state).map(x => x.buch.plan.slice(0, 4)))].filter(j => j >= planJahr(heute));
 
   const anteil = b => (b.seiten ? Math.min(1, (b.seite || 0) / b.seiten) : 0);
 
@@ -59,7 +64,7 @@
 
   function fertig(state, id, { tag, sterne = null, notiz }, jetzt) {
     const b = mod('stuecke').finde(state, id);
-    const r = b.stand === 'gelesen' && b.zaehltAm ? { s: state, zaehltAm: b.zaehltAm } : zaehlen(state, tag, jetzt);
+    const r = tag.length < 10 || (b.stand === 'gelesen' && b.zaehltAm) ? { s: state, zaehltAm: b.zaehltAm || null } : zaehlen(state, tag, jetzt);
     return mod('stuecke').speichern(r.s, Object.assign({ id, stand: 'gelesen', fertig: tag, sterne, zaehltAm: r.zaehltAm }, notiz === undefined ? {} : { notiz }), jetzt).state;
   }
   function stellen(state, id, stand, jetzt) {
@@ -108,6 +113,24 @@
     return { state: s, neu };
   }
 
+  // Von selbst: was fehlt, kommt dazu. Der Zeitstempel ist mit Absicht alt und überall gleich, damit jede eigene Änderung auf einem anderen Gerät gewinnt.
+  // Verschiebt sich etwas in der Lesereise, rückt es nur mit, wenn du es hier nicht selbst umgelegt hast
+  const GRUND = Date.UTC(2026, 11, 27);
+  function leseplanVonSelbst(state, plan) {
+    const frisch = lesereiseUebernehmen(mod('daten').leer(), plan, null, new Date(GRUND)).state.stuecke, ort = b => b.plan + '|' + b.folge;
+    const eigene = new Set(mod('stuecke').liste(state, 'buch').filter(b => !/^lr-/.test(b.id)).map(b => kern(b.titel)));
+    const neu = [], anders = new Map();
+    for (const b of frisch) {
+      const da = (state.stuecke || []).find(x => x.id === b.id);
+      if (!da) { if (!eigene.has(kern(b.titel))) neu.push(Object.assign({}, b, { ausPlan: ort(b) })); }
+      else if (!da.geloescht && da.stand === 'stapel' && da.ausPlan === ort(da) && da.ausPlan !== ort(b)) anders.set(b.id, { plan: b.plan, folge: b.folge, ausPlan: ort(b), geaendert: da.geaendert + 1 });
+    }
+    if (!neu.length && !anders.size) return state;
+    const s = mod('daten').kopie(state);
+    s.stuecke = [...(s.stuecke || []).map(x => (anders.has(x.id) ? Object.assign(x, anders.get(x.id)) : x)), ...neu];
+    return s;
+  }
+
   // --- Goodreads --- „My Books › Import/Export“ liefert eine CSV-Datei
   function csv(text) {
     const zeilen = [[]];
@@ -143,7 +166,7 @@
     return { state: s, neu };
   }
 
-  const api = { geordnet, planMonate, ruecken, anteil, seite, fertig, stellen, loeschen, lesereiseLesen, lesereiseUebernehmen, goodreads };
+  const api = { geordnet, planMonate, planJahr, planJahre, leseplanVonSelbst, ruecken, anteil, seite, fertig, stellen, loeschen, lesereiseLesen, lesereiseUebernehmen, goodreads };
   root.KU = root.KU || {};
   root.KU.buecher = api;
   if (inNode) module.exports = api;

@@ -23,7 +23,10 @@
   const seerose = offen => '<svg viewBox="0 0 24 24" class="rose' + (offen ? ' offen' : '') + '" aria-hidden="true"><path class="rose-blatt" d="M3.500 19.200c2.300-1.300 14.700-1.300 17 0-2.300 2.200-14.700 2.200-17 0z"/>' + (offen ? '<g class="rose-hinten">' + BLATT(-66, 10, 3) + BLATT(66, 10, 3) + BLATT(-24, 13, 3.4) + BLATT(24, 13, 3.4) + '</g><g class="rose-vorn">' + BLATT(-46, 11.500, 3.200) + BLATT(46, 11.500, 3.200) + BLATT(0, 13, 3.600) + '</g>' : '<g class="rose-knospe">' + BLATT(0, 10, 3.200) + '</g>') + '</svg>';
   // Von oben, schwimmt nach rechts
   const koi = '<svg viewBox="0 0 44 22" class="koi-klein" aria-hidden="true"><path class="koi-flosse" d="M27 7c-1-3-4-4.500-6.500-4.500 1 2 1.500 3.500 3 5zM27 15c-1 3-4 4.500-6.500 4.500 1-2 1.500-3.500 3-5zM10 11C7 7 4 5 .8 4.800 2 7 2.800 9 3 11c-.2 2-1 4-2.200 6.200C4 17 7 15 10 11z"/><path class="koi-leib" d="M43 11c-2-4-7-5.600-13-5.600-8 0-14 2.600-22 5.600 8 3 14 5.600 22 5.600 6 0 11-1.600 13-5.600z"/><path class="koi-fleck" d="M36 6.200c-3-.9-6-.9-8-.6 0 3 2 5.400 5 5.400 2.500 0 3.500-2.500 3-4.800zM22 6.500c-3 .7-6 1.800-8 2.500 1 3 4 4.500 6.500 3.500 2-.9 2.500-3.500 1.500-6z"/></svg>';
-  const api = { bereich, seerose, koi };
+  // Kleines Buch: leer nur der Umriss, gelesen mit Farbe und Titelschild
+  const buch = voll => '<svg viewBox="0 0 18 24" class="buechlein' + (voll ? ' voll' : '') + '" aria-hidden="true"><path class="buch-deckel" d="M4 2h10.500a1.500 1.500 0 0 1 1.500 1.500v17a1.500 1.500 0 0 1-1.500 1.500H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path class="buch-falz" d="M5.500 2v20"/><path class="buch-schild" d="M8.500 7h4.500"/></svg>';
+
+  const api = { bereich, seerose, koi, buch };
   root.KU = root.KU || {};
   root.KU.zeichen = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

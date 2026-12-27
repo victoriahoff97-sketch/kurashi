@@ -17,7 +17,7 @@
   const quelle = (s, r) => { const e = r.eigenes && KU.stuecke.finde(s, r.eigenes); return (e && e.daten) || (/^https:/.test(r.bild || '') ? r.bild : null); };
   function bild(s, r) {
     const url = quelle(s, r), el = h('span', { class: 'reise-bild' }, h('span', { html: LANDSCHAFT }));
-    if (url) el.append(h('img', { src: url, alt: '', referrerpolicy: 'no-referrer', decoding: 'async', onerror: ev => ev.target.remove() }));
+    if (url) el.append(h('img', { src: url, alt: '', style: url === r.bild && r.bildOrt ? { objectPosition: r.bildOrt } : {}, referrerpolicy: 'no-referrer', decoding: 'async', onerror: ev => ev.target.remove() }));
     return el;
   }
 
@@ -47,7 +47,7 @@
   }
   function bildFenster(r) {
     const text = h('input', { type: 'search', value: r.titel, 'aria-label': 'Suchen nach', enterkeyhint: 'search' }), raster = h('div', { class: 'reise-bildwahl', 'aria-live': 'polite' });
-    const nimm = t => { schliesse(); aendern((st, j) => KU.stuecke.speichern(st, { id: r.id, bild: t.gross, bildVon: { name: t.name, seite: t.seite }, eigenes: null }, j).state); };
+    const nimm = t => { schliesse(); aendern((st, j) => KU.stuecke.speichern(st, { id: r.id, bild: t.gross, bildVon: { name: t.name, seite: t.seite }, bildOrt: null, eigenes: null }, j).state); };
     const los = async () => {
       raster.textContent = 'Ich sehe nach …';
       let l = null;

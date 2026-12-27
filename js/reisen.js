@@ -1,5 +1,5 @@
 // Reisen: Zeitraum, Orte, Budget und Listen. {art: 'reise', titel, von, bis, budget, listen: {vorher, packen, orte: [{id, text, fertig}]}, ausgaben: [{id, text, betrag}], notiz, gemacht, eintragId,
-// plan: {'1': [{id, zeit, text}]} nach Reisetag, toepfe: {essen: 200}, bild: https-Adresse, bildVon: {name, seite}}; eigene Fotos: {art: 'bild', reise, daten: data:-Bild}
+// plan: {'1': [{id, zeit, text}]} nach Reisetag, toepfe: {essen: 200}, bild: https-Adresse, bildVon: {name, seite}, bildOrt: Ausschnitt '50% 40%'}; eigene Fotos: {art: 'bild', reise, daten: data:-Bild}
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);

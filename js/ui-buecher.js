@@ -7,7 +7,7 @@
   const B = () => KU.buecher;
   const LESEREISE = /\.github\.io$/.test(location.hostname) ? '../lesereise/' : 'https://victoriahoff97-sketch.github.io/lesereise/';
   const bild = (b, klasse) => KU.uiCover.cover(b, klasse);
-  let monateAuf = false, planAlles = false, stapelAlles = false, jahr = null;
+  let monateAuf = false, planAlles = false, stapelAlles = false, jahr = null, planVon = null, geholt = false;
   const aendern = fn => app().aendern(st => fn(st, app().jetzt()));
   const komma = n => String(n).replace('.', ',');
   const monatText = m => KU.zeit.monatName(m + '-01') + (m.slice(0, 4) === app().heute().slice(0, 4) ? '' : ' ' + m.slice(0, 4));
@@ -19,16 +19,17 @@
   const sterneText = n => '★ ' + komma(n);
 
   function fertigFenster(b) {
-    const tag = h('input', { type: 'date', value: b.fertig || app().heute(), max: app().heute() });
+    const tag = h('input', { type: 'date', value: /^\d{4}$/.test(b.fertig || '') ? '' : b.fertig || app().heute(), max: app().heute() });
     const sterne = h('input', { type: 'text', inputmode: 'decimal', value: b.sterne ? komma(b.sterne) : '', placeholder: '1 bis 5, auch 4,25' });
     const notiz = h('textarea', { rows: '3', placeholder: 'Was bleibt hängen?' }, b.notiz || '');
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const ok = () => {
       const n = sterne.value.trim() ? Number(sterne.value.replace(',', '.')) : null;
       if (n !== null && !(n >= 0.25 && n <= 5)) { fehler.textContent = 'Bitte eine Zahl bis 5.'; return; }
-      if (!tag.value) { fehler.textContent = 'Wann war es fertig?'; return; }
+      const wann = tag.value || (/^\d{4}$/.test(b.fertig || '') ? b.fertig : '');
+      if (!wann) { fehler.textContent = 'Wann war es fertig?'; return; }
       schliesse();
-      aendern((st, j) => B().fertig(st, b.id, { tag: tag.value, sterne: n, notiz: notiz.value.trim() }, j));
+      aendern((st, j) => B().fertig(st, b.id, { tag: wann, sterne: n, notiz: notiz.value.trim() }, j));
       if (b.stand !== 'gelesen') melde('Steht jetzt im Regal');
     };
     oeffne([fensterKopf(b, zusatz(b) ? h('p', { class: 'leise' }, zusatz(b)) : null), h('div', { class: 'feld-reihe', 'data-ruhig': b.stand === 'gelesen' }, ui().feld('Fertig am', tag), ui().feld('Sterne', sterne)), ui().feld('Notiz', notiz), fehler,
@@ -77,10 +78,12 @@
     h('span', { class: 'plan-bild' }, bild(b), b.stand === 'gelesen' ? h('span', { class: 'plan-haken' }, '✓') : null, b.stand === 'laeuft' && b.seiten ? h('span', { class: 'plan-stand' }, h('i', { style: { width: B().anteil(b) * 100 + '%' } })) : null),
     h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, b.titel), b.hoeren || b.sprache === 'EN' ? h('small', {}, b.hoeren ? 'Hörbuch' : 'Englisch') : null));
 
-  function planKarte(monate) {
+  function planKarte(alleMonate) {
+    const jahre = B().planJahre(app().state, app().heute()), dies = jahre.includes(planVon) ? planVon : jahre.includes(B().planJahr(app().heute())) ? B().planJahr(app().heute()) : jahre[0], monate = dies ? alleMonate.filter(x => x.monat.slice(0, 4) === dies) : alleMonate;
     const erst = window.matchMedia('(min-width: 900px)').matches ? 6 : 3, zeigen = planAlles ? monate : monate.slice(0, erst), diesen = app().heute().slice(0, 7);
-    const reihe = B().ruecken(app().state), jetzt = reihe.find(x => x.buch.stand !== 'gelesen');
-    return ui().karte(['Leseplan', reihe.length ? h('span', { class: 'leise' }, reihe.filter(x => x.buch.stand === 'gelesen').length + ' von ' + reihe.length) : null], !monate.length && !reihe.length ? h('p', { class: 'leise' }, 'Bücher mit einem festen Monat stehen hier.') : null,
+    const reihe = B().ruecken(app().state, dies), jetzt = reihe.find(x => x.buch.stand !== 'gelesen');
+    return ui().karte(['Leseplan ' + (dies || B().planJahr(app().heute())), reihe.length ? h('span', { class: 'leise' }, reihe.filter(x => x.buch.stand === 'gelesen').length + ' von ' + reihe.length) : null], !monate.length && !reihe.length ? h('p', { class: 'leise' }, 'Bücher mit einem festen Monat stehen hier.') : null,
+      jahre.length > 1 ? ui().chips(jahre.map(x => [x, x]), x => x === dies, x => { planVon = x; planAlles = false; app().zeichnen(); }, 'tage-chips') : null,
       reihe.length ? h('div', { class: 'rueckenregal' }, reihe.map(x => h('button', { class: 'ruecken-platz ' + x.buch.stand + (x === jetzt ? ' als-naechstes' : ''), title: x.buch.titel, 'aria-label': x.buch.titel + (x.buch.stand === 'gelesen' ? ', gelesen' : ''), onclick: () => (x.buch.stand === 'gelesen' ? fertigFenster : fenster)(x.buch) },
         KU.uiCover.ruecken(x.buch), h('small', {}, x.monat ? KU.zeit.monatName(x.monat + '-01').slice(0, 3) : '')))) : null,
       h('details', { class: 'nach-monaten', open: monateAuf, ontoggle: ev => { monateAuf = ev.target.open; } }, h('summary', {}, 'Monat für Monat, mit Covern und Hörbüchern'), h('div', { class: 'leseweg' }, zeigen.map(x => {
@@ -117,6 +120,18 @@
     } catch (e) { melde('Die Lesereise ist gerade nicht erreichbar.'); }
   }
 
+  // Einmal je Öffnen der App: der Leseplan ist da, ohne dass jemand etwas übernehmen muss
+  async function planHolen() {
+    if (geholt || !navigator.onLine) return;
+    geholt = true;
+    try {
+      const a = await fetch(LESEREISE, { cache: 'no-store' });
+      if (!a.ok) throw new Error('netz');
+      const plan = B().lesereiseLesen(await a.text());
+      if (B().leseplanVonSelbst(app().state, plan) !== app().state) app().aendern(st => B().leseplanVonSelbst(st, plan));
+    } catch (e) { geholt = false; }
+  }
+
   function uebernehmen() {
     const stand = h('textarea', { rows: '2', placeholder: 'Kopierten Stand hier einfügen (nicht nötig)' });
     const datei = h('input', { type: 'file', accept: '.csv,text/csv', onchange: async () => {
@@ -138,6 +153,7 @@
   }
 
   function render(el) {
+    planHolen();
     const s = app().state, j = jahr || app().heute().slice(0, 4), g = B().geordnet(s, j), monate = B().planMonate(s, app().heute().slice(0, 7));
     const stapel = stapelAlles ? g.stapel : g.stapel.slice(0, 12);
     el.append(ui().kopf('Bücher', h('button', { class: 'knopf', onclick: uebernehmen }, 'Übernehmen'), h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Buch')),

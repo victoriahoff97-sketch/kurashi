@@ -78,13 +78,6 @@
     return KU.weg.laufende(s).filter(e => (e.bereich || '') === bereich && !ziele.has(e.zielId))
       .map(e => h('div', { class: 'ziel-zeile2' }, h('div', { class: 'ziel-oben' }, h('span', { class: 'ziel-titel' }, e.titel)), wegLink(e)));
   }
-  // Ein abgelehnter Weg lässt sich hier später doch noch beginnen
-  function nochOffen() {
-    const s = app().state;
-    return Object.keys(KU.weg.ARTEN).filter(art => !KU.weg.laufende(s).some(e => e.weg.art === art) && (art !== 'training' || !!KU.weg.vorhanden(s, art)) && (s.einstellungen.wegNein || []).includes(art))
-      .map(art => h('button', { class: 'link', onclick: () => formular(art) }, '＋ ' + KU.weg.ARTEN[art].name + ' Schritt für Schritt'));
-  }
-
   // --- Die Seite eines Weges ---
   function render(el) {
     const s = app().state;
@@ -115,5 +108,5 @@
       h('button', { class: 'knopf', onclick: () => formular(e.weg.art, e.id) }, 'Anpassen')));
   }
 
-  root.KU.uiWeg = { render, formular, angebot, zumZiel, zeilen, nochOffen };
+  root.KU.uiWeg = { render, formular, angebot, zumZiel, zeilen };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -423,7 +423,6 @@ button.weg-stufe { cursor: pointer; }
 
 /* Weg zum Ziel */
 .weg-link { justify-self: start; color: var(--f); padding: 4px 0; font-weight: 600; text-decoration: none; }
-.wege-offen { margin-top: 8px; }
 .weg-seite { padding: 16px 14px 6px; }
 .weg-abschnitt { display: grid; grid-template-columns: 28px 1fr; gap: 12px; position: relative; padding-bottom: 16px; }
 .weg-abschnitt:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 28px; bottom: 0; width: 2px; background: var(--line); }
@@ -1071,7 +1070,7 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .reise-bildwahl p { grid-column: 1 / -1; }
 @media (min-width: 900px) {
   .reise-felder { gap: 16px; }
-  .reise-feld { height: 232px; }
+  .reise-feld { height: 300px; }
   .reise-feld:hover img { transform: scale(1.03); }
   .reise-worte { left: 30px; bottom: 24px; }
   .reise-worte strong, .reise-worte h1 { font-size: 48px; }
@@ -1100,3 +1099,14 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .kleine-reihe.abends .kleiner-haken { flex: 0 1 auto; min-height: 44px; padding: 5px 13px 5px 10px; font-size: 15px; color: var(--ink); }
 .kleine-reihe.abends .kleiner-haken .kreis-knopf { color: var(--f); }
 .kleine-reihe.abends .kleiner-haken.an { background: var(--f-soft); border-color: transparent; }
+
+/* Jahresziele: das erste Ziel neben dem Bereich, Bücher als kleine Bände in einer Reihe */
+.ziel-bereich > .ziel-oben { flex: 1; min-width: 0; font-family: var(--font-ui); line-height: 1.25; }
+.ziel-bereich > .ziel-oben .ziel-titel { color: var(--ink-2); }
+.rosen.buecher, .rosen.viele.buecher { grid-template-columns: repeat(var(--je), minmax(0, 26px)); gap: 0 2px; margin: 2px 0; }
+.rosen.buecher .rosen-knopf { height: 34px; padding: 0; display: grid; place-items: center; }
+.buechlein { display: block; width: 100%; height: 100%; }
+.buechlein path { fill: none; stroke: var(--f); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; opacity: .5; }
+.buechlein .buch-schild { opacity: 0; }
+.buechlein.voll .buch-deckel { fill: var(--f); opacity: 1; }
+.buechlein.voll .buch-falz, .buechlein.voll .buch-schild { stroke: var(--card); opacity: .75; }

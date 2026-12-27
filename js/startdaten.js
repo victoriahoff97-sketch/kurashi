@@ -95,7 +95,7 @@
       const e = x.eintrag && s.eintraege.find(y => y.aktiv && y.schluessel === x.eintrag);
       if (x.art === 'reise') {
         const da = mod().liste(s, 'reise').find(y => (e && y.eintragId === e.id) || y.titel.toLowerCase() === x.titel.toLowerCase());
-        if (da) { s = mod().speichern(s, { id: da.id, bild: da.bild || x.bild, bildVon: da.bild ? da.bildVon : x.bildVon }, jetzt).state; continue; }
+        if (da) { s = mod().speichern(s, { id: da.id, bild: da.bild || x.bild, bildVon: da.bild ? da.bildVon : x.bildVon, bildOrt: da.bild ? da.bildOrt || null : x.bildOrt || null }, jetzt).state; continue; }
         if (e) f.eintragId = e.id;
       }
       s = mod().speichern(s, f, jetzt).state;

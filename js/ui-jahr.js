@@ -46,9 +46,17 @@
 
   // Je Ziel Name und Stand, darunter: für jeden Schritt eine Knospe, die aufgeht, sonst der Wasserlauf
   const ROSEN = 14;
-  function zielZeile(s, z) {
+  // Bücher und Buchclub zählen als kleine Bücher in einer Reihe; ab hier wird es dafür zu eng, dann schwimmt der Koi
+  const BUECHER = 20, vonBuechern = z => z.mass.art === 'anzahl' && z.mass.ziel <= BUECHER && /b(uch|ücher)/i.test(z.titel);
+  const zielOben = (s, z) => {
     const st = KU.ziele.stand(s, z);
-    const seg = KU.ziele.segmente(s, z);
+    return h('div', { class: 'ziel-oben' }, h('span', { class: 'ziel-titel' }, z.titel), h('span', { class: 'ziel-stand' }, st.anteil >= 1 ? '✓ ' : '', st.text.replace(/(\d)\.(\d)(?=\D|$)/g, '$1,$2')));
+  };
+  // ohneKopf: Name und Stand stehen schon oben neben dem Bereich
+  function zielZeile(s, z, ohneKopf) {
+    const st = KU.ziele.stand(s, z);
+    const buch = vonBuechern(z), zeichen = buch ? KU.zeichen.buch : KU.zeichen.seerose;
+    const seg = KU.ziele.segmente(s, z) || (buch ? Array.from({ length: z.mass.ziel }, (_, i) => ({ id: null, titel: '', fertig: i < st.wert })) : null);
     const plus = (text, onclick) => h('button', { class: 'ziel-plus', 'aria-label': text, title: text, onclick }, '＋');
     let knopf = null;
     if (z.mass.art === 'kontostand') {
@@ -59,10 +67,9 @@
     }
     const fertig = st.anteil >= 1;
     return h('div', { class: 'ziel-zeile2' + (fertig ? ' fertig' : '') },
-      h('div', { class: 'ziel-oben' }, h('span', { class: 'ziel-titel' }, z.titel),
-        h('span', { class: 'ziel-stand' }, fertig ? '✓ ' : '', st.text.replace(/(\d)\.(\d)(?=\D|$)/g, '$1,$2'))),
+      ohneKopf ? null : zielOben(s, z),
       h('div', { class: 'ziel-unten' }, seg
-        ? h('div', { class: 'rosen' + (seg.length > ROSEN ? ' viele' : ''), style: { '--je': seg.length > ROSEN ? Math.ceil(seg.length / Math.ceil(seg.length / ROSEN)) : Math.max(8, seg.length) } }, seg.map((x, i) => h('button', { html: KU.zeichen.seerose(x.fertig),
+        ? h('div', { class: 'rosen' + (buch ? ' buecher' : seg.length > ROSEN ? ' viele' : ''), style: { '--je': buch ? seg.length : seg.length > ROSEN ? Math.ceil(seg.length / Math.ceil(seg.length / ROSEN)) : Math.max(8, seg.length) } }, seg.map((x, i) => h('button', { html: zeichen(x.fertig),
           class: 'rosen-knopf' + (x.id ? '' : ' still'), title: x.titel || '',
           'aria-label': (x.titel || 'Schritt') + (x.fertig ? ' – geschafft, antippen zum Zurücknehmen' : ''),
           disabled: !x.id, onclick: () => segmentTippen(z, seg, i) })))
@@ -78,13 +85,13 @@
     if (!ziele.length) el.append(h('p', { class: 'leise' }, 'Noch keine Jahresziele. Über das Zahnrad ⚙ legst du welche an.'));
     // Ein Block je Bereich, in der Reihenfolge der Einstellungen
     const bereiche = s.einstellungen.bereiche;
+    // Ein einziges Ziel steht gleich neben dem Bereich, ebenso eine Kasse
+    const oben = liste => liste.find(z => z.mass.einheit === '€') || (liste.length === 1 ? liste[0] : null);
     const block = (name, farbe, liste, id, wege = KU.uiWeg.zeilen(id || '')) => liste.length || wege.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
-      h('div', { class: 'ziel-bereich' }, h('span', { class: 'bereich-zeichen', html: KU.zeichen.bereich(name, 27) }), name), liste.map(z => zielZeile(s, z)), wege) : null;
+      h('div', { class: 'ziel-bereich' }, h('span', { class: 'bereich-zeichen', html: KU.zeichen.bereich(name, 27) }), h('span', {}, name), oben(liste) ? zielOben(s, oben(liste)) : null),
+      [oben(liste), ...liste.filter(z => z !== oben(liste))].filter(Boolean).map(z => zielZeile(s, z, z === oben(liste))), wege) : null;
     el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id), b.id)),
       block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))));
-
-    const nochOffen = KU.uiWeg.nochOffen();
-    if (nochOffen.length) el.append(h('div', { class: 'wege-offen' }, nochOffen));
   }
 
   root.KU.uiJahr = { render };
