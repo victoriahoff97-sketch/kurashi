@@ -17,6 +17,14 @@
     };
   }
 
+  // Der Leseplan ab dem ersten Monat, in dem noch etwas offen ist; Gelesenes bleibt in seinem Monat stehen
+  function planMonate(state, monat) {
+    const alle = mod('stuecke').liste(state, 'buch').filter(b => b.plan && b.stand !== 'abgebrochen');
+    const nr = b => ({ gelesen: 0, laeuft: 1 }[b.stand] ?? 2) * 10000 + (b.folge || 0);
+    return [...new Set(alle.map(b => b.plan))].sort().map(m => ({ monat: m, buecher: alle.filter(b => b.plan === m).sort((a, b) => nr(a) - nr(b)) }))
+      .filter(x => x.monat === monat || x.buecher.some(b => b.stand !== 'gelesen'));
+  }
+
   const anteil = b => (b.seiten ? Math.min(1, (b.seite || 0) / b.seiten) : 0);
 
   // Weitergelesen: hakt „Lesen“ für heute gleich mit ab
@@ -129,7 +137,7 @@
     return { state: s, neu };
   }
 
-  const api = { geordnet, anteil, seite, fertig, stellen, loeschen, lesereiseLesen, lesereiseUebernehmen, goodreads };
+  const api = { geordnet, planMonate, anteil, seite, fertig, stellen, loeschen, lesereiseLesen, lesereiseUebernehmen, goodreads };
   root.KU = root.KU || {};
   root.KU.buecher = api;
   if (inNode) module.exports = api;

@@ -41,6 +41,12 @@
     zeichnen();
   }
 
+  // Ohne neu zu zeichnen: für Nachgeladenes im Hintergrund, damit niemandem beim Tippen das Feld verschwindet
+  function still(fn) {
+    state = fn(state);
+    speichern();
+  }
+
   // Von der Wolke: Zustand ersetzen ohne erneutes Hochladen
   function ersetzen(neu) {
     state = neu;
@@ -167,7 +173,7 @@
   }
 
   root.KU.app = { zurueck,
-    get state() { return state; }, aussehen, aussehenSetzen, aendern, ersetzen, jetzt, heute, zeichnen, auffrischen, start, beispiel,
+    get state() { return state; }, aussehen, aussehenSetzen, aendern, still, ersetzen, jetzt, heute, zeichnen, auffrischen, start, beispiel,
     zeitSetzen: d => { zeitVersatz = d.getTime() - Date.now(); auffrischen(); },
   };
   document.addEventListener('DOMContentLoaded', start);

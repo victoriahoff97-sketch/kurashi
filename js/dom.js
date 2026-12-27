@@ -30,7 +30,7 @@
         titel ? h('h2', {}, titel) : null, inhalt));
     document.body.appendChild(fenster);
     const feld = fenster.querySelector('input, textarea, select');
-    if (feld) setTimeout(() => feld.focus(), 30);
+    if (feld && !fenster.querySelector('[data-ruhig]')) setTimeout(() => feld.focus(), 30);
     return fenster;
   }
   function schliesse() { if (fenster) { fenster.remove(); fenster = null; } }

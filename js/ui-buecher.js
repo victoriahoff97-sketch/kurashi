@@ -5,13 +5,18 @@
   const app = () => KU.app;
   const ui = () => KU.uiSeiten;
   const B = () => KU.buecher;
-  const FARBEN = ['matcha', 'daidai', 'ai', 'budo', 'yamabuki', 'sora', 'murasaki', 'cha', 'sakura'];
   const LESEREISE = /\.github\.io$/.test(location.hostname) ? '../lesereise/' : 'https://victoriahoff97-sketch.github.io/lesereise/';
+  const bild = (b, klasse) => KU.uiCover.cover(b, klasse);
   let planAlles = false, stapelAlles = false, jahr = null;
   const aendern = fn => app().aendern(st => fn(st, app().jetzt()));
   const komma = n => String(n).replace('.', ',');
   const monatText = m => KU.zeit.monatName(m + '-01') + (m.slice(0, 4) === app().heute().slice(0, 4) ? '' : ' ' + m.slice(0, 4));
   const zusatz = b => [b.autor, b.hoeren ? 'Hörbuch' : b.sprache === 'EN' ? 'Englisch' : b.sprache === 'JA' ? 'Japanisch' : null].filter(Boolean).join(' · ');
+
+  // Oben in jedem Buchfenster: das Cover, daneben was dazu zu sagen ist
+  const fensterKopf = (b, ...daneben) => h('div', { class: 'buch-kopf' }, h('button', { type: 'button', class: 'buch-kopf-bild', 'aria-label': 'Anderes Cover aussuchen', onclick: () => KU.uiCover.waehlen(b) }, bild(b)),
+    h('div', {}, daneben, h('button', { type: 'button', class: 'link', onclick: () => KU.uiCover.waehlen(b) }, 'Anderes Cover')));
+  const sterneText = n => '★ ' + komma(n);
 
   function fertigFenster(b) {
     const tag = h('input', { type: 'date', value: b.fertig || app().heute(), max: app().heute() });
@@ -26,7 +31,8 @@
       aendern((st, j) => B().fertig(st, b.id, { tag: tag.value, sterne: n, notiz: notiz.value.trim() }, j));
       if (b.stand !== 'gelesen') melde('Steht jetzt im Regal');
     };
-    oeffne([h('div', { class: 'feld-reihe' }, ui().feld('Fertig am', tag), ui().feld('Sterne', sterne)), ui().feld('Notiz', notiz), fehler, ui().knoepfe('Speichern', ok)], b.titel);
+    oeffne([fensterKopf(b, zusatz(b) ? h('p', { class: 'leise' }, zusatz(b)) : null), h('div', { class: 'feld-reihe', 'data-ruhig': b.stand === 'gelesen' }, ui().feld('Fertig am', tag), ui().feld('Sterne', sterne)), ui().feld('Notiz', notiz), fehler,
+      ui().knoepfe('Speichern', ok, b.stand === 'gelesen' ? h('button', { class: 'link', type: 'button', onclick: () => fenster(b) }, 'Mehr') : null)], b.titel);
   }
 
   // Alles zu einem Buch: Angaben ändern und wohin es gehört
@@ -38,7 +44,7 @@
     const sichern = stand => {
       if (!titel.value.trim()) { fehler.textContent = 'Wie heißt das Buch?'; return; }
       const f = { art: 'buch', titel: titel.value, autor: autor.value.trim(), hoeren: art.wert(), seiten: art.wert() ? 100 : Number(seiten.value) || null, plan: /^\d{4}-\d{2}$/.test(monat.value) ? monat.value : null };
-      if (b.id) f.id = b.id; else Object.assign(f, { stand: stand || 'stapel', seite: 0, sprache: '' });
+      if (b.id) { f.id = b.id; if (f.titel.trim() !== b.titel && !/^data:/.test(b.cover || '')) f.cover = null; } else Object.assign(f, { stand: stand || 'stapel', seite: 0, sprache: '' });
       schliesse();
       aendern((st, j) => {
         const r = KU.stuecke.speichern(st, f, j);
@@ -50,7 +56,7 @@
     if (b.id && b.stand !== 'stapel') wege.push(h('button', { class: 'knopf', type: 'button', onclick: () => sichern('stapel') }, 'Zurück auf den Stapel'));
     if (b.id) wege.push(h('button', { class: 'knopf', type: 'button', onclick: () => fertigFenster(b) }, b.stand === 'gelesen' ? 'Sterne und Datum' : 'Ausgelesen'));
     if (b.stand === 'laeuft') wege.push(h('button', { class: 'knopf', type: 'button', onclick: () => sichern('abgebrochen') }, 'Nicht meins'));
-    oeffne([ui().feld('Titel', titel), ui().feld('Von', autor), art.el, h('div', { class: 'feld-reihe', style: { marginTop: '12px' } }, ui().feld('Seiten', seiten), ui().feld('Geplant für', monat)),
+    oeffne([b.id ? fensterKopf(b, zusatz(b) ? h('p', { class: 'leise' }, zusatz(b)) : null, b.sterne ? h('p', { class: 'buch-sterne' }, sterneText(b.sterne)) : null) : null, h('div', { 'data-ruhig': !!b.id }), ui().feld('Titel', titel), ui().feld('Von', autor), art.el, h('div', { class: 'feld-reihe', style: { marginTop: '12px' } }, ui().feld('Seiten', seiten), ui().feld('Geplant für', monat)),
       b.notiz ? h('p', { class: 'leise' }, b.notiz) : null, h('div', { class: 'buch-wege' }, wege), fehler,
       ui().knoepfe('Speichern', () => sichern(), b.id ? h('button', { class: 'link', type: 'button', onclick: () => ui().sicher('„' + b.titel + '“ löschen?', 'Löschen', () => aendern((st, j) => B().loeschen(st, b.id, j))) }, 'Löschen') : null)], b.id ? 'Buch' : 'Neues Buch');
   }
@@ -60,33 +66,37 @@
     const los = () => { if (f.value !== '' && Number(f.value) !== (b.seite || 0)) aendern((st, j) => B().seite(st, b.id, Number(f.value), j)); };
     f.addEventListener('change', los);
     f.addEventListener('keydown', e => { if (e.key === 'Enter') f.blur(); });
-    return h('div', { class: 'laeuft' }, h('button', { class: 'plan-titel', onclick: () => fenster(b) }, b.titel, h('small', {}, zusatz(b))),
-      b.seiten ? h('div', { class: 'balken' }, h('div', { style: { width: B().anteil(b) * 100 + '%', background: 'var(--yamabuki)' } })) : null,
-      h('div', { class: 'laeuft-unten' }, h('label', {}, b.hoeren ? 'Gehört ' : 'Seite ', f, b.hoeren ? ' %' : b.seiten ? ' von ' + b.seiten : ''), h('button', { class: 'knopf klein', onclick: () => fertigFenster(b) }, b.hoeren ? 'Zu Ende gehört' : 'Ausgelesen')));
+    return h('div', { class: 'laeuft' }, h('button', { class: 'laeuft-bild', 'aria-label': b.titel, onclick: () => fenster(b) }, bild(b, 'gross')),
+      h('div', { class: 'laeuft-daten' }, h('button', { class: 'plan-titel', onclick: () => fenster(b) }, b.titel, h('small', {}, zusatz(b))),
+        b.seiten ? h('div', { class: 'balken' }, h('div', { style: { width: B().anteil(b) * 100 + '%', background: 'var(--yamabuki)' } })) : null,
+        h('div', { class: 'laeuft-unten' }, h('label', {}, b.hoeren ? 'Gehört ' : 'Seite ', f, b.hoeren ? ' %' : b.seiten ? ' von ' + b.seiten : ''), h('button', { class: 'knopf klein', onclick: () => fertigFenster(b) }, b.hoeren ? 'Zu Ende gehört' : 'Ausgelesen'))));
   }
 
-  const zeile = b => h('div', { class: 'plan-zeile' }, h('button', { class: 'plan-titel', onclick: () => fenster(b) }, b.titel, zusatz(b) ? h('small', {}, zusatz(b)) : null));
+  // Leseplan als Weg durch die Monate: jedes Buch mit Cover, Gelesenes mit Haken, Laufendes mit Fortschritt
+  const planBuch = b => h('button', { class: 'plan-buch ' + b.stand, 'aria-label': b.titel + (b.stand === 'gelesen' ? ', gelesen' : b.stand === 'laeuft' ? ', gerade dabei' : ''), onclick: () => (b.stand === 'gelesen' ? fertigFenster : fenster)(b) },
+    h('span', { class: 'plan-bild' }, bild(b), b.stand === 'gelesen' ? h('span', { class: 'plan-haken' }, '✓') : null, b.stand === 'laeuft' && b.seiten ? h('span', { class: 'plan-stand' }, h('i', { style: { width: B().anteil(b) * 100 + '%' } })) : null),
+    h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, b.titel), b.hoeren || b.sprache === 'EN' ? h('small', {}, b.hoeren ? 'Hörbuch' : 'Englisch') : null));
 
-  function planKarte(plan) {
-    const monate = [...new Set(plan.map(b => b.plan))], zeigen = planAlles ? monate : monate.slice(0, 3);
-    return ui().karte('Leseplan', !plan.length ? h('p', { class: 'leise' }, 'Bücher mit einem festen Monat stehen hier.') : null,
-      zeigen.map(m => h('div', { class: 'plan-monat' }, h('h4', {}, monatText(m)), plan.filter(b => b.plan === m).map(zeile))),
-      monate.length > 3 ? h('button', { class: 'link', onclick: () => { planAlles = !planAlles; app().zeichnen(); } }, planAlles ? 'Weniger zeigen' : 'Bis ' + monatText(monate[monate.length - 1])) : null);
+  function planKarte(monate) {
+    const erst = window.matchMedia('(min-width: 900px)').matches ? 6 : 3, zeigen = planAlles ? monate : monate.slice(0, erst), diesen = app().heute().slice(0, 7);
+    return ui().karte('Leseplan', !monate.length ? h('p', { class: 'leise' }, 'Bücher mit einem festen Monat stehen hier.') : null,
+      h('div', { class: 'leseweg' }, zeigen.map(x => {
+        const fertig = x.buecher.filter(b => b.stand === 'gelesen').length;
+        return h('div', { class: 'weg-monat' + (x.monat === diesen ? ' jetzt' : '') }, h('div', { class: 'weg-name' }, h('h4', {}, monatText(x.monat)), h('small', {}, fertig ? fertig + ' von ' + x.buecher.length + ' gelesen' : x.buecher.length === 1 ? 'ein Buch' : x.buecher.length + ' Bücher')),
+          h('div', { class: 'weg-buecher' }, x.buecher.map(planBuch)));
+      })),
+      monate.length > erst ? h('button', { class: 'link', onclick: () => { planAlles = !planAlles; app().zeichnen(); } }, planAlles ? 'Weniger zeigen' : 'Weiter bis ' + monatText(monate[monate.length - 1].monat)) : null);
   }
 
-  // Buchrücken: Farbe aus dem Titel, Höhe aus den Seiten
-  function ruecken(b) {
-    const zahl = [...b.titel].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7);
-    return h('button', { class: 'ruecken', title: b.titel, style: { '--f': 'var(--' + FARBEN[zahl % FARBEN.length] + ')', height: 108 + Math.min(44, Math.round((b.hoeren ? 300 : b.seiten || 300) / 14)) + 'px' }, onclick: () => fertigFenster(b),
-      'aria-label': b.titel + (b.sterne ? ', ' + komma(b.sterne) + ' Sterne' : '') }, h('span', {}, b.titel), b.sterne ? h('small', {}, komma(b.sterne)) : null);
-  }
+  // Im Regal stehen die Bücher mit dem Cover nach vorn, die Sterne auf der Kante des Bretts
+  const imRegal = b => h('button', { class: 'regal-buch', title: b.titel, 'aria-label': b.titel + (b.sterne ? ', ' + komma(b.sterne) + ' Sterne' : ''), onclick: () => fertigFenster(b) }, bild(b), h('small', {}, b.sterne ? sterneText(b.sterne) : ''));
 
   function regalKarte(s, g, j) {
     const zaehler = s.eintraege.find(e => e.aktiv && e.zaehler && e.schluessel === 'buch-fertig'), ziel = zaehler && s.ziele.find(z => z.id === zaehler.zielId && z.aktiv);
     const jahre = [...new Set([app().heute().slice(0, 4), ...g.jahre])].sort().reverse().slice(0, 4);
     return ui().karte(['Regal ' + j, h('span', { class: 'leise' }, ziel && j === '2027' ? g.regal.length + ' von ' + ziel.mass.ziel : g.regal.length ? String(g.regal.length) : '')],
       jahre.length > 1 ? ui().chips(jahre.map(x => [x, x]), x => x === j, x => { jahr = x; app().zeichnen(); }, 'tage-chips') : null,
-      g.regal.length ? h('div', { class: 'regal' }, g.regal.map(ruecken)) : h('p', { class: 'leise' }, 'Jedes ausgelesene Buch findet hier seinen Platz.'));
+      h('div', { class: 'regal' }, g.regal.length ? g.regal.map(imRegal) : h('p', { class: 'regal-leer' }, 'Hier steht bald dein erstes Buch.')));
   }
 
   async function lesereiseHolen(text) {
@@ -125,14 +135,15 @@
   }
 
   function render(el) {
-    const s = app().state, j = jahr || app().heute().slice(0, 4), g = B().geordnet(s, j);
-    const stapel = stapelAlles ? g.stapel : g.stapel.slice(0, 6);
+    const s = app().state, j = jahr || app().heute().slice(0, 4), g = B().geordnet(s, j), monate = B().planMonate(s, app().heute().slice(0, 7));
+    const stapel = stapelAlles ? g.stapel : g.stapel.slice(0, 12);
     el.append(ui().kopf('Bücher', h('button', { class: 'knopf', onclick: uebernehmen }, 'Übernehmen'), h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Buch')),
-      ui().spalten(
-        [ui().karte('Gerade dabei', g.laeuft.length ? g.laeuft.map(laeuftKarte) : h('p', { class: 'leise' }, 'Gerade liegt kein Buch auf dem Nachttisch.')), regalKarte(s, g, j)],
-        [planKarte(g.plan), ui().karte(['Stapel', g.stapel.length ? h('span', { class: 'leise' }, String(g.stapel.length)) : null], stapel.map(zeile),
-          g.stapel.length ? null : h('p', { class: 'leise' }, 'Ungelesene Bücher ohne festen Monat.'),
-          g.stapel.length > 6 ? h('button', { class: 'link', onclick: () => { stapelAlles = !stapelAlles; app().zeichnen(); } }, stapelAlles ? 'Weniger zeigen' : g.stapel.length - 6 + ' weitere') : null)]));
+      h('p', { class: 'leise', id: 'cover-status', 'aria-live': 'polite' }),
+      ui().karte('Gerade dabei', g.laeuft.length ? h('div', { class: 'laeuft-reihe' }, g.laeuft.map(laeuftKarte)) : h('p', { class: 'leise' }, 'Gerade liegt kein Buch auf dem Nachttisch.')),
+      regalKarte(s, g, j), planKarte(monate),
+      ui().karte(['Stapel', g.stapel.length ? h('span', { class: 'leise' }, String(g.stapel.length)) : null], g.stapel.length ? h('div', { class: 'weg-buecher' }, stapel.map(planBuch)) : h('p', { class: 'leise' }, 'Ungelesene Bücher ohne festen Monat.'),
+        g.stapel.length > 12 ? h('button', { class: 'link', onclick: () => { stapelAlles = !stapelAlles; app().zeichnen(); } }, stapelAlles ? 'Weniger zeigen' : g.stapel.length - 12 + ' weitere') : null));
+    KU.uiCover.nachholen([...g.laeuft, ...g.regal, ...monate.flatMap(x => x.buecher), ...stapel]);
   }
 
   root.KU.uiBuecher = { render };

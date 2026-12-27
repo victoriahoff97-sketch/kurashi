@@ -1,0 +1,134 @@
+// Cover zeigen, im Hintergrund nachholen und selbst aussuchen. Ohne Bild bekommt ein Buch einen gestalteten Einband.
+(function (root) {
+  const KU = root.KU;
+  const { h, oeffne, schliesse, melde } = KU.dom;
+  const C = () => KU.cover;
+  const FARBEN = ['matcha', 'daidai', 'ai', 'budo', 'yamabuki', 'sora', 'murasaki', 'cha', 'sakura'];
+  const PAUSE = 3300, SPERRE = 10 * 60000; // Apple erlaubt rund 20 Anfragen in der Minute
+  const formen = new Map(), vorlaeufig = new Map(), versucht = new Set();
+  let schlange = [], laeuft = false, appleAb = 0;
+  // Vorläufiges bleibt nur auf diesem Gerät, damit es beim nächsten Öffnen gleich da ist
+  const MERK = 'kurashi-cover';
+  try { for (const [id, url] of Object.entries(JSON.parse(KU.ablage.ort().getItem(MERK)) || {})) vorlaeufig.set(id, url); } catch (e) { /* dann neu suchen */ }
+  function vorlaeufigMerken(id, url) {
+    if (url) vorlaeufig.set(id, url); else if (!vorlaeufig.delete(id)) return;
+    try { KU.ablage.ort().setItem(MERK, JSON.stringify(Object.fromEntries(vorlaeufig))); } catch (e) { /* dann beim nächsten Mal wieder */ }
+  }
+  const warte = ms => new Promise(r => setTimeout(r, ms));
+
+  function einband(b) {
+    const zahl = [...b.titel].reduce((n, c) => (n * 31 + c.codePointAt(0)) % 9973, 7), laengstes = Math.max(...b.titel.split(/\s+/).map(w => w.length));
+    return h('span', { class: 'einband muster' + zahl % 3, style: { '--f': 'var(--' + FARBEN[zahl % FARBEN.length] + ')', '--gr': Math.min(16, 132 / Math.max(6, laengstes), 62 / Math.sqrt(b.titel.length)) + 'cqw' } }, h('b', {}, b.titel), b.autor ? h('i', {}, b.autor) : null);
+  }
+
+  // Das Bild behält sein eigenes Format, Hörbücher sind quadratisch
+  function cover(b, klasse = '') {
+    const el = h('span', { class: 'cover ' + klasse, 'data-cover': b.id }, einband(b));
+    const url = C().istBild(b) ? b.cover : C().gesucht(b) ? null : vorlaeufig.get(b.id);
+    if (b.hoeren) el.style.aspectRatio = '1';
+    if (!url) return el;
+    if (formen.has(url)) el.style.aspectRatio = formen.get(url); else el.classList.add('kommt');
+    const img = h('img', { alt: '', referrerpolicy: 'no-referrer', decoding: 'async', onload: () => {
+      const f = Math.min(1.1, Math.max(0.55, img.naturalWidth / img.naturalHeight || 0.667));
+      formen.set(url, f); el.style.aspectRatio = f; el.classList.remove('kommt');
+    }, onerror: () => img.remove() });
+    img.src = url;
+    el.append(img);
+    return el;
+  }
+
+  async function suche(quelle, b, text) {
+    const q = C().QUELLEN[quelle], a = await fetch(q.adresse(b, text), { referrerPolicy: 'no-referrer', credentials: 'omit' });
+    if (!a.ok) throw new Error(String(a.status));
+    return q.treffer(await a.json());
+  }
+  const apple = async (b, text) => {
+    if (Date.now() < appleAb) return null;
+    try { return await suche('apple', b, text); } catch (e) { appleAb = Date.now() + SPERRE; return null; }
+  };
+  const openlibrary = async (b, text) => { try { return await suche('openlibrary', b, text); } catch (e) { return null; } };
+
+  // Sammelschuber und Schnappschüsse sind breiter als ein Buch: dann lieber der nächste Treffer
+  const passt = (b, url) => new Promise(ok => {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer';
+    img.onload = () => { const f = img.naturalWidth / img.naturalHeight; ok(img.naturalWidth > 80 && f > 0.5 && f < (b.hoeren ? 1.1 : 0.85)); };
+    img.onerror = () => ok(false);
+    img.src = url;
+  });
+  async function bester(b, liste) {
+    let rest = liste || [];
+    for (let i = 0; i < 4; i++) {
+      const t = C().waehle(b, rest);
+      if (!t || await passt(b, t.bild)) return t;
+      rest = rest.filter(x => x !== t);
+    }
+    return null;
+  }
+
+  async function hole(b) {
+    const eins = await apple(b), w = await bester(b, eins);
+    if (!eins && vorlaeufig.has(b.id)) return versucht.add(b.id); // da steht schon etwas, und Besseres gibt es gerade nicht
+    const zwei = w ? null : await openlibrary(b), treffer = w || await bester(b, zwei);
+    // Endgültig erst, wenn der erste Katalog geantwortet hat: nur er kennt die deutschen Ausgaben gut
+    if (eins && (treffer || zwei)) { KU.app.still(st => C().merken(st, b.id, treffer, KU.app.jetzt())); vorlaeufigMerken(b.id, null); }
+    else if (treffer) vorlaeufigMerken(b.id, treffer.bild);
+    versucht.add(b.id);
+    const neu = KU.stuecke.finde(KU.app.state, b.id);
+    if (neu && treffer) document.querySelectorAll('[data-cover="' + b.id + '"]').forEach(el => el.replaceWith(cover(neu, el.className.replace(/^cover ?| ?kommt/g, ''))));
+  }
+
+  const offen = () => schlange.map(id => KU.stuecke.finde(KU.app.state, id)).filter(b => b && !C().gesucht(b) && !versucht.has(b.id));
+  function status() {
+    const el = document.getElementById('cover-status'), n = offen().length;
+    if (el) el.textContent = laeuft && n ? 'Die Cover kommen nach und nach, noch ' + n + '.' : '';
+  }
+  // Läuft nur, solange die Bücherseite offen ist
+  async function nachholen(buecher) {
+    schlange = buecher.map(b => b.id);
+    if (laeuft) return status();
+    laeuft = true;
+    await warte(400);
+    while (/^#\/?buecher/.test(location.hash) && !document.hidden && navigator.onLine) {
+      const b = offen()[0];
+      if (!b) break;
+      status();
+      await hole(b);
+      if (offen().length) await warte(Date.now() < appleAb ? 1200 : PAUSE);
+    }
+    laeuft = false;
+    status();
+  }
+
+  // Eigenes Foto klein genug für den Abgleich
+  async function verkleinern(datei) {
+    const bild = await createImageBitmap(datei), f = Math.min(1, 360 / bild.width, 540 / bild.height);
+    const c = h('canvas', {});
+    c.width = Math.round(bild.width * f); c.height = Math.round(bild.height * f);
+    c.getContext('2d').drawImage(bild, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  }
+
+  function waehlen(b) {
+    const nimm = wert => { schliesse(); KU.app.aendern(st => KU.stuecke.speichern(st, { id: b.id, cover: wert }, KU.app.jetzt()).state); };
+    const text = h('input', { type: 'search', value: C().frage(b), 'aria-label': 'Suchen nach', enterkeyhint: 'search' }), raster = h('div', { class: 'cover-wahl', 'aria-live': 'polite' });
+    const los = async () => {
+      raster.textContent = 'Ich sehe nach …';
+      const [eins, zwei] = await Promise.all([apple(b, text.value), openlibrary(b, text.value)]), alle = [...(eins || []), ...(zwei || [])].slice(0, 18);
+      raster.innerHTML = '';
+      if (!alle.length) raster.append(h('p', { class: 'leise' }, eins || zwei ? 'Dazu gibt es kein Bild. Oft hilft nur der Titel oder der Titel mit Autor.' : 'Die Kataloge antworten gerade nicht. Versuch es später noch einmal.'));
+      raster.append(...alle.map(t => h('button', { type: 'button', 'aria-label': t.titel + (t.autor ? ' von ' + t.autor : ''), title: t.titel, onclick: () => nimm(t.bild) }, cover({ id: 'wahl', titel: t.titel || b.titel, autor: t.autor, cover: t.bild }))));
+    };
+    text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); los(); } });
+    const datei = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
+      if (!datei.files[0]) return;
+      try { nimm(await verkleinern(datei.files[0])); } catch (e) { melde('Dieses Bild lässt sich nicht öffnen.'); }
+    } });
+    oeffne([h('div', { class: 'cover-suche', 'data-ruhig': true }, text, h('button', { class: 'knopf', type: 'button', onclick: los }, 'Suchen')), raster, datei,
+      h('div', { class: 'buch-wege' }, h('button', { class: 'knopf', type: 'button', onclick: () => datei.click() }, 'Eigenes Foto'), h('button', { class: 'knopf', type: 'button', onclick: () => nimm('ohne') }, 'Schlichter Einband')),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'))], 'Cover aussuchen');
+    los();
+  }
+
+  root.KU.uiCover = { cover, nachholen, waehlen, vorlaeufig };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
