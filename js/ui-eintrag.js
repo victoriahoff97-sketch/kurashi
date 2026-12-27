@@ -386,8 +386,8 @@
 
   function render(el) {
     const s = app().state;
-    const vomWeg = KU.bewerbung.istSchritt(s);
-    const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei && !e.wegVon && !vomWeg(e));
+    const vomWeg = KU.bewerbung.istSchritt(s), vomProjekt = KU.projekte.istSchritt(s);
+    const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei && !e.wegVon && !vomWeg(e) && !vomProjekt(e));
     el.append(h('h1', { class: 'tag-titel' }, 'Einstellungen'), KU.uiTag.karteAussehen());
     // Nach Bereichen: alles, was zu einem Lebensbereich gehört, an einem Ort, mit eigenem ＋
     const ARTNAME = { termin: 'Termine', gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'To-dos' };

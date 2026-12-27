@@ -14,6 +14,7 @@
   const batterie = () => (inNode ? require('./batterie.js') : root.KU.batterie);
   const weg = () => (inNode ? require('./weg.js') : root.KU.weg);
   const bewerbung = () => (inNode ? require('./bewerbung.js') : root.KU.bewerbung);
+  const projekte = () => (inNode ? require('./projekte.js') : root.KU.projekte);
 
   const FROSCH_INDEX = 2;
   const VOLL_KARTEN = 2;
@@ -39,9 +40,10 @@
   function termine(state, tag) {
     const t = state.tage[tag] || {};
     const nicht = new Set(t.nicht || []);
+    const wartet = projekte().versteckt(state);
     const aus = [];
     for (const e of state.eintraege) {
-      if (!e.aktiv || e.gruppe || nicht.has(e.id) || !rhythmus().faellig(state, e, tag)) continue;
+      if (!e.aktiv || e.gruppe || wartet(e) || nicht.has(e.id) || !rhythmus().faellig(state, e, tag)) continue;
       if (istTermin(e)) {
         // „darf ausfallen“ (etwa Buchclub): nach dem Tag still weg statt rot
         if ((e.darfAusfallen || e.verabredung) && e.termin < tag) continue;
@@ -61,9 +63,10 @@
     const z = zeit();
     const r = rhythmus();
     const bis = z.plusTage(tag, tage);
+    const wartet = projekte().versteckt(state);
     const aus = [];
     for (const e of state.eintraege) {
-      if (!e.aktiv || e.zaehler || e.frei || e.nurNachtragen) continue;
+      if (!e.aktiv || e.zaehler || e.frei || e.nurNachtragen || wartet(e)) continue;
       if (e.turnus) { for (const t of turnus().kommende(state, e, tag, bis)) aus.push({ tag: t, eintrag: e }); continue; }
       const l = r.letzte(state, e.id);
       let wann = null;
@@ -81,7 +84,8 @@
     // Unterpunkte (Haushalt) laufen über ihre Sammelkarte, Zähler (WaniKani-Level) über die Zielseite
     // Schritte einer Bewerbung stehen auf ihrer eigenen Karte, in die Reihe kommen sie nur auf Wunsch
     const vomWeg = bewerbung().istSchritt(state);
-    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !e.weg && !e.wegVon && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
+    const wartet = projekte().versteckt(state);
+    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !wartet(e) && !e.weg && !e.wegVon && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
     const gewohnheiten = offen.filter(e => e.art === 'gewohnheit')
       .sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
     const seit = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) : Infinity; };
@@ -95,12 +99,15 @@
       }
     }
     const rest = offen.filter(e => (e.art === 'aufgabe' || e.art === 'schritt') && !geweckt.includes(e)).sort(nachErstellt);
-    return [...gewohnheiten, ...menschen, ...geweckt, ...rest];
+    // Der nächste Schritt jedes laufenden Projekts; einer davon hat in der Reihe seinen festen Platz
+    const vomProjekt = rest.filter(e => e.projekt).sort(projekte().reihenfolge(state, tag));
+    return [...gewohnheiten, ...menschen, ...geweckt, ...rest.filter(e => !e.projekt), ...vomProjekt];
   }
 
   function frosch(state, tag) {
     const versteckt = bewerbung().versteckt(state);
-    return state.eintraege.filter(e => e.aktiv && istFrosch(e) && !versteckt(e) && !ruhe().ruht(state, e, tag) && rhythmus().faellig(state, e, tag)).sort(nachErstellt)[0] || null;
+    const wartet = projekte().versteckt(state);
+    return state.eintraege.filter(e => e.aktiv && istFrosch(e) && !versteckt(e) && !wartet(e) && !ruhe().ruht(state, e, tag) && rhythmus().faellig(state, e, tag)).sort(nachErstellt)[0] || null;
   }
 
   // Nimmt reihum: die erste Karte, deren Bereich nicht der der letzten ist; sonst die erste.
@@ -166,7 +173,7 @@
     const rest = alle.filter(e => !e.immer);
     const gemischt = mische(rest, platz - (f && platz > 0 ? 1 : 0), undefined);
     // Vorrang: fällt der am längsten fällige Mensch oder die älteste Aufgabe heraus, ersetzt er die letzte Gewohnheit
-    for (const v of [rest.find(e => e.art === 'mensch'), rest.find(e => e.art === 'aufgabe' || e.art === 'schritt')]) {
+    for (const v of [rest.find(e => e.art === 'mensch'), rest.find(e => (e.art === 'aufgabe' || e.art === 'schritt') && !e.projekt), rest.find(e => e.projekt)]) {
       if (!v || gemischt.includes(v)) continue;
       let i = gemischt.length - 1;
       while (i >= 0 && gemischt[i].art !== 'gewohnheit') i--;
@@ -292,7 +299,8 @@
     const heute = new Set([...(t.reihe || []), ...(t.extra || [])].filter(id => !(t.nicht || []).includes(id)));
     const sonntag = zeit().wochenTage(tag)[6];
     const versteckt = bewerbung().versteckt(state);
-    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && !versteckt(e) && !e.wegVon && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
+    const vomProjekt = projekte().istSchritt(state); // die stehen auf ihrer eigenen Seite
+    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && !versteckt(e) && !vomProjekt(e) && !e.wegVon && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
       && !(e.termin && e.termin < tag && (e.darfAusfallen || e.verabredung)) && !rhythmus().letzte(state, e.id));
     const jeBereich = new Map();
     for (const [e] of offen) jeBereich.set(e.bereich || '', (jeBereich.get(e.bereich || '') || 0) + 1);

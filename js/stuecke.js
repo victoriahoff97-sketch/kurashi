@@ -25,7 +25,21 @@
     return s;
   };
 
-  const api = { liste, finde, speichern, loeschen };
+  // Offene Schritte aus Jahreszielen („3 Reisen“, „4 Projekte“), zu denen es hier noch nichts gibt; ende: was am Titel wegfällt
+  function ausZielen(state, art, einheit, ende) {
+    const er = new Set(daten().erledigungen(state).map(x => x.eintragId)), da = new Set(liste(state, art).map(x => x.eintragId));
+    const ziele = new Set(state.ziele.filter(z => z.aktiv && z.mass.art === 'schritte' && einheit.test(z.mass.einheit || '')).map(z => z.id));
+    return state.eintraege.filter(e => e.aktiv && e.zaehler && ziele.has(e.zielId) && !er.has(e.id) && !da.has(e.id)).map(e => ({ eintragId: e.id, titel: e.titel.replace(ende, ''), bereich: e.bereich }));
+  }
+  // Den Schritt im Jahresziel mit abhaken oder wieder öffnen
+  function zielHaken(state, eintragId, wert, jetzt) {
+    if (!eintragId || !state.eintraege.some(e => e.id === eintragId)) return state;
+    const haken = daten().erledigungen(state).filter(x => x.eintragId === eintragId);
+    if (wert) return haken.length ? state : daten().erledigen(state, eintragId, jetzt);
+    return haken.reduce((s, x) => daten().rueckgaengig(s, eintragId, x.tag, jetzt), state);
+  }
+
+  const api = { liste, finde, speichern, loeschen, ausZielen, zielHaken };
   root.KU = root.KU || {};
   root.KU.stuecke = api;
   if (inNode) module.exports = api;

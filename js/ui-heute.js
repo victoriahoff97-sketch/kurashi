@@ -105,7 +105,7 @@
     const text = istFrosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? (e.weg ? (e.kurz || e.titel) + ': ' + e.mini : e.mini) : e.lage && e.lage.phase === 'vorher' && e.vorher ? e.vorher : e.titel;
     const unter = istFrosch
       ? 'Frosch' + (e.ersterSchritt ? ' · ' + e.titel : '') + (stat && stat.anzahl ? ' · deine Frösche ⌀ ' + stat.schnittEcht + ' Min' : '')
-      : weg ? (erledigt ? null : weg) : mini ? 'Klein reicht · ' + e.titel : !erledigt && KU.ruhe.zuerst(KU.app.state, tag) === e.id ? 'Zuerst' + (e.ersterSchritt ? ' · erster Schritt: ' + e.ersterSchritt : '') : (erledigt ? null : lageText(e, tag)) || (erledigt ? null : KU.uiSport.beweisText(e) || schrittText(e, tag));
+      : weg ? (erledigt ? null : weg) : mini ? 'Klein reicht · ' + e.titel : !erledigt && KU.ruhe.zuerst(KU.app.state, tag) === e.id ? 'Zuerst' + (e.ersterSchritt ? ' · erster Schritt: ' + e.ersterSchritt : '') : (erledigt ? null : lageText(e, tag)) || (erledigt ? null : KU.uiSport.beweisText(e) || KU.projekte.name(KU.app.state, e) || schrittText(e, tag));
     const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
     const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini && !x.ganz);
     const kannMini = !erledigt && !istFrosch && !hatKinder && e.mini && e.mini.trim() && !(e.weg && mini) && KU.batterie.stufe(KU.app.state, tag) === 'voll';

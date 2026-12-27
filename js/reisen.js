@@ -52,22 +52,9 @@
   const ausgegeben = r => Math.round((r.ausgaben || []).reduce((n, x) => n + x.betrag, 0) * 100) / 100;
 
   // Reiseschritte aus den Jahreszielen, zu denen es noch keine Reise gibt („Kurztrip gemacht“ → „Kurztrip“)
-  function ausZielen(state) {
-    const er = new Set(mod('daten').erledigungen(state).map(x => x.eintragId)), da = new Set(mod('stuecke').liste(state, 'reise').map(r => r.eintragId));
-    const ziele = new Set(state.ziele.filter(z => z.aktiv && z.mass.art === 'schritte' && /reise/i.test(z.mass.einheit || '')).map(z => z.id));
-    return state.eintraege.filter(e => e.aktiv && e.zaehler && ziele.has(e.zielId) && !er.has(e.id) && !da.has(e.id)).map(e => ({ eintragId: e.id, titel: e.titel.replace(/\s+gemacht$/, '') }));
-  }
+  const ausZielen = state => mod('stuecke').ausZielen(state, 'reise', /reise/i, /\s+gemacht$/);
 
-  function gemacht(state, id, wert, jetzt) {
-    const r = mod('stuecke').finde(state, id);
-    let s = mod('stuecke').speichern(state, { id, gemacht: wert }, jetzt).state;
-    if (r.eintragId && s.eintraege.some(e => e.id === r.eintragId)) {
-      const haken = mod('daten').erledigungen(s).filter(x => x.eintragId === r.eintragId);
-      if (wert && !haken.length) s = mod('daten').erledigen(s, r.eintragId, jetzt);
-      if (!wert) for (const x of haken) s = mod('daten').rueckgaengig(s, r.eintragId, x.tag, jetzt);
-    }
-    return s;
-  }
+  const gemacht = (state, id, wert, jetzt) => mod('stuecke').zielHaken(mod('stuecke').speichern(state, { id, gemacht: wert }, jetzt).state, mod('stuecke').finde(state, id).eintragId, wert, jetzt);
 
   const api = { LISTEN, IDEEN, geordnet, wann, zeitraum, punkte, dazu, abhaken, weg, ausgabe, ausgabeWeg, ausgegeben, ausZielen, gemacht };
   root.KU = root.KU || {};
