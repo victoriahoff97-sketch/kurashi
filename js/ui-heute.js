@@ -1,4 +1,5 @@
-// Heute: oben Datum und Batterie, dann eine einzige Karte „Dein Tag“, darunter kleine Haken und Monatsziele.
+// Heute: oben der Teich mit Datum und Stand, dann Woche und Batterie, „Dein Tag“ in Blöcken und alles Weitere.
+// Am Tablet stehen „Dein Tag“ links und das Weitere rechts, dazwischen ist der Teich frei (app.css).
 (function (root) {
   const KU = root.KU;
   const { h, farbStil, frageZahl, melde } = KU.dom;
@@ -184,11 +185,22 @@
       h('div', { class: 'chips' }, liste.map(knopf)), sammel, freiFeld(tag)), 'Auch gemacht');
   }
 
-  // Schmale Leiste: wie weit der Tag ist, die Woche, die Batterie
-  function leiste(tag, sicht) {
+  // So viele Gewohnheiten sind heute abgehakt: für jede schwimmt ein Koi mehr im Teich
+  function gewohnheitenFertig() {
+    const s = KU.app.state, tag = KU.app.heute();
+    return s.tage[tag] ? KU.batterie.sicht(s, tag).fertig.filter(e => !e.verabredung && !schlicht(e)).length : 0;
+  }
+
+  // Wie weit der Tag ist: Ring und Zahl oben rechts über dem Teich
+  function stand(sicht) {
     const fertig = sicht.fertig.length, alle = fertig + sicht.offen.length;
+    return h('div', { class: 'tag-stand', role: 'img', 'aria-label': fertig + ' von ' + alle + ' geschafft' }, KU.uiTag.ring(alle ? fertig / alle : 0),
+      h('span', {}, h('span', { class: 'stand-zahl' }, fertig + ' von ' + alle), h('span', { class: 'stand-wort' }, 'geschafft')));
+  }
+
+  // Schmale Leiste: die Woche und die Batterie
+  function leiste(tag) {
     return h('div', { class: 'tag-leiste' },
-      h('div', { class: 'tag-stand', role: 'img', 'aria-label': fertig + ' von ' + alle + ' geschafft' }, KU.uiTag.ring(alle ? fertig / alle : 0), h('span', {}, h('span', { class: 'stand-zahl' }, fertig, h('small', {}, ' von ' + alle)), h('span', { class: 'stand-wort' }, 'geschafft'))),
       h('div', { class: 'wochenpunkte', role: 'img', 'aria-label': 'Diese Woche' },
         KU.tracker.wochenpunkte(KU.app.state, tag).map((z, i) => h('span', { class: 'wp-tag' + (i === (KU.zeit.wochentag(tag) + 6) % 7 ? ' heute' : '') }, 'MDMDFSS'[i], h('span', { class: 'wp ' + z })))),
       KU.uiTag.batterieZeichen(tag));
@@ -245,8 +257,7 @@
     const termine = [...offen.filter(e => e.verabredung).map(e => karte(e, tag, false)), ...fertig.filter(e => e.verabredung).map(e => karte(e, tag, true))];
     const fest = KU.tagesart.fuer(s, tag).filter(x => x.von).map(x => h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.festeZeiten(() => KU.dom.schliesse()) }, h('span', { class: 'fest-uhr' }, x.von + (x.bis ? ' – ' + x.bis : '')), h('span', {}, x.name)));
     const n = ruht.length;
-    return h('div', { class: 'karte reihe dein-tag' },
-      h('h3', {}, 'Dein Tag'),
+    return h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' },
       termine.length || fest.length ? [h('div', { class: 'tag-abschnitt' }, 'Termine'), fest, termine] : null,
       bloecke.map(block),
       offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Alles für heute ist geschafft. Fertig ist fertig.' : n ? 'Heute muss nichts. Das ist völlig in Ordnung.' : 'Noch nichts in der Reihe. Über das Zahnrad ⚙ legst du an, was in dein Jahr gehört.'),
@@ -264,29 +275,31 @@
     const s = app.state;
     const t = s.tage[tag];
     const sicht = KU.batterie.sicht(s, tag);
-    const monat = KU.zeit.monat(tag);
-    const thema = (s.monate[monat] && s.monate[monat].thema) || KU.themen.vorschlag(monat);
     const wo = [...new Set([t.ort === 'buero' ? 'Büro' : t.ort === 'zuhause' ? 'Homeoffice' : '', KU.uiRuhe.vollNamen(tag), ...KU.tagesart.fuer(s, tag).map(x => x.name)])].filter(Boolean).join(' · ');
     const stunde = KU.zeit.tagUndStunde(app.jetzt()).stunde;
     const vollerTag = KU.ruhe.istVoll(s, tag);
-    const dazu = x => { if (x) el.append(x); };
+    const datum = KU.zeit.wochentagName(tag) + ', ' + KU.zeit.datumLang(tag);
+    const oben = h('div', { class: 'heute-oben' }), links = h('div', { class: 'heute-links' }), weiter = h('div', { class: 'heute-weiter' });
+    const dazu = (wohin, x) => { if (x) wohin.append(x); };
 
     el.append(
-      h('div', { class: 'themen-kopf', html: KU.themen.bild(thema, 'kopf') }),
-      h('h1', { class: 'tag-titel gross' }, KU.zeit.wochentagName(tag) + ', ' + KU.zeit.datumLang(tag)),
-      ...(wo ? [h('button', { class: 'tag-ort', title: 'Ändern', onclick: () => KU.uiWoche.deineTage() }, wo)] : []),
-      leiste(tag, sicht));
+      h('header', { class: 'heute-kopf' },
+        h('div', {}, h('h1', { class: 'tag-titel gross' + (datum.length > 20 ? ' lang' : '') }, datum),
+          wo ? h('button', { class: 'tag-ort', title: 'Ändern', onclick: () => KU.uiWoche.deineTage() }, wo) : null),
+        stand(sicht)),
+      h('div', { class: 'heute-blatt' }, links, h('div', { class: 'heute-rechts' }, oben, weiter)));
+    oben.append(leiste(tag));
 
     // Hinweise kommen einzeln und nur, wenn sie gerade dran sind
     const winter = KU.uiRuhe.angebot();
-    dazu(winter);
-    dazu(KU.uiWoche.sonntagsKarte(tag));
-    el.append(...KU.uiSport.frageKarten(tag));
+    dazu(oben, winter);
+    dazu(oben, KU.uiWoche.sonntagsKarte(tag));
+    oben.append(...KU.uiSport.frageKarten(tag));
 
     // Ab dem 1. Januar einmal fragen: die Probezeit im Dezember soll nicht mitzählen
     const neustart = KU.daten.neustartFragen(s, tag);
     if (neustart) {
-      el.append(h('div', { class: 'karte planen' },
+      oben.append(h('div', { class: 'karte planen' },
         h('h3', {}, 'Frisch ins neue Jahr'),
         h('p', { class: 'leise' }, 'Kreise und Ziele beginnen bei null, der Dezember zählt nicht mit. Deine Einträge bleiben, und die App weiß weiter, was du wann zuletzt gemacht hast.'),
         h('div', { class: 'reihe-knoepfe' },
@@ -298,20 +311,18 @@
     const planMonat = KU.monatsziele.planen(s, tag);
     if (planMonat && KU.uiMonat) {
       const n = KU.monatsziele.liste(s, planMonat).length;
-      el.append(h('div', { class: 'karte planen' },
+      oben.append(h('div', { class: 'karte planen' },
         h('h3', {}, KU.zeit.monatName(planMonat) + ' planen'),
         h('p', { class: 'leise' }, n ? n + (n === 1 ? ' Monatsziel steht. Noch was?' : ' Monatsziele stehen. Noch was?') : 'Was willst du im ' + KU.zeit.monatName(planMonat) + ' schaffen?'),
         h('div', { class: 'reihe-knoepfe' },
           h('button', { class: 'link', onclick: () => app.aendern(st => KU.monatsziele.geplant(st, planMonat, app.jetzt())) }, 'Fertig geplant'),
           h('button', { class: 'knopf haupt', onclick: () => KU.uiMonat.monatszielFormular(planMonat) }, '＋ Monatsziel'))));
     }
-    if (!winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(KU.uiWeg.angebot());
+    if (!winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(oben, KU.uiWeg.angebot());
 
     const zeigeRuhende = ruhendeZeigen === tag;
-    el.append(deinTag(tag, sicht, zeigeRuhende));
-    dazu(KU.uiTag.monatsziele(tag));
-
-    el.append(h('div', { class: 'aktionen' },
+    links.append(deinTag(tag, sicht, zeigeRuhende));
+    links.append(h('div', { class: 'aktionen' },
       h('button', { class: 'knopf breit', onclick: () => {
         // Was wegen der Batterie ruht, kommt zuerst; erst danach etwas Neues
         if (sicht.ruht.length && !zeigeRuhende) { ruhendeZeigen = tag; app.zeichnen(); return; }
@@ -322,10 +333,12 @@
       h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag && KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
       h('button', { class: 'knopf rund haupt', 'aria-label': 'Kopf leeren', onclick: () => KU.uiKopf.oeffnen() }, '＋')));
 
-    dazu(KU.uiTag.packKarte(tag));
+    dazu(weiter, KU.uiTag.packKarte(tag));
+    weiter.append(KU.uiAtem.kachel(tag));
+    dazu(weiter, KU.uiTag.monatsziele(tag));
     // An vollen Tagen und bei wenig Batterie drängelt die Bewerbung nicht
-    if (!vollerTag && sicht.stufe === 'voll') dazu(KU.uiBewerbung.kurz());
-    if (KU.uiPlan) el.append(KU.uiPlan.kurz());
+    if (!vollerTag && sicht.stufe === 'voll') dazu(weiter, KU.uiBewerbung.kurz());
+    if (KU.uiPlan) weiter.append(KU.uiPlan.kurz());
 
     // Tagesende: zwei ruhige Pillen, darunter das Abendritual als Karte (abends kräftiger)
     const kreise = KU.tracker.bereichsKreise(s, tag);
@@ -334,7 +347,7 @@
     const PLUS = '<path d="M12 5v14M5 12h14"/>';
     const TAG = '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>';
     const MOND = '<path d="M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"/>';
-    el.append(h('div', { class: 'tagesende' },
+    weiter.append(h('div', { class: 'tagesende' },
       h('div', { class: 'pillen' },
         h('button', { class: 'pille', title: 'Was du sonst noch gemacht hast', onclick: () => auchGemacht(tag) }, ico(PLUS), 'Nachtragen'),
         h('button', { class: 'pille', title: 'Homeoffice, Büro, feste Zeiten: was an welchem Tag ansteht', onclick: () => KU.uiWoche.deineTage() }, ico(TAG), 'Deine Tage')),
@@ -343,7 +356,7 @@
         h('span', { class: 'abend-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + MOND + '</svg>' }),
         h('span', { class: 'abend-text' }, h('strong', {}, 'Abendritual'), h('span', {}, 'Kopf leeren · ' + voll + ' von ' + kreise.length + ' Bereichen')),
         h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›'))));
-    dazu(KU.uiRuhe.ruhtZeile(tag));
+    dazu(weiter, KU.uiRuhe.ruhtZeile(tag));
   }
 
   // Das Widget öffnet die App an der richtigen Stelle: #/heute?tun=<id>, #/heute?batterie, ältere Widgets #/heute?frosch=<id>
@@ -358,5 +371,5 @@
     if (e && !KU.rhythmus.heuteErledigt(KU.app.state, id, KU.app.heute())) haken(e, KU.app.heute());
   }
 
-  root.KU.uiHeute = { auchGemacht, haken, render: el => { render(el); setTimeout(ausAdresse, 0); } };
+  root.KU.uiHeute = { auchGemacht, haken, gewohnheitenFertig, render: el => { render(el); setTimeout(ausAdresse, 0); } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

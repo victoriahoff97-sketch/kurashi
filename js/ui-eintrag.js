@@ -371,7 +371,7 @@
     const s = app().state;
     const vomWeg = KU.bewerbung.istSchritt(s);
     const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei && !e.wegVon && !vomWeg(e));
-    el.append(h('h1', { class: 'tag-titel' }, 'Einstellungen'));
+    el.append(h('h1', { class: 'tag-titel' }, 'Einstellungen'), KU.uiTag.karteAussehen());
     // Nach Bereichen: alles, was zu einem Lebensbereich gehört, an einem Ort, mit eigenem ＋
     const ARTNAME = { termin: 'Termine', gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'To-dos' };
     const gruppeVon = e => (e.verabredung ? 'termin' : e.art === 'mensch' || e.art === 'schritt' ? e.art : KU.reihe.istAufgabe(s, e) ? 'aufgabe' : 'gewohnheit');

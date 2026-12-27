@@ -62,6 +62,7 @@
     const modul = KU[ANSICHTEN[name]];
     if (modul && modul.render) modul.render(el);
     document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'sport' || name === 'weg' ? 'jahr' : name)));
+    document.body.dataset.seite = name;
     themaSetzen();
     if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
       const st = KU.wolke.status();
@@ -73,11 +74,27 @@
     const m = KU.zeit.monat(heute());
     const id = (state.monate[m] && state.monate[m].thema) || KU.themen.vorschlag(m);
     const t = KU.themen.finde(id);
-    // Die Seite nimmt oben die Stimmung der Tageszeit an (Farben in app.css)
-    const stunde = KU.zeit.tagUndStunde(jetzt()).stunde;
-    document.documentElement.dataset.licht = stunde < 11 ? 'morgen' : stunde < 17 ? 'tag' : stunde < 21 ? 'abend' : 'nacht';
+    // Der Teich nimmt das Licht der Tageszeit an und hat für jede geschaffte Gewohnheit einen Koi
+    KU.uiTeich.stand(KU.uiHeute.gewohnheitenFertig(), KU.zeit.tagUndStunde(jetzt()).stunde);
     document.documentElement.style.setProperty('--thema', 'var(--' + t.akzent + ')');
     document.documentElement.style.setProperty('--thema-soft', 'var(--' + t.akzent + '-soft)');
+  }
+
+  // Dunkel oder hell: gilt nur für dieses Gerät, deshalb nicht im Zustand
+  const AUSSEHEN = 'kurashi-aussehen';
+  function aussehen() {
+    try { return KU.ablage.ort().getItem(AUSSEHEN) === 'hell' ? 'hell' : 'dunkel'; } catch (e) { return 'dunkel'; }
+  }
+  function aussehenZeigen() {
+    document.documentElement.dataset.aussehen = aussehen();
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = aussehen() === 'hell' ? '#e9f1ea' : '#0b211f';
+  }
+  function aussehenSetzen(art) {
+    try { KU.ablage.ort().setItem(AUSSEHEN, art); } catch (e) { KU.dom.melde('Speichern auf dem Gerät klappt gerade nicht.'); }
+    aussehenZeigen();
+    KU.uiTeich.neu();
+    zeichnen();
   }
 
   // Widget-Aktionen (Android) anwenden, dann erst bestätigen
@@ -108,6 +125,8 @@
   function start() {
     state = laden();
     letzterTag = heute();
+    aussehenZeigen();
+    KU.uiTeich.start();
     aktionenUebernehmen();
     root.addEventListener('hashchange', () => { zeichnen(); root.scrollTo(0, 0); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) auffrischen(); });
@@ -153,7 +172,7 @@
   }
 
   root.KU.app = { zurueck,
-    get state() { return state; }, aendern, ersetzen, jetzt, heute, zeichnen, auffrischen, start, beispiel,
+    get state() { return state; }, aussehen, aussehenSetzen, aendern, ersetzen, jetzt, heute, zeichnen, auffrischen, start, beispiel,
     zeitSetzen: d => { zeitVersatz = d.getTime() - Date.now(); auffrischen(); },
   };
   document.addEventListener('DOMContentLoaded', start);

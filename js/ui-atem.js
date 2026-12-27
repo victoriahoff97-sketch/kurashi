@@ -1,11 +1,11 @@
-// Begleitete Atemübung: ein Kreis wächst beim Einatmen und wird beim langen Ausatmen klein. Das Handy vibriert
+// Begleitete Atemübung: im Teich geht eine Seerose beim Einatmen auf und schließt sich beim Ausatmen. Das Handy vibriert
 // leicht bei jedem Wechsel, damit die Augen zu bleiben können. Am Ende hakt sie sich selbst ab.
 (function (root) {
   const KU = root.KU;
   const { h } = KU.dom;
   const VORLAUF = 4000;
   const TAKT = 50;
-  const TIPP = { ein: 70, aus: [35, 90, 35], ende: 350 };
+  const TIPP = { ein: 70, aus: [35, 90, 35], halt: 25, ende: 350 };
   let el = null, uhr = null, sperre = null;
 
   const vibrieren = art => { if (navigator.vibrate) navigator.vibrate(TIPP[art]); };
@@ -19,54 +19,69 @@
 
   function schliessen() {
     clearInterval(uhr);
-    if (el) { el.remove(); el = null; }
+    if (el) { el.remove(); el = null; KU.uiTeich.atmen(null); }
     if (navigator.vibrate) navigator.vibrate(0);
     wach(false);
   }
+
+  // Zuletzt gewählte Art, nur auf diesem Gerät
+  const ART = 'kurashi-atemart';
+  const artLesen = () => { try { const a = KU.ablage.ort().getItem(ART); return KU.atem.ARTEN[a] ? a : 'ruhig'; } catch (e) { return 'ruhig'; } };
+  const artMerken = a => { try { KU.ablage.ort().setItem(ART, a); } catch (e) { /* dann beim nächsten Mal neu wählen */ } };
+
+  const LAENGEN = [['kurz', '3 Atemzüge'], ['mittel', '3 Minuten'], ['lang', '5 Minuten']];
+  const mal = n => (n > 1 ? 'Schon ' + n + '-mal diese Woche.' : '');
 
   function oeffnen(wunsch) {
     if (el) schliessen();
     KU.dom.schliesse();
     const app = KU.app;
-    let laenge = wunsch || KU.atem.start(app.state, app.heute());
-    let ms = -VORLAUF, zuletzt = performance.now(), phase = null, fertig = false;
+    let laenge = wunsch || KU.atem.start(app.state, app.heute()), art = artLesen();
+    let ms = -VORLAUF, zuletzt = performance.now(), schritt = null, fertig = false;
 
-    const kreis = h('div', { class: 'atem-kreis' });
-    const wort = h('div', { class: 'atem-wort', 'aria-live': 'polite' }, 'Mach es dir bequem');
+    const wort = h('div', { class: 'atem-wort', 'aria-live': 'polite' });
     const rest = h('div', { class: 'atem-rest' });
-    const arten = [['kurz', '3 Atemzüge'], ['lang', '5 Minuten']];
-    const wahl = arten.map(([id, name]) => h('button', { class: 'atem-wahl', onclick: () => { laenge = id; ms = -VORLAUF; phase = null; zeigen(); } }, name));
+    const neu = () => { ms = -VORLAUF; schritt = null; zeigen(); };
+    const wahlArt = Object.entries(KU.atem.ARTEN).map(([id, a]) => h('button', { class: 'atem-wahl', 'data-id': id, onclick: () => { art = id; artMerken(id); neu(); } }, a.name, h('small', {}, a.text)));
+    const wahlLaenge = LAENGEN.map(([id, name]) => h('button', { class: 'atem-wahl', 'data-id': id, onclick: () => { laenge = id; neu(); } }, name));
+    const wahl = h('div', { class: 'atem-arten' }, h('div', { class: 'atem-reihe' }, wahlArt), h('div', { class: 'atem-reihe' }, wahlLaenge));
     const ende = h('button', { class: 'atem-ende', onclick: () => {
-      // Drei ganze Atemzüge zählen, auch wenn man die fünf Minuten vorher beendet
-      if (!fertig && KU.atem.lage(Math.max(0, ms), 'lang').zug > KU.atem.ZUEGE.kurz) app.aendern(s => KU.atem.geschafft(s, 'kurz', app.jetzt()));
+      // Drei ganze Atemzüge zählen, auch wenn man vorher beendet
+      if (!fertig && KU.atem.lage(Math.max(0, ms), laenge, art).zug > KU.atem.KURZ) app.aendern(s => KU.atem.geschafft(s, 'kurz', app.jetzt()));
       schliessen();
     } }, 'Beenden');
-    el = h('div', { class: 'atem', role: 'dialog', 'aria-label': 'Atemübung' },
-      h('div', { class: 'atem-oben' }, wahl), h('div', { class: 'atem-mitte' }, h('div', { class: 'atem-ring' }), kreis, wort), rest, ende);
+    const unten = h('div', { class: 'atem-unten' }, wahl, ende);
+    el = h('div', { class: 'atem', role: 'dialog', 'aria-label': 'Atemübung' }, h('div', { class: 'atem-oben' }, wort, rest), unten);
     document.body.appendChild(el);
+    KU.uiTeich.atmen(0);
     wach(true);
 
     function zeigen() {
-      wahl.forEach((k, i) => { k.setAttribute('aria-pressed', String(arten[i][0] === laenge)); });
-      if (ms < 0) { wort.textContent = 'Mach es dir bequem'; kreis.style.transform = 'scale(.42)'; rest.textContent = 'Augen zu geht auch, das Handy tippt dich an.'; return; }
-      const l = KU.atem.lage(ms, laenge);
+      wahlArt.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === art)));
+      wahlLaenge.forEach(k => k.setAttribute('aria-pressed', String(k.dataset.id === laenge)));
+      el.classList.toggle('laeuft', ms >= 0);
+      if (ms < 0) { wort.textContent = 'Mach es dir bequem'; KU.uiTeich.atmen(0); rest.textContent = navigator.vibrate && innerWidth < 900 ? 'Augen zu geht auch, das Handy tippt dich an.' : 'Die Seerose zeigt dir den Takt.'; return; }
+      const l = KU.atem.lage(ms, laenge, art);
       if (l.fertig) {
         fertig = true;
         clearInterval(uhr);
         vibrieren('ende');
         wach(false);
         app.aendern(s => KU.atem.geschafft(s, laenge, app.jetzt()));
-        kreis.style.transform = 'scale(.42)';
+        KU.uiTeich.atmen(1);
         wort.textContent = 'Geschafft';
-        rest.textContent = KU.atem.eintrag(app.state) ? 'Ist abgehakt.' : '';
+        const e = KU.atem.eintrag(app.state);
+        rest.textContent = e ? 'Ist abgehakt. ' + mal(KU.atem.dieseWoche(app.state, app.heute())) : 'Schön, dass du dir die Zeit genommen hast.';
         ende.textContent = 'Fertig';
-        wahl.forEach(k => { k.hidden = true; });
+        wahl.hidden = true;
+        // Noch keine Gewohnheit: hier ist der richtige Moment, eine daraus zu machen
+        if (!e) unten.prepend(h('button', { class: 'atem-ende haupt', onclick: () => { schliessen(); KU.uiWeg.formular('runterkommen'); } }, 'Zur Gewohnheit machen'));
         return;
       }
-      if (l.phase !== phase) { phase = l.phase; wort.textContent = phase === 'ein' ? 'Einatmen' : 'Ausatmen'; vibrieren(phase); }
-      const weich = (1 - Math.cos(Math.PI * l.groesse)) / 2;
-      kreis.style.transform = 'scale(' + (0.42 + 0.58 * weich).toFixed(3) + ')';
-      rest.textContent = laenge === 'kurz' ? l.zug + ' von ' + KU.atem.ZUEGE.kurz : 'noch ' + Math.floor(l.rest / 60) + ':' + String(l.rest % 60).padStart(2, '0');
+      const s = l.zug + '/' + l.nr;
+      if (s !== schritt) { schritt = s; wort.textContent = l.wort; vibrieren(l.phase); }
+      KU.uiTeich.atmen((1 - Math.cos(Math.PI * l.groesse)) / 2);
+      rest.textContent = laenge === 'kurz' ? l.zug + ' von ' + KU.atem.KURZ : 'noch ' + Math.floor(l.rest / 60) + ':' + String(l.rest % 60).padStart(2, '0');
     }
     zeigen();
     uhr = setInterval(() => {
@@ -82,9 +97,19 @@
     const e = KU.atem.eintrag(KU.app.state);
     const heute = e && KU.rhythmus.heuteErledigt(KU.app.state, e.id, tag);
     return h('div', { class: 'karte atem-karte' }, h('h3', {}, 'Runterkommen', heute ? h('span', { class: 'leise' }, '✓ geschafft') : null),
-      h('p', { class: 'leise' }, 'Vier Sekunden ein, sechs aus. Der Kreis zeigt es dir.'),
+      h('p', { class: 'leise' }, 'Beim Einatmen geht die Seerose auf, beim Ausatmen schließt sie sich.'),
       h('div', { class: 'reihe-knoepfe links' }, h('button', { class: 'knopf', onclick: () => oeffnen('kurz') }, '3 Atemzüge'), h('button', { class: 'knopf', onclick: () => oeffnen('lang') }, '5 Minuten')));
   }
 
-  root.KU.uiAtem = { oeffnen, schliessen, offen: () => !!el, karte };
+  // Kachel auf der Heute-Seite
+  const ROSE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 20c-5 0-8-3-9-8 3 0 5 1 6 2-1-4 0-8 3-11 3 3 4 7 3 11 1-1 3-2 6-2-1 5-4 8-9 8z"/></svg>';
+  function kachel(tag) {
+    const s = KU.app.state, e = KU.atem.eintrag(s);
+    const heute = e && KU.rhythmus.heuteErledigt(s, e.id, tag), n = KU.atem.dieseWoche(s, tag);
+    const laenge = LAENGEN.find(x => x[0] === KU.atem.start(s, tag))[1];
+    return h('button', { class: 'atem-kachel', onclick: () => oeffnen() }, h('span', { class: 'kachel-oben', html: ROSE }, 'Atmen'), h('strong', {}, heute ? 'Heute geschafft' : laenge),
+      h('span', {}, mal(n) || 'Die Seerose zeigt dir den Takt.'));
+  }
+
+  root.KU.uiAtem = { oeffnen, schliessen, offen: () => !!el, karte, kachel };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

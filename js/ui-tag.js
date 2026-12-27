@@ -66,6 +66,13 @@
         h('button', { class: 'knopf', onclick: () => KU.dom.schliesse() }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], x ? 'Kleinen Haken ändern' : 'Neuer kleiner Haken');
   }
 
+  // Einstellungen: dunkler oder heller Teich, je Gerät
+  function karteAussehen() {
+    return h('div', { class: 'karte' }, h('h3', {}, 'Aussehen'), h('p', { class: 'leise' }, 'Gilt nur für dieses Gerät.'),
+      h('div', { class: 'wahl-chips' }, [['dunkel', 'Dunkler Teich'], ['hell', 'Heller Teich']].map(([id, name]) =>
+        h('button', { class: 'wahl-chip', 'aria-pressed': String(app().aussehen() === id), onclick: () => app().aussehenSetzen(id) }, name))));
+  }
+
   // Einstellungen: ab wann mittags und abends beginnen
   function karteZeiten() {
     const b = KU.tagesplan.beginn(app().state);
@@ -155,5 +162,5 @@
         h('button', { class: 'knopf haupt', onclick: () => { const t = feld.value.split('\n'); schliesse(); app().aendern(s => KU.packen.setzen(s, t, app().jetzt())); } }, 'Speichern'))], 'Packliste');
   }
 
-  root.KU.uiTag = { kleineHaken, ring, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
+  root.KU.uiTag = { kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

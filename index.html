@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f3ec">
+<meta name="theme-color" content="#0b211f">
 <title>Kurashi</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Klee+One:wght@600&family=M+PLUS+Rounded+1c:wght@400;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Klee+One:wght@600&family=Newsreader:opsz,wght@6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<canvas id="teich" aria-hidden="true"></canvas>
 <div id="app">
+  <p id="teich-hinweis" hidden>Tippe aufs Wasser</p>
   <a id="zahnrad" href="#/eintraege" aria-label="Einstellungen" title="Einstellungen">⚙</a>
   <main id="ansicht"></main>
   <nav class="unten"><div class="innen">
@@ -42,6 +44,7 @@
 <script src="js/kopf.js"></script>
 <script src="js/weg.js"></script>
 <script src="js/atem.js"></script>
+<script src="js/teich.js"></script>
 <script src="js/packen.js"></script>
 <script src="js/frosch.js"></script>
 <script src="js/monatsziele.js"></script>
@@ -52,6 +55,7 @@
 <script src="js/startdaten.js"></script>
 <script src="js/ablage.js"></script>
 <script src="js/dom.js"></script>
+<script src="js/ui-teich.js"></script>
 <script src="js/ui-ziehen.js"></script>
 <script src="js/ui-heute.js"></script>
 <script src="js/ui-frosch.js"></script>
