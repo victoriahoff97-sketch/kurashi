@@ -50,6 +50,8 @@
         ? h('div', { class: 'chips' }, a.erledigt.map(e => h('span', { class: 'chip', style: farbStil(e.farbe) }, '✓ ', e.titel)))
         : h('p', { class: 'leise' }, 'Heute war nichts in der Reihe dran. Das ist auch ein Tag.')));
 
+    el.append(...KU.uiSport.frageKarten(tag));
+
     if (a.frosch) {
       el.append(h('div', { class: 'karte-zeile frosch' },
         h('div', { class: 'zeile-text' }, h('div', {}, 'Frosch: ', a.frosch.titel),

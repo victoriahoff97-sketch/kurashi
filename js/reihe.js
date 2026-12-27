@@ -11,6 +11,7 @@
 
   const ruhe = () => (inNode ? require('./ruhe.js') : root.KU.ruhe);
   const mini = () => (inNode ? require('./mini.js') : root.KU.mini);
+  const bewerbung = () => (inNode ? require('./bewerbung.js') : root.KU.bewerbung);
 
   const FROSCH_INDEX = 2;
   const VOLL_KARTEN = 2;
@@ -76,14 +77,16 @@
   function kandidaten(state, tag) {
     const r = rhythmus();
     // Unterpunkte (Haushalt) laufen über ihre Sammelkarte, Zähler (WaniKani-Level) über die Zielseite
-    const offen = state.eintraege.filter(e => e.aktiv && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
+    // Schritte einer Bewerbung stehen auf ihrer eigenen Karte, in die Reihe kommen sie nur auf Wunsch
+    const vomWeg = bewerbung().istSchritt(state);
+    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && r.faellig(state, e, tag));
     const gewohnheiten = offen.filter(e => e.art === 'gewohnheit')
       .sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
     const seit = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) : Infinity; };
     const menschen = offen.filter(e => e.art === 'mensch').sort((a, b) => seit(b) - seit(a));
     const geweckt = [];
     if (state.ziele && state.ziele.length && ziele()) {
-      for (const z of state.ziele) {
+      for (const z of bewerbung().ohne(state.ziele)) {
         if (!z.aktiv || !ziele().eingeschlafen(state, z, tag)) continue;
         const s = ziele().naechsterSchritt(state, z.id);
         if (s && offen.includes(s) && !geweckt.includes(s)) geweckt.push(s);
@@ -94,7 +97,8 @@
   }
 
   function frosch(state, tag) {
-    return state.eintraege.filter(e => e.aktiv && istFrosch(e) && !ruhe().ruht(state, e, tag) && rhythmus().faellig(state, e, tag)).sort(nachErstellt)[0] || null;
+    const versteckt = bewerbung().versteckt(state);
+    return state.eintraege.filter(e => e.aktiv && istFrosch(e) && !versteckt(e) && !ruhe().ruht(state, e, tag) && rhythmus().faellig(state, e, tag)).sort(nachErstellt)[0] || null;
   }
 
   // Nimmt reihum: die erste Karte, deren Bereich nicht der der letzten ist; sonst die erste.
@@ -279,7 +283,8 @@
     const t = state.tage[tag] || {};
     const heute = new Set([...(t.reihe || []), ...(t.extra || [])].filter(id => !(t.nicht || []).includes(id)));
     const sonntag = zeit().wochenTage(tag)[6];
-    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
+    const versteckt = bewerbung().versteckt(state);
+    const offen = state.eintraege.map((e, i) => [e, i]).filter(([e]) => e.aktiv && !versteckt(e) && (e.art === 'aufgabe' || e.art === 'schritt') && !e.zaehler && !e.frei && !e.turnus
       && !(e.termin && e.termin < tag && (e.darfAusfallen || e.verabredung)) && !rhythmus().letzte(state, e.id));
     const jeBereich = new Map();
     for (const [e] of offen) jeBereich.set(e.bereich || '', (jeBereich.get(e.bereich || '') || 0) + 1);

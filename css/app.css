@@ -395,3 +395,40 @@ div.feld { margin-bottom: 12px; }
 .ruht-zeile { text-align: center; margin: 14px 0 0; }
 .pillen .pille { padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; }
 .kopf-leeren { margin-top: 14px; }
+
+/* Sport: Frage danach und Übersicht */
+.sport-frage p { margin: 8px 0 6px; }
+.saetze-wahl { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 6px; }
+.saetze-zahl { min-width: 96px; text-align: center; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.zurueck-link { display: inline-block; padding-left: 0; }
+.sport-kopf { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 10px; }
+.sport-zahl { font-size: 30px; font-weight: 700; line-height: 1.1; color: var(--f); }
+.sport-zahl2 { font-size: 19px; font-weight: 700; }
+.sport-rechts { text-align: right; }
+.sport-wochen { display: flex; justify-content: space-around; }
+.sport-woche { display: grid; justify-items: center; gap: 6px; }
+.sport-woche .tr-kreis { width: 20px; max-width: none; flex: none; }
+.danach-zeile { display: grid; grid-template-columns: 78px 1fr 24px; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
+.danach-zahl { text-align: right; font-weight: 600; }
+.sport-mut { background: var(--f-soft); color: var(--f); border-radius: var(--radius); padding: 11px 13px; margin-bottom: 12px; font-weight: 600; }
+.ziel-block > .link { display: block; padding: 6px 14px; color: var(--f); }
+/* Bewerbungsweg */
+.weg-karte { --f: var(--thema); margin-top: 14px; }
+.karte h3 .link { white-space: nowrap; }
+.weg-leiste { display: flex; gap: 3px; margin: 4px 0 8px; }
+.weg-stufe { flex: 1 1 auto; text-align: center; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); border-radius: 99px; padding: 5px 2px; font: inherit; font-size: clamp(9.5px, 3vw, 11.5px); white-space: nowrap; }
+.weg-stufe.fertig { background: var(--thema-soft); border-color: transparent; color: var(--thema); }
+.weg-stufe.jetzt { background: var(--thema); border-color: var(--thema); color: #fff; font-weight: 700; }
+button.weg-stufe { cursor: pointer; }
+.weg-block + .weg-block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 8px; }
+.weg-titel { font-weight: 600; font-size: 14.5px; }
+.weg-titel small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+.weg-links { display: flex; flex-wrap: wrap; gap: 0 10px; margin: 4px 0; }
+.weg-links .link { padding-left: 0; }
+.weg-bilanz { display: flex; }
+.weg-zahl { flex: 1; display: grid; justify-items: center; text-align: center; }
+.weg-zahl strong { font-size: 22px; color: var(--thema); }
+.weg-zahl .leise { font-size: 12px; line-height: 1.25; }
+/* Schmale Handys: die drei Pillen bleiben in der Zeile */
+.tagesende { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 370px) { .pillen { gap: 5px; } .pillen .pille { font-size: 11.5px; padding-left: 3px; padding-right: 3px; gap: 4px; } }

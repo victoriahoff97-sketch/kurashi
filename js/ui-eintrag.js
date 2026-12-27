@@ -37,7 +37,7 @@
     const t = e.turnus || {};
     const kannRolle = e.art === 'aufgabe' || e.art === 'gewohnheit';
     const bereichOpt = [['', 'ohne Bereich'], ...s.einstellungen.bereiche.map(b => [b.id, b.name])];
-    const zielOpt = [['', 'kein Ziel'], ...s.ziele.filter(z => z.aktiv).map(z => [z.id, z.titel])];
+    const zielOpt = [['', 'kein Ziel'], ...s.ziele.filter(z => z.aktiv && (!KU.bewerbung.istWeg(z) || z.id === e.zielId)).map(z => [z.id, z.titel])];
     const wannStart = e.turnus ? t.art : e.proWoche ? 'woche' : e.alleTage ? 'tage' : e.art === 'mensch' ? 'tage' : e.art === 'gewohnheit' ? 'woche' : e.termin ? 'datum' : 'irgendwann';
     const EINMAL = [['irgendwann', 'irgendwann (einmal)'], ['datum', 'an einem Datum (einmal)']];
     const IMMER = [['woche', 'mehrmals pro Woche, egal wann'], ['wochentage', 'an festen Wochentagen'], ['tage', 'alle … Tage, Wochen oder Monate'], ['monatfrei', 'einmal im Monat, Tag flexibel'], ['monatstag', 'jeden Monat am …'], ['monatwtag', 'jeden ersten, letzten … Wochentag im Monat'], ['jahr', 'jedes Jahr am …']];
@@ -77,7 +77,7 @@
       ab: beiEingabe(h('input', { type: 'date', value: e.ab || '' })),
       frosch: haekchen(e.frosch), ersterSchritt: text(e.ersterSchritt, 'z. B. Nummer raussuchen'),
       mini: text(e.mini, 'z. B. 1 Seite lesen'), menge: text(e.menge, 'z. B. km'),
-      ziel: auswahl(zielOpt, e.zielId), link: text(e.link, 'https://…'), imTracker: haekchen(e.imTracker), kurz: text(e.kurz, 'z. B. WaniKani'),
+      ziel: auswahl(zielOpt, e.zielId), link: text(e.link, 'https://…'), imTracker: haekchen(e.imTracker), sport: haekchen(KU.sport.istSport(Object.assign({ aktiv: true }, e))), kurz: text(e.kurz, 'z. B. WaniKani'),
       darfAusfallen: haekchen(e.darfAusfallen), immer: haekchen(e.immer),
       gruppe: auswahl([['', 'eigene Karte in der Reihe'], ...s.eintraege.filter(x => x.aktiv && x.art === 'gewohnheit' && !x.gruppe && !x.turnus && x.id !== e.id).map(x => [x.id, 'Unterpunkt von „' + x.titel + '“'])], e.gruppe),
     };
@@ -132,6 +132,7 @@
     const mehr = [
       zeile(feld('Mini-Variante für schwere Tage', f.mini), () => !termin() && immerWieder() && e.art !== 'mensch'),
       zeile(feld('Menge abfragen (Einheit)', f.menge), () => immerWieder() && e.art !== 'mensch'),
+      zeile(h('label', { class: 'schalter' }, f.sport, ' Sport – danach kurz fragen, wie es war'), () => !termin() && immerWieder() && e.art !== 'mensch'),
       zeile(feld('Erst ab', f.ab), immerWieder),
       zeile(h('label', { class: 'schalter' }, f.immer, ' Immer dabei – jeden Tag ganz oben'), w('woche', 'tage')),
       zeile(feld('Wo erscheint es?', f.gruppe), () => !termin() && immerWieder() && e.art !== 'mensch'),
@@ -201,7 +202,7 @@
         Object.assign(felder, { art: e.art === 'mensch' ? 'mensch' : 'gewohnheit', termin: null, frosch: false, turnus: tu, proWoche: wann === 'woche' ? n : null, alleTage: wann === 'tage' ? n : null, ab: abWert(),
           vorlauf, vorher: vorlauf ? f.vorher.value.trim() : '', spielraum: tu && !ist && wann !== 'jahr' ? Number(f.spielraum.value) : 0, darfAusfallen: !!tu && wann !== 'monatfrei' && f.darfAusfallen.checked,
           imTracker: f.imTracker.checked, kurz: f.kurz.value.trim() || null });
-        if (e.art !== 'mensch') Object.assign(felder, { pflicht: f.rolle.wert() === 'aufgabe', mini: ist ? '' : f.mini.value.trim(), menge: f.menge.value.trim(), immer: !tu && f.immer.checked, gruppe: ist ? null : f.gruppe.value || null });
+        if (e.art !== 'mensch') Object.assign(felder, { pflicht: f.rolle.wert() === 'aufgabe', mini: ist ? '' : f.mini.value.trim(), menge: f.menge.value.trim(), immer: !tu && f.immer.checked, sport: !ist && f.sport.checked, gruppe: ist ? null : f.gruppe.value || null });
       }
       app().aendern(st => {
         const r = KU.daten.eintragSpeichern(st, felder, app().jetzt());
@@ -362,7 +363,8 @@
 
   function render(el) {
     const s = app().state;
-    const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei);
+    const vomWeg = KU.bewerbung.istSchritt(s);
+    const aktiv = s.eintraege.filter(e => e.aktiv && !e.frei && !vomWeg(e));
     el.append(h('h1', { class: 'tag-titel' }, 'Einstellungen'));
     // Nach Bereichen: alles, was zu einem Lebensbereich gehört, an einem Ort, mit eigenem ＋
     const ARTNAME = { termin: 'Termine', gewohnheit: 'Gewohnheiten', mensch: 'Menschen', aufgabe: 'Aufgaben' };
@@ -372,7 +374,7 @@
     const karteFuer = (b) => {
       const id = b ? b.id : '';
       const hier = aktiv.filter(e => bereichVon(e) === id);
-      const ziele = s.ziele.filter(z => z.aktiv && (z.bereich || '') === id);
+      const ziele = KU.bewerbung.ohne(s.ziele).filter(z => z.aktiv && (z.bereich || '') === id);
       if (!b && !hier.length && !ziele.length) return null;
       const teile = [];
       for (const art of ['termin', 'gewohnheit', 'mensch', 'aufgabe']) {

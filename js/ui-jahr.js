@@ -65,13 +65,13 @@
     const s = app().state;
     const heute = app().heute();
     el.append(kopf(heute));
-    const ziele = s.ziele.filter(z => z.aktiv);
+    const ziele = KU.bewerbung.ohne(s.ziele).filter(z => z.aktiv);
     if (!ziele.length) el.append(h('p', { class: 'leise' }, 'Noch keine Jahresziele. Über das Zahnrad ⚙ legst du welche an.'));
     // Ein Block je Bereich, in der Reihenfolge der Einstellungen
     const bereiche = s.einstellungen.bereiche;
-    const block = (name, farbe, liste) => liste.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
-      h('div', { class: 'ziel-bereich' }, name), liste.map(z => zielZeile(s, z))) : null;
-    el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id))),
+    const block = (name, farbe, liste, id) => liste.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
+      h('div', { class: 'ziel-bereich' }, name), liste.map(z => zielZeile(s, z)), id ? KU.uiSport.link(id) : null) : null;
+    el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id), b.id)),
       block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))));
 
     // Bisher: an wie vielen Tagen war in jedem Bereich etwas – antippen zeigt die Einzelheiten

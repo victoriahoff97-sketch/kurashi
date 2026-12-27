@@ -81,7 +81,7 @@
     const text = istFrosch && e.ersterSchritt ? e.ersterSchritt : mini && e.mini ? e.mini : e.lage && e.lage.phase === 'vorher' && e.vorher ? e.vorher : e.titel;
     const unter = istFrosch
       ? 'Frosch' + (e.ersterSchritt ? ' · ' + e.titel : '') + (stat && stat.anzahl ? ' · deine Frösche ⌀ ' + stat.schnittEcht + ' Min' : '')
-      : mini ? 'Mini · ' + e.titel : !erledigt && KU.ruhe.zuerst(KU.app.state, tag) === e.id ? 'Zuerst' + (e.ersterSchritt ? ' · erster Schritt: ' + e.ersterSchritt : '') : lageText(e, tag);
+      : mini ? 'Mini · ' + e.titel : !erledigt && KU.ruhe.zuerst(KU.app.state, tag) === e.id ? 'Zuerst' + (e.ersterSchritt ? ' · erster Schritt: ' + e.ersterSchritt : '') : lageText(e, tag) || (erledigt ? null : KU.uiSport.beweisText(e));
     const hatKinder = KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
     const warMini = erledigt && KU.daten.erledigungen(KU.app.state).some(x => x.eintragId === e.id && x.tag === tag && x.mini);
     const kannMini = !erledigt && !istFrosch && !hatKinder && e.mini && e.mini.trim() && !(KU.app.state.tage[tag] || {}).miniTag;
@@ -193,6 +193,8 @@
     const winter = KU.uiRuhe.angebot();
     if (winter) el.append(winter);
 
+    el.append(...KU.uiSport.frageKarten(tag));
+
     if (t.miniTag && KU.mini.nachfragen(s, tag)) {
       el.append(h('div', { class: 'hinweis' }, 'Das ist dein ' + KU.mini.inWoche(s, tag) + '. Mini-Tag diese Woche. Alles okay? Brauchst du Entlastung?'));
     }
@@ -248,6 +250,9 @@
       h('button', { class: 'knopf rund haupt', 'aria-label': 'Schnell festhalten', onclick: () => KU.uiEintrag && KU.uiEintrag.schnellOeffnen() }, '＋')));
 
     if (vollerTag) el.append(KU.uiRuhe.kopfLeeren(tag));
+    // An vollen und sanften Tagen drängelt die Bewerbung nicht
+    const weg = vollerTag || t.miniTag ? null : KU.uiBewerbung.kurz();
+    if (weg) el.append(weg);
     if (KU.uiPlan) el.append(KU.uiPlan.kurz());
 
     // Tagesende: zwei ruhige Pillen, darunter das Abendritual als Karte (abends kräftiger)

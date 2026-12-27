@@ -77,10 +77,11 @@
     const heute = app().heute();
     const t = s.tage[heute] || {};
     const b = s.einstellungen.bereiche.find(x => x.id === e.bereich);
+    const weg = !e.verabredung && KU.bewerbung.alle(s).find(z => z.id === e.zielId);
     const geplant = e.termin && e.termin > heute;
     const steht = !geplant && !(t.nicht || []).includes(e.id) && (!!e.termin || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
     const tage = e.termin ? KU.zeit.abstand(e.termin, heute) : 0;
-    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, e.frosch ? 'Frosch' : null, tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
+    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, weg ? 'Bewerbung: ' + weg.titel : null, e.frosch ? 'Frosch' : null, tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
     const wann = geplant ? (tage === -1 ? 'morgen' : (tage > -7 ? KU.turnus.KURZ[KU.zeit.wochentag(e.termin)] + ' ' : '') + Number(e.termin.slice(8)) + '.' + Number(e.termin.slice(5, 7)) + '.') : steht ? (e.termin ? 'heute' : 'steht heute') : null;
     return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(s, e) + ')' } },
       e.verabredung ? h('span', { class: 'termin-punkt', 'aria-hidden': 'true' })
@@ -132,8 +133,8 @@
   function render(el) {
     const n = KU.reihe.abgelegt(app().state, app().heute()).anzahl;
     const knopf = (id, text) => h('button', { class: 'wahl-chip', 'aria-pressed': String(reiter === id), onclick: () => { reiter = id; app().zeichnen(); } }, text);
-    el.append(h('h1', { class: 'tag-titel' }, 'Aufgaben'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Abgelegt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst')));
-    (reiter === 'abgelegt' ? abgelegtSeite : demnaechstSeite)(el);
+    el.append(h('h1', { class: 'tag-titel' }, 'Aufgaben'), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Abgelegt' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst'), knopf('bewerbung', 'Bewerbung')));
+    ({ abgelegt: abgelegtSeite, demnaechst: demnaechstSeite, bewerbung: KU.uiBewerbung.seite })[reiter](el);
   }
 
   function demnaechstSeite(el) {
@@ -163,5 +164,5 @@
       klein ? h('button', { class: 'link', onclick: () => { kleinkram = !kleinkram; app().zeichnen(); } }, kleinkram ? 'Haushalts-Unterpunkte ausblenden' : 'Haushalts-Unterpunkte zeigen (' + klein + ')') : null);
   }
 
-  root.KU.uiPlan = { render, kurz, vorschlagsKarte, abgelehnteLink };
+  root.KU.uiPlan = { render, zeige: r => { reiter = r; }, kurz, vorschlagsKarte, abgelehnteLink };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

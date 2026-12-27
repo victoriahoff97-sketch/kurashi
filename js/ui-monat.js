@@ -132,7 +132,7 @@
         return h('div', { class: 'ziel-zeile' }, h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel), ...balken(st.fertig ? 'matcha' : bf || 'thema', st.anteil, st.text));
       }) : h('p', { class: 'leise' }, 'Was willst du diesen Monat schaffen? Zum Beispiel zwei Bücher, 50 km oder 20 Tage Lernschlange.')));
 
-    el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'));
+    el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'), KU.sport.liste(s).length ? h('a', { class: 'link-zeile leise', href: '#/sport' }, 'Sport-Übersicht →') : '');
 
     el.append(h('div', { class: 'themen-fuss', html: KU.themen.bild(themaId, 'fuss') }),
       h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
