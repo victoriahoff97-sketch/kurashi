@@ -8,6 +8,7 @@
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
 
   const START = [{ id: 'wasser', name: 'Wasser', zeit: 'morgen', wann: 'immer' }, { id: 'vitamind', name: 'Vitamin D', zeit: 'morgen', wann: 'winter' }, { id: 'lampe', name: 'Lampe', zeit: 'morgen', wann: 'lampe' }];
+  const ABEND = { id: 'abendroutine', name: 'Abendroutine', zeit: 'abend', wann: 'immer' };
   const WANN = [['immer', 'Das ganze Jahr'], ['winter', 'Oktober bis März'], ['lampe', 'Oktober bis März, vormittags zu Hause']];
   const WINTER = ['10', '11', '12', '01', '02', '03'];
   const MITTAG = 12;
@@ -15,12 +16,17 @@
 
   // Vitamin D stand anfangs mittags; wer es nicht selbst dorthin gelegt hat (gewaehlt), hat es jetzt morgens
   const heutig = x => (x.id === 'vitamind' && x.zeit === 'tag' && !x.gewaehlt ? Object.assign({}, x, { zeit: 'morgen' }) : x);
-  const alle = state => ((state.einstellungen.kleineHaken || {}).liste || START.filter(x => !(state.einstellungen.kleinesAus || []).includes(x.id))).map(heutig);
+  // Eigene Listen von früher kennen die Abendroutine noch nicht (abends fehlt)
+  function alle(state) {
+    const k = state.einstellungen.kleineHaken;
+    const l = (k && k.liste) || START.filter(x => !(state.einstellungen.kleinesAus || []).includes(x.id));
+    return (k && k.abends ? l : [...l, ABEND]).map(heutig);
+  }
   const an = (state, tag, id) => !!(((state.tage[tag] || {}).kleines || {})[id] || {}).an;
 
   function schreiben(state, liste, jetzt) {
     const s = mod('daten').kopie(state);
-    s.einstellungen.kleineHaken = { am: jetzt.getTime(), liste };
+    s.einstellungen.kleineHaken = { am: jetzt.getTime(), abends: true, liste };
     s.einstellungen.geaendert = jetzt.getTime();
     return s;
   }

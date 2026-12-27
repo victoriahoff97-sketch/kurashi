@@ -34,7 +34,7 @@
   ];
   const TITEL_ZEIT = [
     ['morgen', /\bmorgens\b|morgenroutine|katzenklo|vitamin|tablette|medikament/i],
-    ['abend', /\blesen\b|hautpflege|abend/i],
+    ['abend', /hautpflege|abend/i],
   ];
 
   function ersterSchritt(e) {

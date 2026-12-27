@@ -5,6 +5,13 @@
   const app = () => KU.app;
   const ZIELJAHR = '2027';
 
+  // Ein Wasserlauf statt eines Balkens: der Koi schwimmt so weit, wie du bist
+  const WELLE = Array.from({ length: 20 }, (_, i) => (i ? '' : 'M0 6') + 'q5 ' + (i % 2 ? 4 : -4) + ' 10 0').join('');
+  function strom(anteil, klasse = '') {
+    const a = Math.max(0, Math.min(1, anteil));
+    return h('div', { class: 'strom ' + klasse, style: { '--a': a }, html: '<svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path class="strom-weit" d="' + WELLE + '"/></svg><span class="strom-voll"><svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="' + WELLE + '"/></svg></span><span class="strom-koi">' + KU.zeichen.koi + '</span>' });
+  }
+
   // Jahresfortschritt: vor dem Start ein Countdown, danach „Tag x von 365“
   function kopf(heute) {
     const jahr = heute.slice(0, 4);
@@ -16,7 +23,7 @@
     const tag = KU.zeit.abstand(jahr + '-01-01', heute) + 1;
     const alle = KU.zeit.abstand(jahr + '-01-01', (Number(jahr) + 1) + '-01-01');
     return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, jahr),
-      h('div', { class: 'jahr-lauf' }, h('div', { style: { width: Math.round(tag / alle * 100) + '%' } })),
+      strom(tag / alle, 'jahr-strom'),
       h('p', { class: 'leise' }, 'Tag ' + tag + ' von ' + alle));
   }
 
@@ -37,7 +44,8 @@
     melde('✓ ' + seg[n].titel);
   }
 
-  // Eine schlanke Zeile je Ziel: Name und Stand, darunter der Balken (Schritte zum Antippen)
+  // Je Ziel Name und Stand, darunter: für jeden Schritt eine Knospe, die aufgeht, sonst der Wasserlauf
+  const ROSEN = 14;
   function zielZeile(s, z) {
     const st = KU.ziele.stand(s, z);
     const seg = KU.ziele.segmente(s, z);
@@ -54,11 +62,11 @@
       h('div', { class: 'ziel-oben' }, h('span', { class: 'ziel-titel' }, z.titel),
         h('span', { class: 'ziel-stand' }, fertig ? '✓ ' : '', st.text.replace(/(\d)\.(\d)(?=\D|$)/g, '$1,$2'))),
       h('div', { class: 'ziel-unten' }, seg
-        ? h('div', { class: 'segmente' }, seg.map((x, i) => h('button', {
-          class: 'seg' + (x.fertig ? ' an' : '') + (x.id ? '' : ' still'), title: x.titel || '',
+        ? h('div', { class: 'rosen' + (seg.length > ROSEN ? ' viele' : '') }, seg.map((x, i) => h('button', { html: KU.zeichen.seerose(x.fertig),
+          class: 'rosen-knopf' + (x.id ? '' : ' still'), title: x.titel || '',
           'aria-label': (x.titel || 'Schritt') + (x.fertig ? ' – geschafft, antippen zum Zurücknehmen' : ''),
           disabled: !x.id, onclick: () => segmentTippen(z, seg, i) })))
-        : h('div', { class: 'balken' }, h('div', { style: { width: Math.round(st.anteil * 100) + '%' } })), knopf),
+        : strom(st.anteil), knopf),
       KU.uiWeg.zumZiel(z));
   }
 
@@ -71,7 +79,7 @@
     // Ein Block je Bereich, in der Reihenfolge der Einstellungen
     const bereiche = s.einstellungen.bereiche;
     const block = (name, farbe, liste, id, wege = KU.uiWeg.zeilen(id || '')) => liste.length || wege.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
-      h('div', { class: 'ziel-bereich' }, name), liste.map(z => zielZeile(s, z)), wege, id ? KU.uiSport.link(id) : null) : null;
+      h('div', { class: 'ziel-bereich' }, h('span', { class: 'bereich-zeichen', html: KU.zeichen.bereich(name, 27) }), name), liste.map(z => zielZeile(s, z)), wege) : null;
     el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id), b.id)),
       block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))));
 

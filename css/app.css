@@ -889,3 +889,38 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
   .heute-blatt:not(.raeumt) .kasten-griff, .heute-blatt:not(.raeumt) .tag-karte .griff { display: none; }
   .heute-blatt { padding-bottom: 160px; }
 }
+
+/* Jahr: Zeichen je Bereich, Seerosen für Schritte, ein Wasserlauf für Mengen */
+.ziel-block { padding: 14px 16px 12px; border-radius: 22px; overflow: visible; }
+.ziel-bereich { display: flex; align-items: center; gap: 12px; padding: 0; margin: 0 0 8px; background: none; color: var(--ink); font-family: var(--font-titel); font-weight: 400; font-size: 23px; line-height: 1.15; }
+.bereich-zeichen { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: var(--f); background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--f) 30%, transparent), color-mix(in srgb, var(--f) 9%, transparent) 72%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--f) 38%, transparent); }
+.ziel-zeile2 { padding: 9px 0; }
+.ziel-zeile2 + .ziel-zeile2 { border-top: 1px solid var(--line); }
+.rosen { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 1px; margin: 0 -5px; }
+.rosen-knopf { all: unset; box-sizing: border-box; cursor: pointer; width: 40px; height: 38px; padding: 2px 3px; border-radius: 12px; }
+.rosen.viele .rosen-knopf { width: 29px; height: 32px; padding: 2px 1px; }
+.rosen-knopf[disabled] { cursor: default; }
+.rosen-knopf:focus-visible { outline: 2px solid var(--f); }
+.rose { display: block; width: 100%; height: 100%; }
+.rose-blatt { fill: color-mix(in srgb, var(--matcha) 38%, var(--card)); }
+.rose-knospe path { fill: color-mix(in srgb, var(--f) 14%, var(--card)); stroke: color-mix(in srgb, var(--f) 60%, var(--card)); stroke-width: 1.1; }
+.rose-hinten path { fill: color-mix(in srgb, var(--f) 62%, var(--card)); }
+.rose-vorn path { fill: var(--f); stroke: var(--card); stroke-width: .7; }
+.strom { position: relative; flex: 1; height: 26px; margin: 2px 0; }
+.strom svg { overflow: visible; }
+.strom > svg, .strom-voll > svg { position: absolute; left: 0; top: 7px; width: 100%; height: 12px; }
+.strom path { vector-effect: non-scaling-stroke; }
+.strom-weit, .strom-voll path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke: color-mix(in srgb, var(--f, var(--thema)) 26%, var(--card)); }
+.strom-voll { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--a) * (100% - 40px) - 8px) 0 0); }
+.strom-voll path { stroke: var(--f, var(--thema)); }
+.strom-koi { position: absolute; top: 3px; left: calc(var(--a) * (100% - 40px)); width: 40px; height: 20px; }
+.koi-klein { display: block; width: 40px; height: 20px; }
+.koi-leib { fill: #f6efe0; } .koi-fleck { fill: var(--f, var(--thema)); } .koi-flosse { fill: color-mix(in srgb, #f6efe0 66%, var(--f, var(--thema))); }
+:root[data-aussehen="hell"] .koi-leib { fill: #fffaf0; stroke: color-mix(in srgb, var(--f, var(--thema)) 55%, #fff); stroke-width: .8; }
+.jahr-strom { --f: var(--thema); height: 34px; margin: 6px 0 2px; }
+.jahr-strom > svg, .jahr-strom .strom-voll > svg { top: 11px; }
+.jahr-strom .strom-koi { top: 5px; }
+.ziel-zeile2.fertig .strom-koi { filter: drop-shadow(0 0 5px var(--f)); }
+.neuer-bereich { display: block; margin: 4px 0 22px; }
+.plus-links { flex-wrap: wrap; gap: 12px 18px; }
+@media (min-width: 900px) { .ziel-bloecke { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; } }

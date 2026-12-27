@@ -133,7 +133,5 @@
       maleKarte(u)));
   }
 
-  const link = bereich => (KU.sport.liste(app().state).some(e => bereich === undefined || e.bereich === bereich) ? h('a', { class: 'link', href: '#/training' }, 'Zum Training ›') : null);
-
-  root.KU.uiSport = { render, uebersicht, antwortKnoepfe, frageKarten, beweisText, link };
+  root.KU.uiSport = { render, uebersicht, antwortKnoepfe, frageKarten, beweisText };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

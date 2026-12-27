@@ -434,14 +434,14 @@
     for (const b of s.einstellungen.bereiche) el.append(karteFuer(b));
     const ohne = karteFuer(null);
     if (ohne) el.append(ohne);
-    el.append(h('button', { class: 'knopf', onclick: () => bereichFormular() }, '＋ Neuer Bereich'));
+    el.append(h('button', { class: 'knopf neuer-bereich', onclick: () => bereichFormular() }, '＋ Neuer Bereich'));
     const groesse = h('div', { class: 'groessen' }, [1, 2, 3, 4, 5, 6, 0].map(i => h('label', {}, TAGE[i],
       h('input', { type: 'number', min: '1', max: '15', value: s.einstellungen.reihengroesse[i], onchange: ev => {
         const n = Math.max(1, Math.min(15, Math.round(Number(ev.target.value)) || 7));
         app().aendern(st => { st = KU.daten.kopie(st); st.einstellungen.reihengroesse[i] = n; st.einstellungen.geaendert = app().jetzt().getTime(); return st; });
       } }))));
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Karten pro Tag'), groesse,
-      h('p', { class: 'leise' }, 'Gilt ab morgen, der heutige Tag steht schon.')));
+      h('p', { class: 'leise' }, 'Gilt ab morgen. Tägliche Gewohnheiten stehen immer da, auch wenn es dadurch mehr werden.')));
     el.append(KU.uiTag.karteZeiten(), KU.uiRuhe.karteEinstellungen(), KU.uiTag.karteEinstellungen());
     const widget = KU.uiTag.widgetKarte();
     if (widget) el.append(widget);

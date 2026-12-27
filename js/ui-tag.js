@@ -103,7 +103,7 @@
     const b = KU.tagesplan.beginn(app().state);
     const feld = (id, name) => h('label', {}, name, h('input', { type: 'number', min: '5', max: '23', value: b[id], onchange: ev => app().aendern(s => KU.tagesplan.beginnSetzen(s, id, ev.target.value, app().jetzt())) }));
     return h('div', { class: 'karte' }, h('h3', {}, 'Tageszeiten'),
-      h('p', { class: 'leise' }, 'Was an keine Uhrzeit gebunden ist, steht den ganzen Tag da. Morgens und abends klappen auf, wenn es so weit ist.'),
+      h('p', { class: 'leise' }, 'Was an keine Uhrzeit gebunden ist, steht den ganzen Tag da.'),
       h('div', { class: 'groessen' }, feld('tag', 'Morgens bis'), feld('abend', 'Abends ab')));
   }
 

@@ -109,12 +109,12 @@
   const raeumen = an => { raeumt = an; KU.app.zeichnen(); };
   const wahlListe = liste => h('div', { class: 'wahl' }, liste.filter(Boolean).map(([name, text, tun]) => h('button', { class: 'wahl-knopf', onclick: () => { KU.dom.schliesse(); tun(); } }, h('strong', {}, name), text ? h('span', { class: 'leise' }, text) : null)));
   const beiseite = (e, tag) => { melde('Für heute beiseitegelegt. Es meldet sich wieder.'); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); };
-  function menue(e, tag, bisschen, verschiebbar) {
+  function menue(e, tag, bisschen, verschiebbar, verschieben = () => raeumen(true)) {
     try { KU.ablage.ort().setItem(LANG, '1'); } catch (x) { /* dann bleibt der Hinweis stehen */ }
     KU.dom.oeffne(wahlListe([
       ['Heute nicht', 'Kommt wieder, wenn es noch dran ist', () => beiseite(e, tag)],
       bisschen && ['Nur ein bisschen', 'Zählt auch', bisschen],
-      verschiebbar && ['Verschieben', null, () => raeumen(true)],
+      verschiebbar && ['Verschieben', null, verschieben],
       ['Bearbeiten', null, () => KU.uiEintrag.formular(KU.app.state.eintraege.find(x => x.id === e.id))]]), e.titel);
   }
 
@@ -168,6 +168,14 @@
     aussen.setAttribute('data-id', e.id);
     if (erledigt) aussen.setAttribute('data-fertig', '');
     return aussen;
+  }
+
+  // Morgens und abends: Festes steht als kleiner Haken neben Wasser und Co., ohne Karte
+  const alsHaken = e => !schlicht(e) && !e.verabredung && !e.frosch && !KU.app.state.eintraege.some(x => x.aktiv && x.gruppe === e.id);
+  function kleinerHaken(e, tag, erledigt, wohin) {
+    const f = KU.tracker.farbe(KU.app.state, e), kurz = () => (raeumt ? wohin(e) : erledigt ? zurueck(e, tag) : haken(e, tag));
+    return h('button', Object.assign({ class: 'kleiner-haken' + (erledigt ? ' an' : ''), 'aria-pressed': String(erledigt), 'data-id': e.id, 'data-fertig': erledigt, style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' } },
+      druck(kurz, erledigt || raeumt ? null : () => menue(e, tag, () => haken(e, tag, { mini: true }), true, () => wohin(e)))), h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, erledigt ? '✓' : ''), e.kurz || e.titel);
   }
 
   // „Auch gemacht…“: alles nachtragen, was nicht (mehr) in der Reihe steht – Extras zählen voll
@@ -230,7 +238,7 @@
 
   // Die Kästchen: wo sie stehen, merkt sich jedes Gerät selbst (kaesten.js)
   const breit = () => root.matchMedia('(min-width: 900px)').matches;
-  const NAMEN = { hinweise: 'Hinweise', tag: 'Dein Tag', termine: 'Termine', morgens: 'Morgens', mittags: 'Gewohnheiten', abends: 'Abends', aktionen: 'Eintragen', akku: 'Batterie', packen: 'Bereitlegen', zettel: 'Feierabend-Zettel', atmen: 'Atmen', monat: 'Monatsziele', bewerbung: 'Bewerbung', mehr: 'Nachtragen und Deine Tage', widget: 'Widget', ritual: 'Abendritual' };
+  const NAMEN = { hinweise: 'Hinweise', tag: 'Dein Tag', termine: 'Termine', morgens: 'Morgens', mittags: 'Gewohnheiten', abends: 'Abends', aktionen: 'Eintragen', akku: 'Batterie', packen: 'Bereitlegen', zettel: 'Feierabend-Zettel', atmen: 'Atmen', monat: 'Monatsziele', bewerbung: 'Bewerbung', mehr: 'Nachtragen und Deine Tage', widget: 'Widget', ritual: 'Tag abschließen' };
   const SPALTEN = ['links', 'mitte', 'rechts'];
   function kasten(id, inhalt) {
     const setze = alles => { KU.kaesten.merken(alles); KU.app.zeichnen(); };
@@ -266,9 +274,6 @@
     const erledigt = plan.bloecke(s, tag, fertig);
     const bloecke = plan.bloecke(s, tag, offen).map((b, i) => Object.assign(b, { fertig: erledigt[i].liste, kleines: haken.some(x => x.zeit === b.id) }));
     const jetztNr = bloecke.findIndex(b => b.id === dran);
-    // Steht im laufenden Block nichts, ist der nächste mit etwas Offenem auf, sonst ein früherer
-    const auf = bloecke[jetztNr].liste.length || bloecke[jetztNr].fertig.length || bloecke[jetztNr].kleines ? bloecke[jetztNr]
-      : bloecke.slice(jetztNr + 1).find(b => b.liste.length) || bloecke.find(b => b.liste.length) || bloecke[jetztNr];
 
     const ablegen = e => (zeit, vor) => {
       const listen = bloecke.map(b => [b.id, b.liste.map(x => x.id)]);
@@ -296,17 +301,23 @@
         h('div', { class: 'block-kopf fest' }, h('span', { class: 'block-name' }, muss && !will ? 'To-dos' : 'Gewohnheiten'), alle.length || b.kleines ? null : h('span', { class: 'block-stand' }, 'nichts geplant')),
         h('div', { class: 'block-liste' }, KU.uiTag.kleineReihe(tag, b.id), gruppe(b, 'will', null, e => !schlicht(e)), gruppe(b, 'muss', will ? 'To-dos' : null, schlicht)));
     };
+    const hakenReihe = b => {
+      const eigene = [...b.liste.filter(alsHaken).map(e => kleinerHaken(e, tag, false, wohin)), ...b.fertig.filter(alsHaken).map(e => kleinerHaken(e, tag, true, wohin))];
+      const reihe = KU.uiTag.kleineReihe(tag, b.id) || (eigene.length ? h('div', { class: 'kleine-reihe', role: 'group', 'aria-label': 'Kleine Haken' }) : null);
+      if (reihe) { reihe.setAttribute('data-gruppe', 'will'); reihe.append(...eigene); }
+      return reihe;
+    };
     const block = (b, i) => {
       if (b.id === 'tag') return mitte(b);
       const schluessel = tag + dran + b.id;
-      const n = b.liste.length, etwas = !!(n || b.fertig.length || b.kleines);
-      const offenJetzt = geklappt.has(schluessel) ? geklappt.get(schluessel) : breit() ? etwas : b === auf; // am Tablet ist Platz für alle
+      const n = b.liste.length + haken.filter(x => x.zeit === b.id && !x.an).length, etwas = !!(b.liste.length || b.fertig.length || b.kleines);
+      const offenJetzt = geklappt.has(schluessel) ? geklappt.get(schluessel) : etwas && (breit() || n > 0 || i >= jetztNr); // vorbei und alles getan: eine Zeile
       const wann = b.id === dran ? 'jetzt' : i > jetztNr ? 'ab ' + beginn[b.id] + ' Uhr' : null;
-      const stand = offenJetzt ? null : n ? n + ' offen' : b.fertig.length ? 'geschafft' : etwas ? null : 'nichts geplant';
+      const stand = offenJetzt ? null : n ? n + ' offen' : etwas ? 'geschafft' : 'nichts geplant';
       return h('div', { class: 'block' + (offenJetzt ? ' auf' : '') + (etwas ? '' : ' leer'), 'data-block': b.id },
         h('button', { class: 'block-kopf', 'aria-expanded': String(offenJetzt), onclick: () => { geklappt.set(schluessel, !offenJetzt); KU.app.zeichnen(); } },
           h('span', { class: 'block-zeichen', html: ZEICHEN[b.id] }), h('span', { class: 'block-name' }, b.name), h('span', { class: 'block-stand' }, [wann, stand].filter(Boolean).join(' · ')), h('span', { class: 'block-pfeil', 'aria-hidden': 'true' })),
-        offenJetzt ? h('div', { class: 'block-liste' }, KU.uiTag.kleineReihe(tag, b.id), gruppe(b, 'will', null, e => !schlicht(e)), gruppe(b, 'muss', null, schlicht)) : null);
+        offenJetzt ? h('div', { class: 'block-liste' }, hakenReihe(b), gruppe(b, 'muss', null, e => !alsHaken(e))) : null);
     };
     const termine = [...offen.filter(e => e.verabredung).map(e => karte(e, tag, false)), ...fertig.filter(e => e.verabredung).map(e => karte(e, tag, true))];
     const fest = KU.tagesart.fuer(s, tag).filter(x => x.von).map(x => h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.festeZeiten(() => KU.dom.schliesse()) }, h('span', { class: 'fest-uhr' }, x.von + (x.bis ? ' – ' + x.bis : '')), h('span', {}, x.name)));
@@ -328,6 +339,7 @@
       app.aendern(s => KU.reihe.festschreiben(s, tag, app.jetzt()));
       return;
     }
+    if (KU.reihe.ergaenzen(app.state, tag, app.jetzt()) !== app.state) { app.aendern(s => KU.reihe.ergaenzen(s, tag, app.jetzt())); return; }
     const s = app.state;
     const t = s.tage[tag];
     const sicht = KU.batterie.sicht(s, tag);
@@ -414,7 +426,7 @@
     teile.widget = KU.uiTag.widgetKnopf();
     const ritual = h('a', { class: 'abend-karte' + (stunde >= 18 || stunde < 4 ? ' abends' : ''), href: '#/abend' },
         h('span', { class: 'abend-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + MOND + '</svg>' }),
-        h('span', { class: 'abend-text' }, h('strong', {}, 'Abendritual'), h('span', {}, 'Kopf leeren · ' + voll + ' von ' + kreise.length + ' Bereichen')),
+        h('span', { class: 'abend-text' }, h('strong', {}, 'Tag abschließen'), h('span', {}, 'Kopf leeren · ' + voll + ' von ' + kreise.length + ' Bereichen')),
         h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›'));
 
     // Am Handy steht das Atmen mit in der Abendkarte
@@ -429,7 +441,7 @@
         ['Gedanke oder To-do', 'Aufschreiben oder einsprechen', () => KU.uiKopf.oeffnen()],
         ['Schon erledigt', 'Nachtragen, was du gemacht hast', () => auchGemacht(tag)],
         ['Neue Gewohnheit', null, () => KU.uiEintrag.neueGewohnheit()]]),
-      h('div', { class: 'plus-links' }, [['Mehr für heute', mehr], ['Deine Tage', () => KU.uiWoche.deineTage()], ['Umräumen', () => raeumen(true)]].map(([n, tun]) => h('button', { class: 'link', onclick: () => { KU.dom.schliesse(); tun(); } }, n)))], 'Was möchtest du festhalten?') }, '＋'));
+      h('div', { class: 'plus-links' }, [['Mehr für heute', mehr], ['Deine Tage', () => KU.uiWoche.deineTage()], ['Umräumen', () => raeumen(true)], ['Haken von heute löschen', () => KU.uiSeiten.sicher('Alle Haken von heute zurücknehmen?', 'Zurücknehmen', () => { app.aendern(st => KU.reihe.tagLeeren(st, tag, app.jetzt())); melde('Der Tag beginnt von vorn.'); })]].map(([n, tun]) => h('button', { class: 'link', onclick: () => { KU.dom.schliesse(); tun(); } }, n)))], 'Was möchtest du festhalten?') }, '＋'));
   }
 
   // Das Widget öffnet die App an der richtigen Stelle: #/heute?tun=<id>, #/heute?batterie, ältere Widgets #/heute?frosch=<id>

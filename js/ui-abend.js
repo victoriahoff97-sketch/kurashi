@@ -21,7 +21,7 @@
     const a = KU.tracker.abend(s, tag);
     const notiere = felder => app().aendern(st => KU.daten.tagNotieren(st, tag, felder, app().jetzt()));
 
-    el.append(h('div', { class: 'leise' }, 'Abendritual'), h('h1', { class: 'tag-titel' }, 'Dein ' + KU.zeit.wochentagName(tag)));
+    el.append(h('div', { class: 'leise' }, 'Tag abschließen'), h('h1', { class: 'tag-titel' }, 'Dein ' + KU.zeit.wochentagName(tag)));
 
     el.append(h('div', { class: 'karte' },
       h('h3', {}, 'Wie war der Tag?'),
