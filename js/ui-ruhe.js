@@ -95,6 +95,7 @@
   const vollNamen = tag => ((app().state.tage[tag] || {}).voll || []).map(id => (KU.ruhe.VOLL_ARTEN.find(a => a[0] === id) || [])[1]).filter(Boolean).join(', ');
 
   // --- Kopf leeren: alles Kreisende ablegen, eins davon für morgen nach vorn ---
+  let vonHeuteAuf = false; // am Handy ist die Liste zugeklappt
   function kopfLeeren(tag) {
     const s = app().state;
     const liste = KU.ruhe.heuteAbgelegt(s, tag);
@@ -109,7 +110,8 @@
     };
     return h('div', { class: 'karte kopf-leeren' }, h('h3', {}, 'Kopf leeren', h('a', { class: 'link', href: '#/aufgaben' }, 'zum Braindump ›')),
       KU.uiKopf.feld(),
-      liste.map(zeile),
+      root.matchMedia('(min-width: 900px)').matches ? liste.map(zeile)
+        : liste.length ? h('details', { class: 'von-heute', open: vonHeuteAuf, ontoggle: ev => { vonHeuteAuf = ev.target.open; } }, h('summary', {}, 'Heute notiert: ' + liste.length), liste.map(zeile)) : null,
       h('p', { class: 'leise' }, liste.length ? 'Gut aufgehoben.' : 'Schreib es auf oder sprich es ein, dann ist es gut aufgehoben.'));
   }
 

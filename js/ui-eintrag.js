@@ -450,7 +450,24 @@
     if (KU.uiStartdaten) extra.append(' ', KU.uiStartdaten.knopf());
     extra.append(neustartZeile(s));
     el.append(extra);
+    if (!root.matchMedia('(min-width: 900px)').matches) zuklappen(el);
     if (/[?&]neu/.test(location.hash)) { history.replaceState(null, '', '#/eintraege'); KU.uiKopf.oeffnen(); }
+  }
+
+  // Am Handy ist jede Karte der Einstellungen eine Zeile, die auf Tipp aufklappt. Was im Kopf der Karte steht, wandert hinein
+  const kartenAuf = new Set();
+  function zuklappen(el) {
+    for (const k of [...el.querySelectorAll(':scope > .karte')]) {
+      const kopf = k.querySelector(':scope > h3');
+      if (!kopf) continue;
+      const name = kopf.firstChild.textContent, plus = kopf.querySelector('.knopf'), bereich = kopf.querySelector('.bereich-name'), n = k.querySelectorAll('.liste-zeile').length;
+      kopf.remove();
+      if (plus) { plus.textContent = '＋ Hinzufügen'; if (bereich) { bereich.textContent = 'Bereich ändern'; bereich.className = 'link'; } k.append(h('div', { class: 'reihe-knoepfe' }, bereich, plus)); }
+      const d = h('details', { class: k.className + ' klapp-karte', open: kartenAuf.has(name), ontoggle: ev => { ev.target.open ? kartenAuf.add(name) : kartenAuf.delete(name); } },
+        h('summary', {}, h('span', {}, name), h('span', { class: 'leise' }, n || '')), [...k.childNodes]);
+      d.setAttribute('style', k.getAttribute('style') || '');
+      k.replaceWith(d);
+    }
   }
 
   const neueGewohnheit = () => formular({ art: 'gewohnheit' });

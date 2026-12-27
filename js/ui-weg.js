@@ -51,9 +51,10 @@
   }
 
   // --- Heute-Seite: einmal anbieten, eins nach dem anderen ---
-  function angebot() {
+  // Am Handy steht das Atmen schon in der Abendkarte, dort wird auch die Gewohnheit daraus
+  function angebot(breit) {
     const art = KU.weg.anbieten(app().state, app().heute());
-    if (!art) return null;
+    if (!art || (!breit && art === 'runterkommen')) return null;
     const text = { training: ['Training aufbauen', 'In kleinen Schritten'], runterkommen: ['Abends runterkommen', 'Ein paar ruhige Atemzüge'] }[art];
     return h('div', { class: 'karte schmal-karte' }, h('button', { class: 'schmal-text', onclick: () => formular(art) }, h('strong', {}, text[0]), h('span', { class: 'leise' }, text[1] + ' ›')),
       h('button', { class: 'schmal-weg', 'aria-label': 'Nein danke', title: 'Nein danke', onclick: () => tun((s, j) => KU.weg.ablehnen(s, art, j)) }, '✕'));

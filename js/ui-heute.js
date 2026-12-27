@@ -102,6 +102,22 @@
 
   let gedreht = null;
 
+  // Am Handy hat eine Zeile keine Knöpfe rechts: lange drücken öffnet, was sonst noch geht
+  const LANG = 'kurashi-lang'; // auf diesem Gerät schon einmal lange gedrückt, dann verschwindet der Hinweis
+  const kennt = () => { try { return !!KU.ablage.ort().getItem(LANG); } catch (e) { return true; } };
+  let raeumt = false; // Umräumen am Handy: Griffe an Zeilen und Kästchen sind zu sehen
+  const raeumen = an => { raeumt = an; KU.app.zeichnen(); };
+  const wahlListe = liste => h('div', { class: 'wahl' }, liste.filter(Boolean).map(([name, text, tun]) => h('button', { class: 'wahl-knopf', onclick: () => { KU.dom.schliesse(); tun(); } }, h('strong', {}, name), text ? h('span', { class: 'leise' }, text) : null)));
+  const beiseite = (e, tag) => { melde('Für heute beiseitegelegt. Es meldet sich wieder.'); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); };
+  function menue(e, tag, bisschen, verschiebbar) {
+    try { KU.ablage.ort().setItem(LANG, '1'); } catch (x) { /* dann bleibt der Hinweis stehen */ }
+    KU.dom.oeffne(wahlListe([
+      ['Heute nicht', 'Kommt wieder, wenn es noch dran ist', () => beiseite(e, tag)],
+      bisschen && ['Nur ein bisschen', 'Zählt auch', bisschen],
+      verschiebbar && ['Verschieben', null, () => raeumen(true)],
+      ['Bearbeiten', null, () => KU.uiEintrag.formular(KU.app.state.eintraege.find(x => x.id === e.id))]]), e.titel);
+  }
+
   const schlicht = e => !e.verabredung && KU.tagesplan.muss(KU.app.state, e);
 
   // Eine geschaffte Gewohnheit bleibt farbig stehen und sagt, wie oft es diese Woche schon war
@@ -129,9 +145,11 @@
     // Ganze Karte: kurz tippen = geschafft (umgedreht: die Mini-Variante), lang drücken = umdrehen.
     // Ohne Mini-Variante heißt lang drücken „nur ein bisschen“. Sammelkarten klappen nur auf und zu.
     const umdrehen = () => { gedreht = e.id; KU.app.aendern(s => KU.mini.miniUmschalten(s, tag, e.id, KU.app.jetzt())); };
-    const bedienung = erledigt && !hatKinder ? {} : hatKinder
-      ? { onclick: () => { umgeklappt.has(e.id) ? umgeklappt.delete(e.id) : umgeklappt.add(e.id); KU.app.zeichnen(); } }
-      : druck(() => haken(e, tag), kannMini ? umdrehen : istFrosch ? null : () => haken(e, tag, { mini: true }));
+    const klappen = () => { umgeklappt.has(e.id) ? umgeklappt.delete(e.id) : umgeklappt.add(e.id); KU.app.zeichnen(); };
+    const bisschen = hatKinder || istFrosch || e.verabredung ? null : kannMini ? umdrehen : () => haken(e, tag, { mini: true });
+    const lang = raeumt ? null : breit() ? bisschen : () => menue(e, tag, bisschen, !!griff);
+    const bedienung = erledigt ? (hatKinder ? { onclick: klappen } : {})
+      : hatKinder ? druck(klappen, breit() ? null : lang) : druck(() => haken(e, tag), lang);
     const halt = { onpointerdown: ev => ev.stopPropagation(), onclick: ev => ev.stopPropagation() };
     const dreht = gedreht === e.id;
     if (dreht) gedreht = null;
@@ -143,8 +161,8 @@
         h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : erledigt ? null : KU.uiSeiten.zurKarte(e, halt)),
         unter || (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) ? h('div', { class: 'unter' }, (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) || unter) : null,
         hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (istZu(e.id, tag) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
-      erledigt ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Heute nicht. Kommt wieder, wenn es noch dran ist', html: SPAETER,
-        onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); melde('Für heute beiseitegelegt. Es meldet sich wieder.'); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); } }), griff);
+      erledigt || !breit() ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Heute nicht. Kommt wieder, wenn es noch dran ist', html: SPAETER,
+        onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); beiseite(e, tag); } }), griff);
     if (erledigt && KU.folge.passt(e)) zeile.querySelector('.zeile-text').append(folgeZeile(e, halt));
     const aussen = hatKinder ? h('div', { class: 'sammel', style: { '--f': 'var(--' + farbe + ')' } }, zeile, unterliste(e, tag)) : zeile;
     aussen.setAttribute('data-id', e.id);
@@ -294,10 +312,10 @@
     const fest = KU.tagesart.fuer(s, tag).filter(x => x.von).map(x => h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.festeZeiten(() => KU.dom.schliesse()) }, h('span', { class: 'fest-uhr' }, x.von + (x.bis ? ' – ' + x.bis : '')), h('span', {}, x.name)));
     const n = ruht.length;
     const oben = termine.length || fest.length ? [h('div', { class: 'tag-abschnitt' }, 'Termine'), fest, termine] : null;
-    const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : n ? 'Heute steht nichts an. Genieß den Tag.' : 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.'),
+    const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : n ? 'Heute steht nichts an. Genieß den Tag.' : (breit() ? 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.' : 'Noch leer. Mit dem ＋ unten fängst du an.')),
       n ? h('button', { class: 'link ruht-knopf', 'aria-expanded': String(zeigeRuhende), onclick: () => { ruhendeZeigen = zeigeRuhende ? null : tag; KU.app.zeichnen(); } }, (n === 1 ? '1 Sache ruht heute' : n + ' Sachen ruhen heute') + (zeigeRuhende ? ' ▴' : ' ▾')) : null,
       n && zeigeRuhende ? h('div', { class: 'ruhende' }, KU.anfang.nachTageszeit(ruht).map(e => karte(e, tag, false))) : null];
-    if (!breit()) return { tag: [h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' }, oben, bloecke.map(block), unten), aktionen] };
+    if (!breit()) return { tag: h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' }, oben, bloecke.map(block), unten, offen.length && !raeumt && !kennt() ? h('p', { class: 'leise klein lang-hinweis' }, 'Eine Zeile lange drücken: verschieben, bearbeiten, heute nicht.') : null) };
     const fach = (name, ...inhalt) => h('div', { class: 'karte reihe dein-tag', role: 'group', 'aria-label': name }, inhalt);
     const [morgens, mittags, abends] = bloecke.map((b, i) => fach(b.id === 'tag' ? 'Gewohnheiten' : b.name, block(b, i)));
     return { termine: oben && fach('Termine', oben), morgens, mittags, abends, aktionen: fach('Eintragen', unten, aktionen) };
@@ -358,18 +376,19 @@
           h('button', { class: 'link', onclick: () => app.aendern(st => KU.monatsziele.geplant(st, planMonat, app.jetzt())) }, 'Fertig geplant'),
           h('button', { class: 'knopf haupt', onclick: () => KU.uiMonat.monatszielFormular(planMonat) }, '＋ Monatsziel'))));
     }
-    if (!neuesGeraet && !winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(oben, KU.uiWeg.angebot());
+    if (!neuesGeraet && !winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(oben, KU.uiWeg.angebot(breit()));
 
     const zeigeRuhende = ruhendeZeigen === tag;
+    const mehr = () => {
+      // Was wegen der Batterie ruht, kommt zuerst; erst danach etwas Neues
+      if (sicht.ruht.length && !zeigeRuhende) { ruhendeZeigen = tag; app.zeichnen(); return; }
+      const r = KU.reihe.mehr(app.state, tag, app.jetzt());
+      if (!r.neu) { melde('Für heute ist alles da.'); return; }
+      app.aendern(() => r.state);
+    };
     if (oben.childNodes.length) teile.hinweise = oben;
     Object.assign(teile, deinTag(tag, sicht, zeigeRuhende, h('div', { class: 'aktionen' },
-      h('button', { class: 'knopf breit', onclick: () => {
-        // Was wegen der Batterie ruht, kommt zuerst; erst danach etwas Neues
-        if (sicht.ruht.length && !zeigeRuhende) { ruhendeZeigen = tag; app.zeichnen(); return; }
-        const r = KU.reihe.mehr(app.state, tag, app.jetzt());
-        if (!r.neu) { melde('Für heute ist alles da.'); return; }
-        app.aendern(() => r.state);
-      } }, 'Mehr?'),
+      h('button', { class: 'knopf breit', onclick: mehr }, 'Mehr?'),
       h('button', { class: 'knopf', onclick: () => KU.uiEintrag.neueGewohnheit() }, '＋ Gewohnheit'),
       h('button', { class: 'knopf rund', 'aria-label': 'Einsprechen', onclick: () => KU.uiEintrag && KU.uiEintrag.sprechen(), html: KU.dom.MIKRO }),
       h('button', { class: 'knopf rund haupt', 'aria-label': 'Kopf leeren', onclick: () => KU.uiKopf.oeffnen() }, '＋'))));
@@ -377,7 +396,7 @@
     if (breit()) teile.akku = KU.uiTag.akku(tag);
     teile.packen = KU.uiTag.packKarte(tag);
     if (!neuesGeraet) teile.zettel = KU.uiTag.zettel(tag);
-    teile.atmen = KU.uiAtem.kachel(tag);
+    if (breit()) teile.atmen = KU.uiAtem.kachel(tag);
     teile.monat = KU.uiTag.monatsziele(tag);
     // An vollen Tagen und bei wenig Batterie drängelt die Bewerbung nicht
     if (!vollerTag && sicht.stufe === 'voll') teile.bewerbung = KU.uiBewerbung.kurz();
@@ -389,18 +408,28 @@
     const PLUS = '<path d="M12 5v14M5 12h14"/>';
     const TAG = '<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/>';
     const MOND = '<path d="M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"/>';
-    teile.mehr = h('div', { class: 'pillen' },
+    if (breit()) teile.mehr = h('div', { class: 'pillen' },
         h('button', { class: 'pille', title: 'Was du sonst noch gemacht hast', onclick: () => auchGemacht(tag) }, ico(PLUS), 'Nachtragen'),
         h('button', { class: 'pille', title: 'Homeoffice, Büro, feste Zeiten: was an welchem Tag ansteht', onclick: () => KU.uiWoche.deineTage() }, ico(TAG), 'Deine Tage'));
     teile.widget = KU.uiTag.widgetKnopf();
-    teile.ritual = h('a', { class: 'abend-karte' + (stunde >= 18 || stunde < 4 ? ' abends' : ''), href: '#/abend' },
+    const ritual = h('a', { class: 'abend-karte' + (stunde >= 18 || stunde < 4 ? ' abends' : ''), href: '#/abend' },
         h('span', { class: 'abend-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + MOND + '</svg>' }),
         h('span', { class: 'abend-text' }, h('strong', {}, 'Abendritual'), h('span', {}, 'Kopf leeren · ' + voll + ' von ' + kreise.length + ' Bereichen')),
         h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›'));
 
+    // Am Handy steht das Atmen mit in der Abendkarte
+    teile.ritual = breit() ? ritual : h('div', { class: 'abend-paar' + (ritual.classList.contains('abends') ? ' abends' : '') }, ritual, KU.uiAtem.zeile(tag));
+
     const spalten = Object.entries(KU.kaesten.anordnung(KU.kaesten.lesen(), breit())).map(([sp, ids]) =>
       h('div', { class: 'heute-spalte heute-' + sp, 'data-spalte': sp }, ids.filter(id => teile[id]).map(id => kasten(id, teile[id])), sp === 'links' || sp === 'mitte' ? null : KU.uiRuhe.ruhtZeile(tag)));
-    el.append(h('div', { class: 'heute-blatt' }, spalten));
+    el.append(h('div', { class: 'heute-blatt' + (raeumt ? ' raeumt' : '') }, spalten));
+    if (breit()) return;
+    el.append(raeumt ? h('div', { class: 'raeum-leiste' }, h('span', {}, 'An Punkten und Balken ziehen'), h('button', { class: 'knopf haupt', onclick: () => raeumen(false) }, 'Fertig'))
+      : h('button', { id: 'plus', 'aria-label': 'Hinzufügen', onclick: () => KU.dom.oeffne([wahlListe([
+        ['Gedanke oder To-do', 'Aufschreiben oder einsprechen', () => KU.uiKopf.oeffnen()],
+        ['Schon erledigt', 'Nachtragen, was du gemacht hast', () => auchGemacht(tag)],
+        ['Neue Gewohnheit', null, () => KU.uiEintrag.neueGewohnheit()]]),
+      h('div', { class: 'plus-links' }, [['Mehr für heute', mehr], ['Deine Tage', () => KU.uiWoche.deineTage()], ['Umräumen', () => raeumen(true)]].map(([n, tun]) => h('button', { class: 'link', onclick: () => { KU.dom.schliesse(); tun(); } }, n)))], 'Was möchtest du festhalten?') }, '＋'));
   }
 
   // Das Widget öffnet die App an der richtigen Stelle: #/heute?tun=<id>, #/heute?batterie, ältere Widgets #/heute?frosch=<id>

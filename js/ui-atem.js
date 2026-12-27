@@ -114,5 +114,13 @@
       h('span', {}, mal(n) || 'Die Seerose zeigt dir den Takt.'));
   }
 
-  root.KU.uiAtem = { oeffnen, schliessen, offen: () => !!el, karte, kachel };
+  // Dasselbe als Zeile in der Abendkarte am Handy
+  function zeile(tag) {
+    const s = KU.app.state, e = KU.atem.eintrag(s), heute = e && KU.rhythmus.heuteErledigt(s, e.id, tag);
+    return h('button', { class: 'atem-zeile', onclick: () => oeffnen() }, h('span', { class: 'abend-ico', html: ROSE }),
+      h('span', { class: 'abend-text' }, h('strong', {}, LAENGEN.find(x => x[0] === KU.atem.start(s, tag))[1] + ' atmen'), h('span', {}, heute ? 'Heute geschafft' : mal(KU.atem.dieseWoche(s, tag)) || 'Die Seerose zeigt dir den Takt.')),
+      h('span', { class: 'abend-pfeil', 'aria-hidden': 'true' }, '›'));
+  }
+
+  root.KU.uiAtem = { zeile, oeffnen, schliessen, offen: () => !!el, karte, kachel };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
