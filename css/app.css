@@ -295,11 +295,6 @@ a.link-pfeil { text-decoration: none; color: inherit; padding: 0 4px; }
 .jahr-lauf > div { height: 100%; background: var(--thema); border-radius: 99px; }
 .pille.klein { flex: 0 0 auto; padding: 6px 12px; font-size: 13px; color: var(--f); border-color: var(--f); background: var(--card); }
 h2.abschnitt { font-size: 17px; margin: 22px 2px 8px; }
-.bisher { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.bisher-kachel { display: grid; justify-items: center; gap: 0; padding: 10px 4px; border-radius: 14px; border: none; background: var(--f-soft); color: var(--f); font: inherit; cursor: pointer; }
-.bisher-zahl { font-size: 22px; font-weight: 700; line-height: 1.1; }
-.bisher-name { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-.bisher-einheit { font-size: 11px; opacity: .8; }
 .rb-summe { margin-left: 6px; font-size: 12px; color: var(--f); font-weight: 600; }
 
 /* Jahresziele: ein Block je Bereich, darin schlanke Zeilen */
@@ -617,7 +612,6 @@ button.tag-ort { margin: 0; padding: 5px 0; font-size: 15px; color: var(--auf-wa
 .aktionen .knopf { white-space: nowrap; }
 .tr-neu { margin-top: 10px; }
 .aktionen .knopf:not(.breit):not(.rund) { padding-left: 13px; padding-right: 13px; }
-@media (max-width: 899px) { .nur-breit { display: none !important; } }
 #teich-hinweis { position: absolute; top: 194px; left: 16px; z-index: 2; margin: 0; padding: 6px 13px; border-radius: 99px; background: rgba(7, 24, 22, .66); color: #dbe6d6; font-size: 13.5px; pointer-events: none; }
 body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 #zahnrad { background: var(--card); border-color: var(--line); }
