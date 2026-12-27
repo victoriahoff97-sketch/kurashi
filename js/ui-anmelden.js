@@ -17,7 +17,7 @@
 
   function render(el) {
     const w = KU.wolke;
-    el.append(h('h1', { class: 'tag-titel' }, 'Abgleich'));
+    el.append(h('h1', { class: 'tag-titel' }, w && w.angemeldet() ? 'Konto' : 'Anmelden'));
     if (!w || !w.eingerichtet()) {
       el.append(h('div', { class: 'karte' }, h('p', {}, 'Der Abgleich ist noch nicht eingerichtet. Bis dahin bleibt alles auf diesem Gerät.')));
       return;
@@ -32,25 +32,38 @@
     const email = h('input', { type: 'email', autocomplete: 'username', placeholder: 'E-Mail' });
     const pw = h('input', { type: 'password', autocomplete: 'current-password', placeholder: 'Passwort' });
     const fehler = h('div', { class: 'fehler' });
-    const los = async neu => {
+    const los = async () => {
       fehler.textContent = '';
       if (!email.value.trim() || !pw.value) { fehler.textContent = 'Bitte E-Mail und Passwort eingeben.'; return; }
       try {
-        await w.anmelden(email.value.trim(), pw.value, neu);
-        melde('Angemeldet');
+        await w.anmelden(email.value.trim(), pw.value);
+        melde('Angemeldet. Deine Sachen kommen gleich.');
         location.hash = '#/heute';
       } catch (e) {
         fehler.textContent = FEHLER[e && e.code] || 'Das hat nicht geklappt. Versuch es noch mal.';
       }
     };
-    pw.addEventListener('keydown', e => { if (e.key === 'Enter') los(false); });
+    pw.addEventListener('keydown', e => { if (e.key === 'Enter') los(); });
+    const vergessen = async () => {
+      if (!email.value.trim()) { fehler.textContent = 'Trag oben deine E-Mail-Adresse ein, dann tippe noch mal.'; return; }
+      try { await w.passwortVergessen(email.value.trim()); fehler.textContent = 'Du bekommst eine E-Mail, mit der du ein neues Passwort setzt.'; } catch (e) { fehler.textContent = FEHLER[e && e.code] || 'Das hat nicht geklappt. Versuch es noch mal.'; }
+    };
     el.append(h('div', { class: 'karte formular' },
-      h('p', { class: 'leise' }, 'Einmal pro Gerät anmelden, dann gleichen Handy und Surface von selbst ab.'),
+      h('p', { class: 'leise' }, 'Einmal pro Gerät. Danach sind deine Ziele, Gewohnheiten und To-dos hier, und alle Geräte bleiben gleich.'),
       email, pw, fehler,
       h('div', { class: 'reihe-knoepfe' },
-        h('button', { class: 'link', onclick: () => los(true) }, 'Konto anlegen'),
-        h('button', { class: 'knopf haupt', onclick: () => los(false) }, 'Anmelden'))));
+        h('button', { class: 'link', onclick: vergessen }, 'Passwort vergessen?'),
+        h('button', { class: 'knopf haupt', onclick: los }, 'Anmelden'))));
   }
 
-  root.KU.uiAnmelden = { render };
+  // Neues Gerät ohne Anmeldung: hier fehlt noch alles, was im Konto liegt
+  function hinweis() {
+    const w = KU.wolke;
+    if (!w || !w.eingerichtet() || w.angemeldet() || KU.app.state.einstellungen.bereiche.length) return null;
+    return h('div', { class: 'karte anmelde-karte' }, h('h3', {}, 'Deine Sachen holen'),
+      h('p', { class: 'leise' }, 'Ziele, Gewohnheiten und To-dos liegen in deinem Konto. Einmal anmelden, dann sind sie hier.'),
+      h('a', { class: 'knopf haupt', href: '#/anmelden' }, 'Anmelden'));
+  }
+
+  root.KU.uiAnmelden = { render, hinweis };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

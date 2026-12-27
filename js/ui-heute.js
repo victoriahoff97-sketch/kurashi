@@ -291,13 +291,16 @@
     oben.append(leiste(tag));
 
     // Hinweise kommen einzeln und nur, wenn sie gerade dran sind
-    const winter = KU.uiRuhe.angebot();
+    // Solange die eigenen Sachen noch im Konto liegen, steht nur das da: einzurichten gibt es hier noch nichts
+    const neuesGeraet = KU.uiAnmelden.hinweis();
+    dazu(oben, neuesGeraet);
+    const winter = neuesGeraet ? null : KU.uiRuhe.angebot();
     dazu(oben, winter);
-    dazu(oben, KU.uiWoche.sonntagsKarte(tag));
+    if (!neuesGeraet) dazu(oben, KU.uiWoche.sonntagsKarte(tag));
     oben.append(...KU.uiSport.frageKarten(tag));
 
     // Ab dem 1. Januar einmal fragen: die Probezeit im Dezember soll nicht mitzählen
-    const neustart = KU.daten.neustartFragen(s, tag);
+    const neustart = !neuesGeraet && KU.daten.neustartFragen(s, tag);
     if (neustart) {
       oben.append(h('div', { class: 'karte planen' },
         h('h3', {}, 'Frisch ins neue Jahr'),
@@ -308,7 +311,7 @@
     }
 
     // Eine Woche vor Monatsbeginn: Monatsziele für den nächsten Monat sammeln
-    const planMonat = KU.monatsziele.planen(s, tag);
+    const planMonat = !neuesGeraet && KU.monatsziele.planen(s, tag);
     if (planMonat && KU.uiMonat) {
       const n = KU.monatsziele.liste(s, planMonat).length;
       oben.append(h('div', { class: 'karte planen' },
@@ -318,7 +321,7 @@
           h('button', { class: 'link', onclick: () => app.aendern(st => KU.monatsziele.geplant(st, planMonat, app.jetzt())) }, 'Fertig geplant'),
           h('button', { class: 'knopf haupt', onclick: () => KU.uiMonat.monatszielFormular(planMonat) }, '＋ Monatsziel'))));
     }
-    if (!winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(oben, KU.uiWeg.angebot());
+    if (!neuesGeraet && !winter && !neustart && !planMonat && sicht.stufe === 'voll') dazu(oben, KU.uiWeg.angebot());
 
     const zeigeRuhende = ruhendeZeigen === tag;
     links.append(deinTag(tag, sicht, zeigeRuhende));

@@ -9,6 +9,8 @@
   const KARTEN = ['tage', 'monate'];
   const neuer = (a, b) => ((a && a.geaendert) || 0) >= ((b && b.geaendert) || 0) ? a : b;
 
+  const ohneBereiche = e => !(e.bereiche || []).length;
+
   function tagZusammen(a, b) {
     const basis = Object.assign({}, neuer(a, b));
     const leer = x => !x.festgelegt || !(x.reihe || []).length;
@@ -42,19 +44,32 @@
 
   // Eigene Reihenfolge und feste Zeiten tragen ihre eigene Zeit, wie Batterie und kleine Haken
   function einstellungenZusammen(a, b) {
-    const basis = neuer(a, b);
+    // Ein Gerät ohne einen einzigen Bereich ist neu: dann gilt das Konto, egal was hier zuletzt angetippt wurde
+    const basis = ohneBereiche(a) === ohneBereiche(b) ? neuer(a, b) : ohneBereiche(a) ? b : a;
+    const andere = basis === a ? b : a;
     const am = (x, k) => (x[k] || {}).am || 0;
     const dazu = {};
     for (const k of ['tagesordnung', 'festeZeiten', 'kleineHaken']) {
       const o = am(a, k) >= am(b, k) ? a : b;
       if (am(o, k) > am(basis, k)) dazu[k] = o[k];
     }
-    if (!Object.keys(dazu).length) return basis;
+    for (const k of Object.keys(andere)) if (basis[k] === undefined && dazu[k] === undefined && ohneBereiche(andere) && !ohneBereiche(basis)) dazu[k] = andere[k];
+    // Bereiche lassen sich nicht löschen: fehlt einer, kennt ihn diese Seite nur noch nicht
+    const fehlt = (andere.bereiche || []).filter(x => !(basis.bereiche || []).some(y => y.id === x.id));
+    if (fehlt.length) dazu.bereiche = [...(basis.bereiche || []), ...fehlt];
+    if (!Object.keys(dazu).length && basis === neuer(a, b)) return basis;
     return Object.assign({}, basis, dazu, { geaendert: Math.max(a.geaendert || 0, b.geaendert || 0) + 1 });
+  }
+
+  // Monatsziele beim ersten Anmelden: die aus dem Konto bleiben, die vom neuen Gerät kommen dazu
+  function monatDazu(konto, geraet) {
+    const neu = (geraet.ziele || []).filter(z => !(konto.ziele || []).some(y => y.id === z.id));
+    return Object.assign({}, konto, { ziele: [...(konto.ziele || []), ...neu], geaendert: Math.max(konto.geaendert || 0, geraet.geaendert || 0) + 1 });
   }
 
   function zusammenfuehren(lokal, fern) {
     const s = daten().kopie(lokal);
+    const neuesGeraet = fern.einstellungen && ohneBereiche(lokal.einstellungen) && !ohneBereiche(fern.einstellungen);
     for (const k of LISTEN) {
       const m = new Map(s[k].map(x => [x.id, x]));
       for (const f of fern[k] || []) m.set(f.id, m.has(f.id) ? neuer(m.get(f.id), f) : f);
@@ -63,7 +78,7 @@
     for (const k of KARTEN) {
       for (const [schl, f] of Object.entries(fern[k] || {})) {
         const l = s[k][schl];
-        s[k][schl] = !l ? f : k === 'tage' ? tagZusammen(l, f) : neuer(l, f);
+        s[k][schl] = !l ? f : k === 'tage' ? tagZusammen(l, f) : neuesGeraet ? monatDazu(f, l) : neuer(l, f);
       }
     }
     s.einstellungen = fern.einstellungen ? einstellungenZusammen(s.einstellungen, fern.einstellungen) : s.einstellungen;

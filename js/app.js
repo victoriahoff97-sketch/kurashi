@@ -61,6 +61,8 @@
     el.innerHTML = '';
     const modul = KU[ANSICHTEN[name]];
     if (modul && modul.render) modul.render(el);
+    // Auf Heute steht der Hinweis bei den Karten (ui-heute.js)
+    if (['monat', 'jahr', 'aufgaben', 'eintraege'].includes(name)) { const hin = KU.uiAnmelden.hinweis(); if (hin) el.prepend(hin); }
     document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'sport' || name === 'weg' ? 'jahr' : name)));
     document.body.dataset.seite = name;
     // Der Teich nimmt das Licht der Tageszeit an und hat für jede geschaffte Gewohnheit einen Koi

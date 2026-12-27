@@ -53,7 +53,10 @@
 
   function zusammen() {
     const fern = KU.abgleich.ausDatensaetzen([...fernDaten.values()]);
-    const neu = KU.abgleich.zusammenfuehren(KU.app.state, fern);
+    let neu = KU.abgleich.zusammenfuehren(KU.app.state, fern);
+    // Neues Gerät: die Reihe von heute entstand hier, bevor die Einträge da waren
+    const heute = KU.app.heute();
+    if (!KU.app.state.einstellungen.bereiche.length && neu.einstellungen.bereiche.length && !(fern.tage[heute] || {}).festgelegt) neu = KU.reihe.neuBauen(neu, heute, KU.app.jetzt());
     if (JSON.stringify(neu) !== JSON.stringify(KU.app.state)) onFern(neu);
     hochladen();
   }
@@ -109,16 +112,17 @@
     });
   }
 
-  async function anmelden(email, passwort, neu) {
+  async function anmelden(email, passwort) {
     await laden();
-    if (neu) await auth.createUserWithEmailAndPassword(email, passwort);
-    else await auth.signInWithEmailAndPassword(email, passwort);
+    await auth.signInWithEmailAndPassword(email, passwort);
   }
+
+  async function passwortVergessen(email) { await laden(); await auth.sendPasswordResetEmail(email); }
 
   async function abmelden() { if (auth) await auth.signOut(); }
 
   KU.wolke = {
-    start, anmelden, abmelden, vormerken,
+    start, anmelden, passwortVergessen, abmelden, vormerken,
     eingerichtet: () => !!KU.WOLKE_CONFIG,
     angemeldet: () => !!nutzer,
     email: () => (nutzer ? nutzer.email : null),
