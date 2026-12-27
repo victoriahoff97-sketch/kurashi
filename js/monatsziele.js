@@ -7,7 +7,7 @@
   // Vor dem Neustart abgehakt (ausprobiert) gilt als offen
   const abgehakt = (state, z) => !!z.erledigtAm && daten().zaehltAm(state, z.erledigtAm);
 
-  const monatHolen = (s, monat) => s.monate[monat] || (s.monate[monat] = { thema: null, ziele: [], geaendert: 0 });
+  const monatHolen = (s, monat) => s.monate[monat] || (s.monate[monat] = { thema: null, ziele: [], geaendert: 0 }); // thema: frühere Monatsthemen, bleibt für ältere Fassungen stehen
 
   function speichern(state, monat, felder, jetzt) {
     if (!felder.titel || !String(felder.titel).trim()) throw new Error('titel');

@@ -1,7 +1,7 @@
-// Monatsseite im Bullet-Journal-Stil: Punkt-Tracker (immer Kreise), Monatsziele, Jahresziele, Themenbild.
+// Monatsseite im Bullet-Journal-Stil: Punkt-Tracker (immer Kreise), Monatsziele, Jahresziele.
 (function (root) {
   const KU = root.KU;
-  const { h, oeffne, schliesse, melde } = KU.dom;
+  const { h, oeffne, schliesse } = KU.dom;
   let gezeigt = null; // 'YYYY-MM', null = aktueller Monat
 
   const app = () => KU.app;
@@ -66,21 +66,10 @@
         h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], z.id ? 'Monatsziel' : 'Neues Monatsziel');
   }
 
-  function themaWaehlen(monat) {
-    oeffne([h('div', { class: 'themen-wahl' }, KU.themen.liste.map(t => h('button', {
-      class: 'bereich-chip', style: { background: 'var(--' + t.akzent + '-soft)', color: 'var(--' + t.akzent + ')' },
-      onclick: () => {
-        app().aendern(s => { s = KU.daten.kopie(s); const m = s.monate[monat] || (s.monate[monat] = { thema: null, ziele: [] }); m.thema = t.id; m.geaendert = app().jetzt().getTime(); return s; });
-        schliesse(); melde('Thema: ' + t.name);
-      } }, t.name)))], 'Thema für diesen Monat');
-  }
-
   function render(el) {
     const s = app().state;
     const heute = app().heute();
     const monat = gezeigt || KU.zeit.monat(heute);
-    const themaId = (s.monate[monat] && s.monate[monat].thema) || KU.themen.vorschlag(monat);
-    const thema = KU.themen.finde(themaId);
     const tage = KU.zeit.tageImMonat(monat);
     const imMonat = monat === KU.zeit.monat(heute);
     const blaettern = n => {
@@ -95,7 +84,7 @@
       h('div', {},
         h('div', { class: 'monat-titel' }, h('button', { class: 'pfeil', 'aria-label': 'Monat zurück', onclick: () => blaettern(-1) }, '‹'),
           KU.zeit.monatName(monat), h('button', { class: 'pfeil', 'aria-label': 'Monat vor', onclick: () => blaettern(1) }, '›')),
-        h('div', { class: 'leise' }, h('button', { class: 'link ohne', onclick: () => themaWaehlen(monat) }, thema.name), ' · ', h('span', { class: 'kanji' }, KU.zeit.monatJp(monat)))),
+        h('div', { class: 'leise' }, h('span', { class: 'kanji' }, KU.zeit.monatJp(monat)))),
       imMonat ? h('span', { class: 'plakette' }, 'Tag ' + Number(heute.slice(8, 10))) : null));
 
     // Eine Zeile pro Alltagsbereich; antippen klappt seine Gewohnheiten auf
@@ -134,8 +123,7 @@
 
     el.append(h('a', { class: 'link-zeile leise', href: '#/jahr' }, 'Ziele 2027 → Jahr'), KU.sport.liste(s).length ? h('a', { class: 'link-zeile leise', href: '#/sport' }, 'Sport-Übersicht →') : '');
 
-    el.append(h('div', { class: 'themen-fuss', html: KU.themen.bild(themaId, 'fuss') }),
-      h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
+    el.append(h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
         h('span', {}, h('span', { class: 'tr-kreis mini', style: { '--f': 'var(--thema)' } }), ' Mini-Tag')));
   }
 

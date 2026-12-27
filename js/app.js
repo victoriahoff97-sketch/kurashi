@@ -63,21 +63,12 @@
     if (modul && modul.render) modul.render(el);
     document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === (name === 'sport' || name === 'weg' ? 'jahr' : name)));
     document.body.dataset.seite = name;
-    themaSetzen();
+    // Der Teich nimmt das Licht der Tageszeit an und hat für jede geschaffte Gewohnheit einen Koi
+    KU.uiTeich.stand(KU.uiHeute.gewohnheitenFertig(), KU.zeit.tagUndStunde(jetzt()).stunde);
     if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
       const st = KU.wolke.status();
       if (st !== 'verbunden' && !document.getElementById('kopf-status')) el.prepend(KU.dom.h('a', { id: 'kopf-status', href: '#/anmelden' }, st === 'offline' ? 'offline – gleicht später ab' : st === 'fehler' ? 'Abgleich gestört' : 'nicht verbunden'));
     }
-  }
-
-  function themaSetzen() {
-    const m = KU.zeit.monat(heute());
-    const id = (state.monate[m] && state.monate[m].thema) || KU.themen.vorschlag(m);
-    const t = KU.themen.finde(id);
-    // Der Teich nimmt das Licht der Tageszeit an und hat für jede geschaffte Gewohnheit einen Koi
-    KU.uiTeich.stand(KU.uiHeute.gewohnheitenFertig(), KU.zeit.tagUndStunde(jetzt()).stunde);
-    document.documentElement.style.setProperty('--thema', 'var(--' + t.akzent + ')');
-    document.documentElement.style.setProperty('--thema-soft', 'var(--' + t.akzent + '-soft)');
   }
 
   // Dunkel oder hell: gilt nur für dieses Gerät, deshalb nicht im Zustand

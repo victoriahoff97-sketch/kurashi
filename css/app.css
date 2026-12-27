@@ -1,5 +1,5 @@
 /* Kurashi 暮らし: ein Koi-Teich in Grün, Creme, Koi-Orange und Seerosenrosa. Dunkel ist der Normalfall,
-   hell stellt man je Gerät in den Einstellungen ein (data-aussehen). Monatsthemen färben nur den Akzent (--thema). */
+   hell stellt man je Gerät in den Einstellungen ein (data-aussehen). Der Akzent (--thema) ist das Koi-Orange. */
 :root {
   --paper: #0b211f; --paper-2: #102a27;
   --card: #17332f; --card-2: #1f403b;
@@ -15,7 +15,7 @@
   --termin: #f0e6d2; --auf-termin: #1b2f2b; --termin-uhr: #b2431f;
   --rosenkarte: #f0c6cf; --auf-rose: #3a1a26; --auf-rose-2: #6b3849;
   --scheibe: rgba(11, 33, 31, .9); --leiste: #071816; --auf-wasser: #f2ecdc; --auf-wasser-2: #dbe6d6; --schein: rgba(3, 18, 16, .9);
-  --thema: var(--ai); --thema-soft: var(--ai-soft);
+  --thema: var(--daidai); --thema-soft: var(--daidai-soft);
   --radius: 14px; --radius-sm: 9px;
   --font-ui: "Figtree", "Segoe UI", system-ui, sans-serif;
   --font-titel: "Newsreader", "Iowan Old Style", Georgia, serif;
@@ -143,7 +143,6 @@ a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
 .monat-kopf { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
 .monat-titel { display: flex; align-items: center; gap: 4px; font-size: 24px; font-weight: 700; }
 .pfeil { background: none; border: none; font-size: 24px; color: var(--muted); padding: 0 6px; line-height: 1; }
-.link.ohne { text-decoration: none; padding: 0; color: var(--thema); font-weight: 600; }
 .plakette { background: var(--thema-soft); color: var(--thema); border-radius: 99px; padding: 4px 11px; font-size: 13px; font-weight: 700; }
 .tracker { overflow: hidden; }
 .tr-zeile { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
@@ -165,10 +164,7 @@ a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
 .balken > div { height: 100%; border-radius: 99px; }
 .balken-text { font-size: 12px; color: var(--muted); white-space: nowrap; text-align: right; }
 .kreis-knopf.an { background: currentColor; -webkit-text-fill-color: var(--card); }
-.themen-fuss { margin: 6px -16px 0; line-height: 0; }
-.themen-fuss svg { width: 100%; height: auto; max-height: 64px; }
 .legende { display: flex; gap: 16px; justify-content: center; margin-top: 6px; }
-.themen-wahl { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Abend */
 .stimmung { display: flex; justify-content: space-between; padding: 2px 6px; }
@@ -211,9 +207,6 @@ a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
 .kreis-knopf.mini { font-size: 22px; line-height: 1; }
 .hinweis-leise { margin: 8px 2px 0; font-size: 12px; color: var(--muted); }
 /* Winterlichter: leises Funkeln, bei reduzierter Bewegung still */
-@keyframes funkeln { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-.funkeln { animation: funkeln 3.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .funkeln { animation: none; } }
 /* Ziele 2027: geteilter Balken, jedes Stück antippbar */
 .segmente { display: flex; gap: 3px; align-items: center; }
 .seg { flex: 1; min-width: 4px; height: 12px; padding: 0; border-radius: 3px; border: 1px solid var(--line-2); background: var(--card-2); cursor: pointer; }
