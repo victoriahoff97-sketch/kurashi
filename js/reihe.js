@@ -355,7 +355,7 @@
     return s;
   }
 
-  const api = { ergaenzen, tagLeeren, karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { istTaeglich, ergaenzen, tagLeeren, karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

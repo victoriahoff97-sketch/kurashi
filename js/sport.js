@@ -24,7 +24,7 @@
 
   function tageFelder(e, tage, heute) {
     if (e.weg) return { proWoche: tage.length, weg: Object.assign({}, e.weg, { tage: tage.slice(), tageAb: heute }) };
-    // Ohne Spielraum: Verpasstes steht bis zum nächsten festen Tag da, und Nachholen zählt für das verpasste Mal
+    // Ohne Spielraum: Nachholen am Tag danach (turnus.js) zählt für das verpasste Mal, nicht schon für das nächste
     return { proWoche: null, alleTage: null, tageEgal: false, immer: false, spielraum: 0, darfAusfallen: false, turnus: { art: 'wochentage', tage: tage.slice(), seit: heute } };
   }
 
@@ -37,16 +37,22 @@
   }
 
   // Das Training übernimmt die Tage aus dem Übungsplan, und noch einmal, wenn der sich ändert.
+  // Ohne Plan gelten die fest hinterlegten Tage (so gewünscht); selbst Gewähltes bleibt.
   // Läuft auf jedem Gerät von selbst. Deshalb steht hier nicht die Uhrzeit: am selben Tag kommt überall dasselbe heraus,
   // und was jemand wirklich selbst eingestellt hat, ist immer neuer.
+  const FEST = { training: [2, 4, 6], laufen: [3, 5, 0] };
   function ausPlan(state, jetzt) {
     const t = mod('training'), e = t.gewohnheit(state);
-    if (!e) return state;
     const tage = [1, 2, 3, 4, 5, 6, 0].filter(d => t.workouts(state).some(w => w.zaehlt !== false && t.tage(state, w.id).includes(d)));
+    if (!tage.length && e && e.schluessel === 'training' && wartet(e)) tage.push(...FEST.training);
     const plan = tage.join(',');
-    if (!plan || plan === e.tageAusPlan || (e.tageAusPlan === undefined && (e.turnus || e.tageEgal))) return state;
-    const s = mod('daten').kopie(state), heute = mod('zeit').tagUndStunde(jetzt).tag, x = finde(s, e.id);
-    Object.assign(x, tageFelder(e, tage, heute), { tageAusPlan: plan, geaendert: (e.geaendert || 0) + 1 + Math.max(0, mod('zeit').abstand('2026-01-01', heute)) });
+    const neu = [];
+    if (e && plan && plan !== e.tageAusPlan && !(e.tageAusPlan === undefined && (e.turnus || e.tageEgal))) neu.push([e, tage, { tageAusPlan: plan }]);
+    const lauf = ohneTage(state).find(x => x.schluessel === 'laufen');
+    if (lauf) neu.push([lauf, FEST.laufen, {}]);
+    if (!neu.length) return state;
+    const s = mod('daten').kopie(state), heute = mod('zeit').tagUndStunde(jetzt).tag;
+    for (const [x, d, dazu] of neu) Object.assign(finde(s, x.id), tageFelder(x, d, heute), dazu, { geaendert: (x.geaendert || 0) + 1 + Math.max(0, mod('zeit').abstand('2026-01-01', heute)) });
     return s;
   }
 

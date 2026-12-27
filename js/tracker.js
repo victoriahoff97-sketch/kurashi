@@ -74,8 +74,8 @@
   const nachErstellt = (a, b) => (a.erstellt < b.erstellt ? -1 : a.erstellt > b.erstellt ? 1 : 0);
 
   // Eigene Punkt-Reihe nur für Gewohnheiten, deren Strähne zählt (imTracker)
-  const unterzeilen = (state, bereichId) => state.eintraege
-    .filter(e => e.aktiv && e.imTracker && !e.gruppe && bereichVon(state, e) === bereichId).sort(nachErstellt);
+  const unterzeilen = (state, bereichId, mon) => state.eintraege
+    .filter(e => e.aktiv && e.imTracker && !e.gruppe && !(e.ab && e.ab.slice(0, 7) > mon) && bereichVon(state, e) === bereichId).sort(nachErstellt);
 
   // Auswertung eines Bereichs: alles daraus mit Anzahl im Monat und letztem Mal (Sammelkarte → ihre Unterpunkte)
   // mon: 'YYYY-MM' (ein Monat) oder 'YYYY' (das ganze Jahr)
@@ -104,7 +104,7 @@
     return alltag(state).map(b => ({
       id: b.id, name: b.name, farbe: b.farbe,
       tage: tage.map(t => (t > heute ? 'zukunft' : zustand(m.get(b.id + '|' + t)))),
-      gewohnheiten: unterzeilen(state, b.id).map(e => {
+      gewohnheiten: unterzeilen(state, b.id, mon).map(e => {
         const z = tage.map(t => { if (t > heute) return 'zukunft'; const er = idx.get(e.id + '|' + t); return er ? (klein(er) ? 'mini' : 'voll') : 'leer'; });
         return { id: e.id, titel: e.kurz || e.titel.split(':')[0], tage: z, anzahl: z.filter(x => x === 'voll' || x === 'mini').length };
       }),
@@ -123,7 +123,7 @@
       erledigt: erledigt.filter(e => !e.gruppe).map(e => ({ id: e.id, titel: e.kurz || e.titel, farbe: farbe(state, e) })),
       frosch: fr ? { titel: nachId.get(fr.eintragId).titel, gefuehltMin: fr.gefuehltMin, echtMin: fr.echtMin } : null,
       kreise: zeilen.filter(e => erledigtIds.has(e.id)).length,
-      nachtragen: [...zeilen, ...menschen].filter(e => !erledigtIds.has(e.id)).slice(0, 4),
+      nachtragen: [...zeilen, ...menschen].filter(e => !erledigtIds.has(e.id) && !(e.ab && e.ab > tag)).slice(0, 4),
       morgenGroesse: state.einstellungen.reihengroesse[zeit().wochentag(zeit().plusTage(tag, 1))] ?? 7,
     };
   }

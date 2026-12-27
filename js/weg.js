@@ -109,7 +109,7 @@
     return speichern(state, { id, weg: w }, jetzt).state;
   }
 
-  // Dran an den festen Tagen; war einer davon in dieser Woche nichts, steht es danach noch da. Montags beginnt es neu.
+  // Dran an den festen Tagen; war gestern einer davon und nichts, steht es heute noch da, danach nicht mehr.
   function dran(state, e, tag, seit) {
     if (tag < seit) return false;
     const z = mod('zeit');
@@ -117,7 +117,10 @@
     const imWochentag = t => e.weg.tage.includes(z.wochentag(t));
     if (maleSeit(state, e.id, montag, tag) >= e.weg.tage.length) return false;
     if (imWochentag(tag)) return true;
-    const von = [seit, montag, e.weg.tageAb || ''].sort().pop(); // neue Tage fordern die Woche davor nicht nach
+    const ab = [seit, e.weg.tageAb || ''].sort().pop(), gestern = z.plusTage(tag, -1);
+    if (!imWochentag(gestern) || gestern < ab || mod('rhythmus').heuteErledigt(state, e.id, gestern)) return false;
+    if (gestern < montag) return true;
+    const von = [ab, montag].sort().pop(); // neue Tage fordern die Woche davor nicht nach
     const geplant = z.wochenTage(tag).filter(t => t >= von && t < tag && imWochentag(t)).length;
     return geplant > maleSeit(state, e.id, montag, tag);
   }

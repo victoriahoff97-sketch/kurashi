@@ -116,7 +116,7 @@
   function wahlKarte(s, w, an, heute) {
     const tage = T().tage(s, w.id), letzte = T().einheiten(s).find(x => (x.workout || '') === w.id), vor = letzte ? KU.zeit.abstand(letzte.tag, heute) : null;
     return h('button', { class: 'wo-karte', 'aria-pressed': String(an), style: farbe(w), onclick: () => { gewaehlt = w.id; wtag = null; app().zeichnen(); } },
-      h('strong', {}, w.titel), h('span', {}, [T().uebungen(s, w.id).length + ' Übungen', tage.length ? tage.map(kurz).join(', ') : 'wann du magst'].join(' · ')),
+      h('strong', {}, w.titel), tage.length ? h('span', {}, tage.map(kurz).join(', ')) : null,
       h('span', { class: 'wo-zuletzt' }, tage.includes(KU.zeit.wochentag(heute)) && vor !== 0 ? 'heute dran' : vor === null ? 'noch nie' : vor === 0 ? 'heute geschafft' : vor === 1 ? 'zuletzt gestern' : 'zuletzt vor ' + vor + ' Tagen'));
   }
 

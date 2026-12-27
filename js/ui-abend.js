@@ -35,6 +35,16 @@
         onclick: () => notiere({ ort: id }),
       }, name)))));
 
+    // Tägliches für den Abend: hier oder auf Heute antippen, es ist derselbe Haken
+    const abends = KU.fest.amAbend(s, tag);
+    if (abends.length) el.append(h('div', { class: 'karte' }, h('h3', {}, 'Hat das heute geklappt?'),
+      h('div', { class: 'kleine-reihe abends', role: 'group', 'aria-label': 'Heute Abend' }, abends.map(({ eintrag: e, an }) => {
+        const f = KU.tracker.farbe(s, e);
+        return h('button', { class: 'kleiner-haken' + (an ? ' an' : ''), 'aria-pressed': String(an), style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' },
+          onclick: () => app().aendern(st => (an ? KU.daten.rueckgaengig(st, e.id, tag, app().jetzt()) : KU.daten.erledigen(st, e.id, app().jetzt()))) },
+        h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, an ? '✓' : ''), e.kurz || e.titel);
+      }))));
+
     el.append(h('div', { class: 'karte' },
       h('h3', {}, 'Heute geschafft'),
       a.erledigt.length
@@ -52,7 +62,7 @@
     el.append(h('div', { class: 'karte' },
       h('h3', {}, 'Kam noch etwas dazu?'),
       h('div', { class: 'chips' },
-        a.nachtragen.map(e => h('button', { class: 'chip leer', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => nachtragen(e, tag) }, e.kurz || e.titel)),
+        a.nachtragen.filter(e => !abends.some(x => x.eintrag.id === e.id)).map(e => h('button', { class: 'chip leer', style: farbStil(KU.tracker.farbe(s, e)), onclick: () => nachtragen(e, tag) }, e.kurz || e.titel)),
         h('button', { class: 'chip leer', onclick: () => KU.uiHeute.auchGemacht(tag) }, '＋ anderes'))));
 
     const packen = KU.uiTag.packKarte(tag);

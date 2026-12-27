@@ -69,12 +69,19 @@
       h('a', { class: 'knopf haupt', href: '#/anmelden' }, 'Anmelden'));
   }
 
+  // Angemeldet, aber im Konto fehlt der Grundstock: dann wurde die Startdatei nie dorthin eingelesen
+  function ohneZiele() {
+    if (!KU.wolke.geladen() || KU.app.state.ziele.some(z => z.aktiv)) return null;
+    return h('div', { class: 'karte anmelde-karte' }, h('h3', {}, 'In deinem Konto sind noch keine Jahresziele'),
+      h('p', { class: 'leise' }, 'Lies die vollständige Startdatei einmal ein. Danach steht alles auf jedem Gerät.'), KU.uiStartdaten.knopf());
+  }
+
   // Dieses Gerät hat Einträge, gleicht aber nicht ab: dann steht hier womöglich etwas anderes als auf den übrigen Geräten
   function warnung() {
     const w = KU.wolke;
     if (!w || !w.eingerichtet() || !w.geklaert()) return null;
     const gestoert = w.angemeldet() && w.status() === 'fehler';
-    if (w.angemeldet() && !gestoert) return null;
+    if (w.angemeldet() && !gestoert) return ohneZiele();
     return h('div', { class: 'karte anmelde-karte' }, h('h3', {}, gestoert ? 'Der Abgleich klappt gerade nicht' : 'Dieses Gerät ist nicht angemeldet'),
       h('p', { class: 'leise' }, gestoert ? 'Was du hier abhakst, bleibt erst einmal auf diesem Gerät. Mach die App einmal zu und wieder auf.' : 'Hier siehst du nur, was auf diesem Gerät liegt. Melde dich an, dann steht überall dasselbe.'),
       h('a', { class: 'knopf haupt', href: '#/anmelden' }, gestoert ? 'Konto ansehen' : 'Anmelden'));

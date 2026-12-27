@@ -14,6 +14,7 @@
     return x;
   };
   const schl = (x, art) => x.schluessel || art + ':' + x.titel;
+  const kennung = k => 'start-' + k.replace(/\//g, '-'); // die Wolke erlaubt keinen Schrägstrich
 
   function einspielen(state, datei, jetzt) {
     if (!datei || typeof datei !== 'object') throw new Error('Startdaten: Die Datei ist leer oder kein JSON-Objekt.');
@@ -26,15 +27,17 @@
     const ms = jetzt.getTime();
 
     const bereichId = {};
+    const frisch = !s.einstellungen.bereiche.length;
     for (const b of bereiche) {
       const id = b.schluessel || b.id || D.neueId();
       const da = s.einstellungen.bereiche.find(x => x.id === id);
+      if (da && datei.nurNeu) { bereichId[b.schluessel || id] = id; continue; }
       if (da) Object.assign(da, { name: b.name, farbe: b.farbe || da.farbe });
       else s.einstellungen.bereiche.push({ id, name: b.name, farbe: b.farbe || 'cha' });
       bereichId[b.schluessel || id] = id;
     }
     for (const b of s.einstellungen.bereiche) bereichId[b.id] = bereichId[b.id] || b.id;
-    if (datei.reihengroesse && typeof datei.reihengroesse === 'object') {
+    if ((frisch || !datei.nurNeu) && datei.reihengroesse && typeof datei.reihengroesse === 'object') {
       for (const [tag, n] of Object.entries(datei.reihengroesse)) if (Number(n) >= 1) s.einstellungen.reihengroesse[tag] = Math.round(Number(n));
     }
     if (bereiche.length || datei.reihengroesse) s.einstellungen.geaendert = ms;
@@ -43,10 +46,12 @@
     for (const z of ziele) {
       const k = schl(z, 'ziel');
       const da = s.ziele.find(x => x.schluessel === k);
+      if (da && datei.nurNeu) { zielId[k] = da.id; continue; }
       const felder = Object.assign({}, z, { id: da ? da.id : undefined, schluessel: k, bereich: bereichId[z.bereich] || null });
       const r = D.zielSpeichern(s, felder, jetzt);
       s = r.state;
       zielId[k] = r.id;
+      if (datei.nurNeu) { zielId[k] = kennung(k); s.ziele.find(x => x.id === r.id).id = zielId[k]; }
     }
     for (const z of s.ziele) if (z.schluessel) zielId[z.schluessel] = zielId[z.schluessel] || z.id;
 
@@ -60,7 +65,7 @@
       const r = D.eintragSpeichern(s, felder, jetzt);
       s = r.state;
       eintragId[k] = r.id;
-      if (datei.nurNeu) { eintragId[k] = 'start-' + k; s.eintraege.find(x => x.id === r.id).id = eintragId[k]; }
+      if (datei.nurNeu) { eintragId[k] = kennung(k); s.eintraege.find(x => x.id === r.id).id = eintragId[k]; }
     }
 
     // Unterpunkte erst jetzt verknüpfen: die Sammelkarte darf auch später in der Datei stehen

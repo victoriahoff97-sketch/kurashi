@@ -34,8 +34,8 @@
     if (KU.wolke && KU.wolke.vormerken) KU.wolke.vormerken();
   }
 
-  // Was sich aus anderem ergibt: das Training steht an den Tagen des Übungsplans
-  const gepflegt = s => KU.sport.ausPlan(s, jetzt());
+  // Fest Hinterlegtes: Sporttage, Skincare, „Keine Süßigkeiten“ (fest.js)
+  const gepflegt = s => KU.fest.pflegen(s, jetzt());
 
   // fn: state -> state. Wendet an, speichert, zeichnet neu.
   function aendern(fn) {
@@ -71,7 +71,7 @@
     const modul = KU[ANSICHTEN[name]];
     if (modul && modul.render) modul.render(el);
     // Auf Heute steht der Hinweis bei den Karten (ui-heute.js)
-    if (['monat', 'jahr', 'aufgaben', 'eintraege'].includes(name)) { const hin = KU.uiAnmelden.hinweis(); if (hin) el.prepend(hin); }
+    if (['monat', 'jahr', 'aufgaben', 'eintraege'].includes(name)) { const hin = KU.uiAnmelden.hinweis() || KU.uiAnmelden.warnung(); if (hin) el.prepend(hin); }
     document.querySelectorAll('nav.unten a').forEach(a => a.classList.toggle('aktiv', a.dataset.ziel === KU.uiSeiten.reiter(name)));
     document.body.dataset.seite = name;
     // Der Teich nimmt das Licht der Tageszeit an und hat für jede geschaffte Gewohnheit einen Koi

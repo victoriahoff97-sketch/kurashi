@@ -1088,3 +1088,15 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 /* Frage nach den Sporttagen: die ganze Woche in einer Zeile */
 .sport-tage .wahl-chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 420px; }
 .sport-tage .wahl-chip { padding-left: 0; padding-right: 0; text-align: center; justify-content: center; }
+
+/* Übungen: „3 × 12“ und „3 × 30 Sek“ beginnen untereinander, die Spalte richtet sich nach dem längsten */
+@supports (grid-template-columns: subgrid) {
+  .ue-liste { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto minmax(74px, auto); column-gap: 10px; }
+  .ue { grid-column: 1 / -1; grid-template-columns: subgrid; }
+  @media (min-width: 900px) { .ue-liste { grid-template-columns: 34px minmax(0, 1fr) auto minmax(92px, auto); column-gap: 14px; } }
+}
+/* Tagesabschluss: dieselben kleinen Haken wie auf Heute */
+.kleine-reihe.abends { display: flex; flex-wrap: wrap; grid-auto-flow: row; margin: 0; }
+.kleine-reihe.abends .kleiner-haken { flex: 0 1 auto; min-height: 44px; padding: 5px 13px 5px 10px; font-size: 15px; color: var(--ink); }
+.kleine-reihe.abends .kleiner-haken .kreis-knopf { color: var(--f); }
+.kleine-reihe.abends .kleiner-haken.an { background: var(--f-soft); border-color: transparent; }

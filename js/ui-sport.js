@@ -51,7 +51,7 @@
     const w = KU.uiEintrag.wahlChips(KU.uiEintrag.WOCHE, gewaehlteTage.tage, true, () => { gewaehlteTage.tage = w.wert(); });
     const setzen = tage => { gewaehlteTage = null; app().aendern(st => KU.sport.tageSetzen(st, e.id, tage, app().jetzt())); };
     return h('div', { class: 'karte sport-tage' }, h('h3', {}, name(e) + ': an welchen Tagen?'),
-      h('p', { class: 'leise' }, 'Es steht dann nur an diesen Tagen da. Verpasst du einen, bleibt es bis zum nächsten stehen.'), w.el,
+      h('p', { class: 'leise' }, 'Es steht dann nur an diesen Tagen da. Verpasst du einen, bleibt es noch einen Tag stehen.'), w.el,
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => { setzen(null); melde('Steht da, bis es ' + e.proWoche + '× in der Woche geschafft ist.'); } }, 'Egal wann'),
         h('button', { class: 'knopf haupt', onclick: () => {
           const tage = KU.uiEintrag.WOCHE.map(x => x[0]).filter(d => w.wert().includes(d));

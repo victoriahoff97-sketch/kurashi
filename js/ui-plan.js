@@ -128,8 +128,15 @@
   function render(el) {
     const a = KU.reihe.abgelegt(app().state, app().heute()), n = a.anzahl;
     const knopf = (id, text) => h('button', { class: 'wahl-chip', 'aria-pressed': String(reiter === id), onclick: () => { reiter = id; app().zeichnen(); } }, text);
-    el.append(h('div', { class: 'plan-titelzeile' }, h('h1', { class: 'tag-titel' }, 'To-dos'), filterKnopf(a)), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Braindump' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst'), knopf('bewerbung', 'Bewerbung')));
+    el.append(h('div', { class: 'plan-titelzeile' }, h('h1', { class: 'tag-titel' }, 'To-dos'), filterKnopf(a)), h('div', { class: 'wahl-chips plan-reiter' }, knopf('abgelegt', 'Braindump' + (n ? ' · ' + n : '')), knopf('demnaechst', 'Demnächst')));
     ({ abgelegt: abgelegtSeite, demnaechst: demnaechstSeite, bewerbung: KU.uiBewerbung.seite })[reiter](el);
+  }
+
+  // Ein Projekt mit festem Tag gehört zu dem, was kommt; abgehakt wird es über seine Schritte
+  function projektZeile({ tag, projekt }) {
+    const s = app().state, naechster = KU.projekte.schritte(s, projekt.id).find(x => !x.fertig), b = s.einstellungen.bereiche.find(x => x.id === projekt.bereich);
+    return h('a', { class: 'plan-zeile', href: '#/projekte', style: { '--f': 'var(--' + (b ? b.farbe : 'cha') + ')' } }, h('span', { class: 'termin-punkt', 'aria-hidden': 'true' }),
+      h('span', { class: 'plan-titel' }, projekt.titel, h('small', {}, naechster ? 'als Nächstes: ' + (naechster.eintrag || naechster).titel : 'Projekt')), h('span', { class: 'steht-heute' }, 'bis ' + Number(tag.slice(8)) + '.' + Number(tag.slice(5, 7)) + '.'));
   }
 
   function demnaechstSeite(el) {
@@ -141,6 +148,9 @@
     const klein = alles.filter(x => KU.reihe.istKleinkram(x.eintrag)).length;
     const liste = alles.filter(x => kleinkram || !KU.reihe.istKleinkram(x.eintrag))
       .filter(x => x.tag <= nah || !(x.eintrag.turnus && x.eintrag.turnus.art === 'wochentage') );
+    const bis = z.plusTage(heute, ganzesJahr ? 366 : TAGE_LANG);
+    liste.push(...KU.projekte.geordnet(app().state).laeuft.filter(p => p.tag && p.tag <= bis).map(p => ({ tag: p.tag, projekt: p })));
+    liste.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
     el.append(h('button', { class: 'knopf haupt planen-knopf', onclick: () => KU.uiEintrag.schnellOeffnen('datum') }, '＋ Etwas planen'));
     const hinweis = vorschlagsKarte();
     if (hinweis) el.append(hinweis);
@@ -152,7 +162,7 @@
       if (!gruppen.has(name)) gruppen.set(name, []);
       gruppen.get(name).push(x);
     }
-    for (const [name, xs] of gruppen) el.append(h('div', { class: 'karte' }, h('h3', {}, name), xs.map(zeile)));
+    for (const [name, xs] of gruppen) el.append(h('div', { class: 'karte' }, h('h3', {}, name), xs.map(x => (x.projekt ? projektZeile(x) : zeile(x)))));
     if (!liste.length) el.append(h('p', { class: 'leise' }, 'Hier stehen deine Termine und alles, was in nächster Zeit wiederkommt.'));
     el.append(h('p', { class: 'leise klein' }, 'Der Titel öffnet den Eintrag, der Kreis hakt ihn ab. Wöchentliches reicht hier zwei Wochen voraus.'),
       h('button', { class: 'link', onclick: () => { ganzesJahr = !ganzesJahr; app().zeichnen(); } }, ganzesJahr ? 'Nur 2 Monate zeigen' : 'Das ganze Jahr zeigen'),

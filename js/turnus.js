@@ -58,10 +58,15 @@
     return aus.filter(x => x >= ab);
   }
 
+  // Sport an festen Wochentagen: Verpasstes steht noch einen Tag da, dann ist es vorbei
+  const sport = () => (inNode ? require('./sport.js') : root.KU.sport);
+  const NACHHOLEN = 1;
+
   const erledigungen = (state, e) => daten().erledigungen(state).filter(x => x.eintragId === e.id);
 
   function festeLage(e, er, tag) {
     const z = zeit();
+    const t = e.turnus;
     const s = e.spielraum || 0;
     const still = e.darfAusfallen || e.verabredung; // ein Termin ist nach seinem Tag vorbei
     const v = e.vorlauf || 0;
@@ -77,7 +82,8 @@
     const naechste = alle[n] || null;
     if (i >= 0 && !fertig(i) && tag < ende(i)) {
       const spaetestens = z.plusTage(alle[i], s);
-      if (!(still && tag > spaetestens)) return { faellig: true, phase: 'tag', soll: alle[i], ueberfaellig: tag > spaetestens, naechste };
+      const vorbei = t.art === 'wochentage' && sport().istSport(e) && tag > z.plusTage(alle[i], Math.max(NACHHOLEN, s));
+      if (!vorbei && !(still && tag > spaetestens)) return { faellig: true, phase: 'tag', soll: alle[i], ueberfaellig: tag > spaetestens, naechste };
     }
     const k = i + 1;
     if (v && alle[k] && !fertig(k)) {
