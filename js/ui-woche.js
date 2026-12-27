@@ -19,32 +19,40 @@
         const voll = tag.voll || [];
         const fest = KU.tagesart.fuer(s, t);
         const tun = fn => { app().aendern(fn); zeichne(); };
-        const wieLetztes = tag.ort ? null : KU.ruhe.ortVorschlag(s, t);
+        const ort = KU.tagesart.ort(s, t);
+        const wieLetztes = ort ? null : KU.ruhe.ortVorschlag(s, t);
         return h('div', { class: 'voll-zeile' }, h('span', { class: 'plan-tag' }, t === heute ? 'Heute' : KU.uiRuhe.kurzTag(t)),
           h('div', { class: 'wahl-chips', role: 'group', 'aria-label': KU.uiRuhe.kurzTag(t) },
-            [['zuhause', 'Homeoffice'], ['buero', 'Büro']].map(([id, name]) => { const an = tag.ort === id || (id === 'buero' && voll.includes('buero')); return chip(name, an, () => tun(x => KU.tagesart.ortSetzen(x, t, an ? null : id, app().jetzt())), wieLetztes === id); }),
+            [['zuhause', 'Homeoffice'], ['buero', 'Büro'], ['frei', 'Frei']].map(([id, name]) => { const an = ort === id; return chip(name, an, () => tun(x => KU.tagesart.ortSetzen(x, t, an ? null : id, app().jetzt())), wieLetztes === id); }),
             KU.tagesart.alle(s).map(f => { const an = fest.includes(f); return chip(f.name, an, () => tun(x => KU.tagesart.setzen(x, t, f.id, !an, app().jetzt()))); }),
             KU.ruhe.VOLL_ARTEN.filter(([id]) => id !== 'buero' && (ganz.has(t) || voll.includes(id))).map(([id, name]) => { const an = voll.includes(id); return chip(name, an, () => tun(x => KU.ruhe.vollSetzen(x, t, an ? voll.filter(v => v !== id) : [...voll, id], app().jetzt()))); }),
             ganz.has(t) ? null : h('button', { type: 'button', class: 'wahl-chip', 'aria-label': 'Mehr zur Auswahl', onclick: () => { ganz.add(t); zeichne(); } }, '＋')));
       }));
     };
     zeichne();
-    oeffne([h('p', { class: 'leise' }, 'Tippe an, was ansteht. Hinter ＋ steht Seltenes wie Schulung oder Frist. An Bürotagen und wenn viel los ist, startet deine Batterie auf halb.'), liste,
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: () => festeZeiten(() => deineTage(von, zu)) }, 'Feste Zeiten'),
+    const nochmal = () => deineTage(von, zu);
+    oeffne([h('p', { class: 'leise' }, 'Tippe an, was ansteht. Hinter ＋ steht Seltenes wie Schulung oder Frist.'), liste,
+      h('h3', { class: 'fest-titel' }, 'Feste Zeiten'),
+      KU.tagesart.alle(app().state).length ? null : h('p', { class: 'leise' }, 'Zum Beispiel Dienst von 7 bis 15 Uhr. Steht dann schmal und grau auf Heute.'),
+      eintraege(nochmal),
+      h('button', { class: 'knopf', onclick: () => formular(null, nochmal) }, '＋ Feste Zeit'),
+      h('div', { class: 'reihe-knoepfe' },
         h('button', { class: 'link', onclick: () => deineTage(KU.zeit.plusTage(von, 7), zu) }, 'Woche danach'),
         h('button', { class: 'knopf haupt', onclick: () => { schliesse(); if (zu) zu(); } }, 'Fertig'))], 'Deine Tage');
   }
 
+  const eintraege = danach => KU.tagesart.alle(app().state).map(f => h('button', { class: 'fest-eintrag', onclick: () => formular(f, danach) }, h('strong', {}, f.name),
+    h('span', { class: 'leise' }, [f.von && (f.bis ? f.von + ' bis ' + f.bis : 'ab ' + f.von), WOCHE.filter(w => f.tage.includes(w)).map(w => KU.turnus.KURZ[w]).join(', ')].filter(Boolean).join(' · '))));
+
   // Eigene feste Zeiten: Name, Uhrzeit, übliche Wochentage
   function festeZeiten(zurueck) {
-    const s = app().state;
+    const nochmal = () => festeZeiten(zurueck);
     oeffne([h('p', { class: 'leise' }, 'Was sich wiederholt und deinen Tag bestimmt: Dienst am PC, Unterricht, Kurse. Läuft gerade etwas davon, wartet der nächste Block, bis es vorbei ist.'),
-      KU.tagesart.alle(s).map(f => h('button', { class: 'fest-eintrag', onclick: () => formular(f, zurueck) }, h('strong', {}, f.name),
-        h('span', { class: 'leise' }, [f.von && (f.bis ? f.von + ' bis ' + f.bis : 'ab ' + f.von), WOCHE.filter(w => f.tage.includes(w)).map(w => KU.turnus.KURZ[w]).join(', ')].filter(Boolean).join(' · ')))),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => formular(null, zurueck) }, '＋ Feste Zeit'), h('button', { class: 'knopf haupt', onclick: zurueck }, 'Zurück'))], 'Feste Zeiten');
+      eintraege(nochmal),
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: () => formular(null, nochmal) }, '＋ Feste Zeit'), h('button', { class: 'knopf haupt', onclick: zurueck }, 'Zurück'))], 'Feste Zeiten');
   }
 
-  function formular(f, zurueck) {
+  function formular(f, danach) {
     const a = f || { name: '', von: '', bis: '', tage: [] };
     const tage = new Set(a.tage);
     const feld = (typ, wert, text) => { const el = h('input', { type: typ, value: wert || '' }); return { el, zeile: h('label', { class: 'feld' }, h('span', {}, text), el) }; };
@@ -54,13 +62,13 @@
       if (!name.el.value.trim()) { fehler.textContent = 'Gib noch einen Namen ein.'; return; }
       if (bis.el.value && bis.el.value <= von.el.value) { fehler.textContent = 'Das Ende muss nach dem Anfang liegen.'; return; }
       app().aendern(s => KU.tagesart.speichern(s, { id: f && f.id, name: name.el.value, von: von.el.value, bis: bis.el.value, tage: [...tage] }, app().jetzt()).state);
-      festeZeiten(zurueck);
+      danach();
     };
     oeffne([name.zeile, h('div', { class: 'feld-reihe' }, von.zeile, bis.zeile),
       h('div', { class: 'feld' }, h('span', {}, 'Meistens am (sonst nur an Tagen, die du antippst)'), h('div', { class: 'wahl-chips' }, WOCHE.map(w => h('button', { type: 'button', class: 'wahl-chip', 'aria-pressed': String(tage.has(w)), onclick: ev => { tage.has(w) ? tage.delete(w) : tage.add(w); ev.currentTarget.setAttribute('aria-pressed', String(tage.has(w))); } }, KU.turnus.KURZ[w])))),
       fehler,
-      h('div', { class: 'reihe-knoepfe' }, f ? h('button', { class: 'link', onclick: () => { app().aendern(s => KU.tagesart.loeschen(s, f.id, app().jetzt())); festeZeiten(zurueck); } }, 'Löschen') : null,
-        h('button', { class: 'knopf', onclick: () => festeZeiten(zurueck) }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], f ? 'Feste Zeit ändern' : 'Neue feste Zeit');
+      h('div', { class: 'reihe-knoepfe' }, f ? h('button', { class: 'link', onclick: () => { app().aendern(s => KU.tagesart.loeschen(s, f.id, app().jetzt())); danach(); } }, 'Löschen') : null,
+        h('button', { class: 'knopf', onclick: danach }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], f ? 'Feste Zeit ändern' : 'Neue feste Zeit');
   }
 
   // Heute-Seite, nur sonntags und nur, bis die Woche angesehen ist

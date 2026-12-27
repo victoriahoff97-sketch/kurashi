@@ -41,7 +41,15 @@
     return s;
   }
 
-  // ort: 'zuhause' | 'buero' | null. Ein Bürotag ist wie bisher ein voller Tag.
+  // Was für den Tag gilt: Eingetragenes, sonst am Wochenende frei
+  function ort(state, tag) {
+    const t = state.tage[tag] || {};
+    if (t.ort) return t.ort;
+    if ((t.voll || []).includes('buero')) return 'buero';
+    return [0, 6].includes(mod('zeit').wochentag(tag)) ? 'frei' : null;
+  }
+
+  // ort: 'zuhause' | 'buero' | 'frei' | null. Ein Bürotag ist wie bisher ein voller Tag.
   function ortSetzen(state, tag, ort, jetzt) {
     let s = mod('daten').tagNotieren(state, tag, { ort }, jetzt);
     const voll = s.tage[tag].voll || [];
@@ -63,7 +71,7 @@
     return s;
   }
 
-  const api = { alle, speichern, loeschen, fuer, setzen, ortSetzen, fragen, gefragt };
+  const api = { alle, speichern, loeschen, fuer, setzen, ort, ortSetzen, fragen, gefragt };
   root.KU = root.KU || {};
   root.KU.tagesart = api;
   if (inNode) module.exports = api;

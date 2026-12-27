@@ -289,7 +289,7 @@
     const s = app.state;
     const t = s.tage[tag];
     const sicht = KU.batterie.sicht(s, tag);
-    const wo = [...new Set([t.ort === 'buero' ? 'Büro' : t.ort === 'zuhause' ? 'Homeoffice' : '', KU.uiRuhe.vollNamen(tag), ...KU.tagesart.fuer(s, tag).map(x => x.name)])].filter(Boolean).join(' · ');
+    const wo = [...new Set([{ buero: 'Büro', zuhause: 'Homeoffice', frei: 'Frei' }[KU.tagesart.ort(s, tag)] || '', KU.uiRuhe.vollNamen(tag), ...KU.tagesart.fuer(s, tag).map(x => x.name)])].filter(Boolean).join(' · ');
     const stunde = KU.zeit.tagUndStunde(app.jetzt()).stunde;
     const vollerTag = KU.ruhe.istVoll(s, tag);
     const datum = KU.zeit.wochentagName(tag) + ', ' + KU.zeit.datumLang(tag);

@@ -57,8 +57,9 @@
     return mod('reihe').neuBauen(s, tag, jetzt);
   }
 
-  // Wo man wohl ist: der zuletzt eingetragene Ort am selben Wochentag
+  // Wo man wohl ist: der zuletzt eingetragene Ort am selben Wochentag; das Wochenende ist von sich aus frei
   function ortVorschlag(state, tag) {
+    if ([0, 6].includes(mod('zeit').wochentag(tag))) return 'frei';
     for (let i = 7; i <= 56; i += 7) {
       const t = state.tage[mod('zeit').plusTage(tag, -i)];
       if (t && t.ort) return t.ort;

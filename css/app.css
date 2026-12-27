@@ -706,3 +706,5 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
   .plan-titelzeile { padding-right: 0; }
   #teich-hinweis { position: fixed; top: auto; bottom: 22px; left: 52%; }
 }
+.fest-titel { margin: 18px 0 6px; }
+@media (max-width: 639px) { .voll-zeile .wahl-chip { padding: 5px 8px; } .voll-zeile .wahl-chips { gap: 5px; } .voll-zeile .plan-tag { flex-basis: 54px; } }
