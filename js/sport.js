@@ -47,7 +47,7 @@
   const FEST = { training: [2, 4, 6], laufen: [3, 5, 0] };
   function ausPlan(state, jetzt) {
     const t = mod('training'), e = t.gewohnheit(state);
-    const tage = [1, 2, 3, 4, 5, 6, 0].filter(d => t.workouts(state).some(w => w.zaehlt !== false && t.tage(state, w.id).includes(d)));
+    const tage = [1, 2, 3, 4, 5, 6, 0].filter(d => t.workouts(state).some(w => w.zaehlt !== false && !w.hakt && t.tage(state, w.id).includes(d)));
     if (!tage.length && e && e.schluessel === 'training' && wartet(e)) tage.push(...FEST.training);
     const plan = tage.join(',');
     const neu = [];

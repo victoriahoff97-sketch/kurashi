@@ -1,5 +1,6 @@
 // Training: Workouts mit ihren Übungen, was an welchem Tag dran ist und was davon wirklich geschafft wurde.
 // Workout: {art: 'workout', titel, folge, farbe, zaehlt} (zaehlt: false = hakt keine Gewohnheit ab)
+//   hakt: Schlüssel einer eigenen Gewohnheit (Hüfte); fehlt = das Training
 // Übung: {art: 'uebung', titel, workout, saetze, wdh, gewicht, tage: [0–6], folge}; ohne workout gehört sie zu „Dein Training“ (id '')
 // Mal: {art: 'einheit', id: 'tr-<Tag>[-<Workout>]', tag, workout, start, dauer (Minuten), laeuft, saetze: {uebungId: n}, werte, gefuehl, notiz, fertig}
 (function (root) {
@@ -86,10 +87,13 @@
     const ids = [...alle(state).map(u => u.id), ...alt.keys()].filter((x, i, l) => l.indexOf(x) === i && saetze[x] > 0);
     return ids.map(id => { const u = alt.get(id) || alle(state).find(x => x.id === id); return { id, titel: u.titel, saetze: saetze[id], wdh: u.wdh || '', gewicht: u.gewicht || '' }; });
   }
-  // Der Haken an der Gewohnheit bekommt die Sätze aller Workouts dieses Tages
-  function zurGewohnheit(state, tag, gefuehl, jetzt) {
-    const e = gewohnheit(state), zaehlt = new Map(mod('stuecke').liste(state, 'workout').map(w => [w.id, w.zaehlt !== false]));
-    const da = amTag(state, tag).filter(x => zaehlt.get(x.workout) !== false);
+  const hakt = (state, w) => (w && w.hakt && state.eintraege.find(e => e.aktiv && e.schluessel === w.hakt)) || gewohnheit(state);
+
+  // Der Haken an der Gewohnheit bekommt die Sätze aller Workouts dieses Tages, die zu ihr gehören
+  function zurGewohnheit(state, einheit, gefuehl, jetzt) {
+    const tag = einheit.tag, l = new Map(mod('stuecke').liste(state, 'workout').map(w => [w.id, w])), zaehlt = x => (l.get(x.workout) || {}).zaehlt !== false;
+    if (!zaehlt(einheit)) return state;
+    const e = hakt(state, l.get(einheit.workout)), da = amTag(state, tag).filter(x => zaehlt(x) && hakt(state, l.get(x.workout)) === e);
     if (!e || !da.length) return state;
     let s = mod('rhythmus').heuteErledigt(state, e.id, tag) ? state : mod('daten').erledigen(state, e.id, jetzt, { tag });
     const haken = mod('daten').erledigungen(s).find(x => x.eintragId === e.id && x.tag === tag), summe = da.flatMap(x => x.werte || []).reduce((n, w) => n + w.saetze, 0);
@@ -99,14 +103,14 @@
     const e = mod('stuecke').finde(state, id);
     if (!e) return state;
     const s = mod('stuecke').speichern(state, { id, laeuft: false, fertig: true, dauer: minuten(e, jetzt), werte: werteVon(state, e, e.saetze || {}) }, jetzt).state;
-    return zurGewohnheit(s, e.tag, null, jetzt);
+    return zurGewohnheit(s, e, null, jetzt);
   }
   // Hinterher geradeziehen: Dauer, Sätze, Gefühl, Notiz
   function nachtragen(state, id, { dauer, saetze, gefuehl = null, notiz = '' }, jetzt) {
     const e = mod('stuecke').finde(state, id), n = Math.round(Number(dauer));
     if (!e) return state;
     const s = mod('stuecke').speichern(state, { id, dauer: n > 0 ? n : null, saetze, werte: werteVon(state, e, saetze), gefuehl, notiz: String(notiz).trim() }, jetzt).state;
-    return zurGewohnheit(s, e.tag, gefuehl, jetzt);
+    return zurGewohnheit(s, e, gefuehl, jetzt);
   }
   const verwerfen = (state, id, jetzt) => mod('stuecke').loeschen(state, id, jetzt);
 
@@ -118,7 +122,7 @@
   // Mo–So: was geplant ist und was war
   const woche = (state, heute) => mod('zeit').wochenTage(heute).map(tag => ({ tag, geplant: workouts(state).filter(w => tage(state, w.id).includes(mod('zeit').wochentag(tag))), gemacht: amTag(state, tag) }));
 
-  const api = { VERGESSEN, workouts, workoutSpeichern, workoutLoeschen, uebungen, fuerTag, tage, dran, einheit, einheiten, amTag, laufend, minuten, satzText, lesen, anlegen, starten, abhaken, beenden, nachtragen, verwerfen, vorher, woche, gewohnheit };
+  const api = { VERGESSEN, workouts, workoutSpeichern, workoutLoeschen, uebungen, fuerTag, tage, dran, einheit, einheiten, amTag, laufend, minuten, satzText, lesen, anlegen, starten, abhaken, beenden, nachtragen, verwerfen, vorher, woche, gewohnheit, hakt };
   root.KU = root.KU || {};
   root.KU.training = api;
   if (inNode) module.exports = api;

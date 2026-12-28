@@ -16,7 +16,7 @@
   function zurKarte(e, halt) {
     const s = KU.app.state;
     const t = KU.training.uebungen(s).length && KU.training.gewohnheit(s);
-    const ziel = t && t.id === e.id ? ['training', 'Übungen'] : e.schluessel === 'lesen' && KU.stuecke.liste(s, 'buch').some(b => b.stand === 'laeuft') ? ['buecher', 'Buch'] : KU.projekte.name(s, e) ? ['projekte', 'Projekt'] : null;
+    const ziel = t && (t.id === e.id || KU.training.workouts(s).some(w => w.hakt && w.hakt === e.schluessel)) ? ['training', 'Übungen'] : e.schluessel === 'lesen' && KU.stuecke.liste(s, 'buch').some(b => b.stand === 'laeuft') ? ['buecher', 'Buch'] : KU.projekte.name(s, e) ? ['projekte', 'Projekt'] : null;
     return ziel ? h('a', Object.assign({ class: 'karten-weg', href: '#/' + ziel[0] }, halt), ziel[1] + ' ›') : null;
   }
 

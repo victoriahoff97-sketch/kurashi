@@ -30,7 +30,7 @@
 
   function workoutFenster(w) {
     const titel = h('input', { type: 'text', value: w ? w.titel : '', placeholder: 'z. B. Krafttraining' });
-    const zaehlt = ui().wahlFeld([[true, 'Ja'], [false, 'Nein']], !w || w.zaehlt !== false), g = T().gewohnheit(app().state);
+    const zaehlt = ui().wahlFeld([[true, 'Ja'], [false, 'Nein']], !w || w.zaehlt !== false), g = T().hakt(app().state, w);
     const ok = () => {
       if (!titel.value.trim()) return titel.focus();
       schliesse();
