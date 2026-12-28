@@ -47,6 +47,8 @@
 
   // Eigene Reihenfolge und feste Zeiten tragen ihre eigene Zeit, wie Batterie und kleine Haken
   function einstellungenZusammen(a, b) {
+    // Nach einem Neuanfang (startdaten.js) kommt vom alten Stand nichts zurück, auch kein Bereich
+    if ((a.neuanfang || '') !== (b.neuanfang || '')) return (a.neuanfang || '') > (b.neuanfang || '') ? a : b;
     // Ein Gerät ohne einen einzigen Bereich ist neu: dann gilt das Konto, egal was hier zuletzt angetippt wurde
     const basis = ohneBereiche(a) === ohneBereiche(b) ? neuer(a, b) : ohneBereiche(a) ? b : a;
     const andere = basis === a ? b : a;

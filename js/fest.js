@@ -24,7 +24,7 @@
     if (!alle.length) {
       if (!state.einstellungen.bereiche.length) return state;
       const s = mod('daten').kopie(state);
-      s.eintraege.push(gewohnheit({ id: SKINCARE, titel: 'Skincare', bereich: bereich(state, /pflege|beauty/i), festAbend: true }));
+      s.eintraege.push(gewohnheit({ id: SKINCARE, titel: 'Skincare', bereich: bereich(state, /pflege|beauty/i), festAbend: true, imTracker: false }));
       return s;
     }
     // Eigenes geht vor dem hier Angelegten, sonst das Ältere
@@ -41,7 +41,7 @@
   function suessesAnlegen(state) {
     if (!state.einstellungen.bereiche.length || state.eintraege.some(e => e.id === SUESSES || (e.aktiv && /keine süßigkeiten/i.test(e.titel)))) return state;
     const s = mod('daten').kopie(state);
-    s.eintraege.push(gewohnheit({ id: SUESSES, titel: 'Keine Süßigkeiten', bereich: bereich(state, /gesund/i), ab: '2027-01-01' }));
+    s.eintraege.push(gewohnheit({ id: SUESSES, titel: 'Keine Süßigkeiten', bereich: bereich(state, /süß|schoko/i) || bereich(state, /gesund|sport/i), ab: '2027-01-01' }));
     return s;
   }
 
@@ -53,7 +53,7 @@
     if (alle.length ? !doppelt : !state.einstellungen.bereiche.length) return state;
     const s = mod('daten').kopie(state);
     if (doppelt) Object.assign(s.eintraege.find(e => e.id === ORDNUNG), { aktiv: false, geaendert: (hier.geaendert || 0) + 1 });
-    else s.eintraege.push(gewohnheit({ id: ORDNUNG, titel: 'Grundordnung · 10 Min', kurz: 'Grundordnung', mini: '5 Min: alles Herumliegende in einen Korb', bereich: bereich(state, /haushalt/i), tageszeit: 'tag' }));
+    else s.eintraege.push(gewohnheit({ id: ORDNUNG, titel: 'Grundordnung · 10 Min', kurz: 'Grundordnung', mini: '5 Min: alles Herumliegende in einen Korb', bereich: bereich(state, /haushalt/i), tageszeit: 'tag', imTracker: false }));
     return s;
   }
 

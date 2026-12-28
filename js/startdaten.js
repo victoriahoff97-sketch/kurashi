@@ -34,6 +34,7 @@
     for (const [tag, t] of Object.entries(s.tage)) s.tage[tag] = Object.assign({ reihe: [], extra: [], miniTag: false, festgelegt: null, stimmung: null, ort: t.ort || ((t.voll || []).includes('buero') ? 'buero' : null), neuanfang: ms, geaendert: ms }, t.festes ? { festes: t.festes } : {});
     for (const m of Object.keys(s.monate)) s.monate[m] = { thema: null, ziele: [], geaendert: ms };
     Object.assign(s.einstellungen, { neuanfang: datei.neuanfang, winterplan: null, kleinesAus: [], tagesordnung: { am: ms, tag: null, liste: [] }, geaendert: ms });
+    if ((datei.bereiche || []).length) s.einstellungen.bereiche = []; // auch die Bereiche gelten nur noch aus der Datei
     delete s.einstellungen.kleineHaken;
     s.einstellungen.kleineHaken = { am: ms, liste: (inNode ? require('./kleines.js') : root.KU.kleines).alle(s) };
     return s;
@@ -72,8 +73,9 @@
       const id = b.schluessel || b.id || D.neueId();
       const da = s.einstellungen.bereiche.find(x => x.id === id);
       if (da && datei.nurNeu) { bereichId[b.schluessel || id] = id; continue; }
-      if (da) Object.assign(da, { name: b.name, farbe: b.farbe || da.farbe });
-      else s.einstellungen.bereiche.push({ id, name: b.name, farbe: b.farbe || 'cha' });
+      const kreis = typeof b.alltag === 'boolean' ? { alltag: b.alltag } : {}; // false: ohne eigene Zeile in der Monatsübersicht
+      if (da) Object.assign(da, { name: b.name, farbe: b.farbe || da.farbe }, kreis);
+      else s.einstellungen.bereiche.push(Object.assign({ id, name: b.name, farbe: b.farbe || 'cha' }, kreis));
       bereichId[b.schluessel || id] = id;
     }
     for (const b of s.einstellungen.bereiche) bereichId[b.id] = bereichId[b.id] || b.id;
