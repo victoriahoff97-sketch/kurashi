@@ -94,6 +94,8 @@ nav.unten a.aktiv { color: var(--ink); }
 .fehler { color: var(--shu); font-size: 13px; min-height: 1em; margin: -4px 0 6px; }
 #meldung { position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 99px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; z-index: 60; }
 #meldung.sichtbar { opacity: 1; transform: translateX(-50%) translateY(0); }
+#meldung button { margin-left: 12px; padding: 4px 2px; border: none; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; }
+#meldung.sichtbar button { pointer-events: auto; }
 
 /* Frosch */
 .frosch-schritt { font-size: 18px; font-weight: 700; margin: 0 0 6px; }
@@ -183,6 +185,7 @@ a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
 .sammel > .karte-zeile { margin-bottom: 2px; }
 .unterliste { margin: 0 0 4px 46px; }
 .unter-zeile { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; }
+.unter-zeile .heute-nicht { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; margin: -3px 0 -3px auto; opacity: .55; }
 .unter-zeile.erledigt { opacity: .55; }
 .unter-zeile.erledigt span { text-decoration: line-through; }
 .kreis-knopf.klein { width: 18px; height: 18px; font-size: 11px; color: var(--f, var(--ink)); }

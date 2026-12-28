@@ -284,7 +284,8 @@
   function unterpunkte(state, gruppeId, tag) {
     const r = rhythmus();
     const ueber = e => { if (e.turnus) return Infinity; const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) - (e.alleTage || 1) : Infinity; };
-    return state.eintraege.filter(e => e.aktiv && e.gruppe === gruppeId && r.faellig(state, e, tag))
+    const nicht = (state.tage[tag] || {}).nicht || []; // für heute weggeklickt
+    return state.eintraege.filter(e => e.aktiv && e.gruppe === gruppeId && !nicht.includes(e.id) && r.faellig(state, e, tag))
       .map((e, i) => [e, i]).sort((a, b) => (ueber(b[0]) - ueber(a[0])) || (a[1] - b[1])).map(x => x[0]);
   }
 
@@ -316,6 +317,7 @@
     const t = s.tage[tag];
     if (!t) return s;
     t.nicht = [...new Set([...(t.nicht || []), id])];
+    if (t.geholt) t.geholt = t.geholt.filter(x => x !== id);
     t.geaendert = jetzt.getTime();
     return s;
   }
@@ -323,6 +325,14 @@
   const istEinmalig = e => e.aktiv && e.art === 'aufgabe' && !e.zaehler && !e.frei && !e.verabredung;
 
   // Die Ablage: alles Einmalige, was noch offen ist. bereich: Id, '' = ohne Bereich, fehlt = alle.
+  // Verklickt: steht wieder da, wo es war
+  function heuteDoch(state, tag, id, jetzt) {
+    const s = daten().kopie(state), t = s.tage[tag];
+    if (!t) return s;
+    Object.assign(t, { nicht: (t.nicht || []).filter(x => x !== id), geholt: [...new Set([...(t.geholt || []), id])], geaendert: jetzt.getTime() });
+    return s;
+  }
+
   // {woche: bis Sonntag oder heute in der Reihe, spaeter: hat einen festen Tag, fristen: spätestens bis, irgendwann, anzahl, jeBereich} (die Zahlen immer über alles)
   function abgelegt(state, tag, bereich) {
     const t = state.tage[tag] || {};
@@ -359,7 +369,7 @@
     return s;
   }
 
-  const api = { istTaeglich, ergaenzen, tagLeeren, karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { istTaeglich, ergaenzen, tagLeeren, karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, heuteDoch, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

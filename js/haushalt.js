@@ -5,13 +5,14 @@
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
   const ALLTAG = 7; // was öfter dran ist, steht zugeklappt für sich
 
-  const sammelkarte = state => state.eintraege.find(e => e.aktiv && !e.gruppe && state.eintraege.some(x => x.aktiv && x.gruppe === e.id)) || state.eintraege.find(e => e.aktiv && e.schluessel === 'haushalt') || null;
+  const sammelkarte = state => { const l = state.eintraege.filter(e => e.aktiv && !e.gruppe), k = l.filter(e => state.eintraege.some(x => x.aktiv && x.gruppe === e.id)); return l.find(e => e.schluessel === 'haushalt') || k.find(e => /haushalt/i.test(e.titel)) || k.find(e => e.schluessel !== 'japanisch-lernen') || null; };
   const bereichVon = state => { const k = sammelkarte(state); return k ? k.bereich : (state.einstellungen.bereiche.find(b => /haushalt|zuhause/i.test(b.name)) || {}).id || null; };
 
   function dazu(state) {
     const karte = sammelkarte(state);
     const bereich = bereichVon(state);
-    return state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && (e.gruppe || (bereich && e.bereich === bereich && e !== karte)) && (e.alleTage || e.turnus) && !e.zaehler);
+    const fremd = e => e.gruppe && karte && e.gruppe !== karte.id && state.eintraege.some(x => x.id === e.gruppe); // steckt in einer anderen Sammelkarte (Japanisch lernen)
+    return state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && !fremd(e) && (e.gruppe || (bereich && e.bereich === bereich && e !== karte)) && (e.alleTage || e.turnus) && !e.zaehler);
   }
 
   function zeile(state, e, heute) {

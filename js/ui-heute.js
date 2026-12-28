@@ -51,7 +51,7 @@
     const heute = kinder.filter(x => KU.rhythmus.heuteErledigt(s, x.id, tag));
     if (istZu(e.id, tag)) return null;
     // Ist nichts davon dran, steht trotzdem alles da: was du gemacht hast, soll sich hier abhaken lassen
-    const dran = KU.reihe.unterpunkte(s, e.id, tag), faellig = dran.length || heute.length ? dran : kinder;
+    const dran = KU.reihe.unterpunkte(s, e.id, tag), nicht = (s.tage[tag] || {}).nicht || [], faellig = dran.length || heute.length || kinder.some(x => nicht.includes(x.id)) ? dran : kinder;
     return h('div', { class: 'unterliste' },
       heute.map(x => h('div', { class: 'unter-zeile erledigt' },
         h('button', { class: 'kreis-knopf klein', 'aria-label': 'Doch nicht erledigt', onclick: () => app.aendern(st => KU.daten.rueckgaengig(st, x.id, tag, app.jetzt())) }, '✓'),
@@ -60,7 +60,7 @@
         h('button', Object.assign({ class: 'kreis-knopf klein', 'aria-label': 'Erledigt (lang drücken: nur ein bisschen)' }, druck(
           () => app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), KU.mini.optionen(st, tag, e.id))),
           () => { app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), { mini: true })); melde('Ein bisschen zählt auch.'); }))),
-        h('span', {}, x.titel))),
+        h('span', {}, x.titel, x.link ? h('a', { class: 'link-pfeil', href: x.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, ' ↗') : null), wegKnopf(x, tag))),
       faellig.length > SICHTBAR && !alle.has(e.id) ? h('button', { class: 'link unter-mehr', onclick: () => { alle.add(e.id); app.zeichnen(); } }, '+ ' + (faellig.length - SICHTBAR) + ' weitere') : null,
       !faellig.length ? h('div', { class: 'unter leise' }, 'Für heute ist hier alles getan.') : null);
   }
@@ -81,8 +81,10 @@
   // Klein darunter, nur bei Aufgaben, die schon länger liegen
   const schrittText = (e, tag) => { const t = KU.anfang.liegtSchritt(e, tag); return t ? 'Fang so an: ' + t : null; };
 
-  // Pfeil aus dem Tag hinaus: heute nicht
-  const SPAETER = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h9M10.5 8l4 4-4 4M19 6v12"/></svg>';
+  // Wegklicken: heute nicht
+  const WEG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const wegKnopf = (e, tag) => h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht: ' + e.titel, title: 'Heute nicht. Kommt wieder, wenn es noch dran ist', html: WEG,
+    onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); beiseite(e, tag); } });
 
   // Abgehakter Termin: gleich den nächsten eintragen
   function folgeZeile(e, halt) {
@@ -108,7 +110,7 @@
   let raeumt = false; // Umräumen am Handy: Griffe an Zeilen und Kästchen sind zu sehen
   const raeumen = an => { raeumt = an; KU.app.zeichnen(); };
   const wahlListe = liste => h('div', { class: 'wahl' }, liste.filter(Boolean).map(([name, text, tun]) => h('button', { class: 'wahl-knopf', onclick: () => { KU.dom.schliesse(); tun(); } }, h('strong', {}, name), text ? h('span', { class: 'leise' }, text) : null)));
-  const beiseite = (e, tag) => { melde('Für heute beiseitegelegt. Es meldet sich wieder.'); KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); };
+  const beiseite = (e, tag) => { KU.app.aendern(s => KU.reihe.heuteNicht(s, tag, e.id, KU.app.jetzt())); melde('Für heute weg.', ['Rückgängig', () => KU.app.aendern(s => KU.reihe.heuteDoch(s, tag, e.id, KU.app.jetzt()))]); };
   function menue(e, tag, bisschen, verschiebbar, verschieben = () => raeumen(true)) {
     try { KU.ablage.ort().setItem(LANG, '1'); } catch (x) { /* dann bleibt der Hinweis stehen */ }
     KU.dom.oeffne(wahlListe([
@@ -161,8 +163,7 @@
         h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : erledigt ? null : KU.uiSeiten.zurKarte(e, halt)),
         unter || (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) ? h('div', { class: 'unter' }, (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) || unter) : null,
         hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (istZu(e.id, tag) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
-      erledigt || !breit() ? null : h('button', { class: 'heute-nicht', 'aria-label': 'Heute nicht', title: 'Heute nicht. Kommt wieder, wenn es noch dran ist', html: SPAETER,
-        onpointerdown: ev => ev.stopPropagation(), onclick: ev => { ev.stopPropagation(); beiseite(e, tag); } }), griff);
+      erledigt || raeumt ? null : wegKnopf(e, tag), griff);
     if (erledigt && KU.folge.passt(e)) zeile.querySelector('.zeile-text').append(folgeZeile(e, halt));
     const aussen = hatKinder ? h('div', { class: 'sammel', style: { '--f': 'var(--' + farbe + ')' } }, zeile, unterliste(e, tag)) : zeile;
     aussen.setAttribute('data-id', e.id);
@@ -326,7 +327,7 @@
     const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : n ? 'Heute steht nichts an. Genieß den Tag.' : (breit() ? 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.' : 'Noch leer. Mit dem ＋ unten fängst du an.')),
       n ? h('button', { class: 'link ruht-knopf', 'aria-expanded': String(zeigeRuhende), onclick: () => { ruhendeZeigen = zeigeRuhende ? null : tag; KU.app.zeichnen(); } }, (n === 1 ? '1 Sache ruht heute' : n + ' Sachen ruhen heute') + (zeigeRuhende ? ' ▴' : ' ▾')) : null,
       n && zeigeRuhende ? h('div', { class: 'ruhende' }, KU.anfang.nachTageszeit(ruht).map(e => karte(e, tag, false))) : null];
-    if (!breit()) return { tag: h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' }, oben, bloecke.map(block), unten, offen.length && !raeumt && !kennt() ? h('p', { class: 'leise klein lang-hinweis' }, 'Eine Zeile lange drücken: verschieben, bearbeiten, heute nicht.') : null) };
+    if (!breit()) return { tag: h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' }, oben, bloecke.map(block), unten, offen.length && !raeumt && !kennt() ? h('p', { class: 'leise klein lang-hinweis' }, 'Eine Zeile lange drücken: verschieben oder bearbeiten.') : null) };
     const fach = (name, ...inhalt) => h('div', { class: 'karte reihe dein-tag', role: 'group', 'aria-label': name }, inhalt);
     const [morgens, mittags, abends] = bloecke.map((b, i) => fach(b.id === 'tag' ? 'Gewohnheiten' : b.name, block(b, i)));
     return { termine: oben && fach('Termine', oben), morgens, mittags, abends, aktionen: fach('Eintragen', unten, aktionen) };

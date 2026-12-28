@@ -6,7 +6,7 @@
   const kurzTag = t => KU.turnus.KURZ[KU.zeit.wochentag(t)] + ' ' + Number(t.slice(8)) + '.' + Number(t.slice(5, 7)) + '.';
 
   // Beim ersten Einrichten vorgewählt (Schlüssel aus den Startdaten)
-  const KERN = ['training', 'paarabend', 'lernschlange'];
+  const KERN = ['training', 'paarabend', 'japanisch-lernen', 'lernschlange'];
   const NEU = [
     { suche: /ordnung/i, bereich: /haushalt/i, felder: { titel: 'Grundordnung · 10 Min', kurz: 'Grundordnung', mini: '5 Min: alles Herumliegende in einen Korb' } },
     { suche: /hautpflege|skincare/i, bereich: /pflege|beauty/i, felder: { titel: 'Hautpflege am Abend', kurz: 'Hautpflege', mini: 'Nur reinigen und eincremen' } },

@@ -36,13 +36,14 @@
   function schliesse() { if (fenster) { fenster.remove(); fenster = null; } }
 
   let meldungZeit = null;
-  function melde(text) {
+  // knopf: [Aufschrift, was er tut], etwa „Rückgängig“; dann bleibt die Meldung länger stehen
+  function melde(text, knopf) {
     let el = document.getElementById('meldung');
     if (!el) { el = h('div', { id: 'meldung', role: 'status' }); document.body.appendChild(el); }
-    el.textContent = text;
+    el.replaceChildren(text, ...(knopf ? [h('button', { onclick: () => { el.classList.remove('sichtbar'); knopf[1](); } }, knopf[0])] : []));
     el.classList.add('sichtbar');
     clearTimeout(meldungZeit);
-    meldungZeit = setTimeout(() => el.classList.remove('sichtbar'), 2600);
+    meldungZeit = setTimeout(() => el.classList.remove('sichtbar'), knopf ? 6000 : 2600);
   }
 
   // Fragt eine Zahl ab (z. B. „Wie viele km?“); fertig(zahl) nur bei gültiger Eingabe

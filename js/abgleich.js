@@ -25,8 +25,9 @@
       if (frueh.vorher) basis.vorher = frueh.vorher; else delete basis.vorher;
     }
     basis.extra = [...new Set([...(basis.extra || []), ...(a.extra || []), ...(b.extra || [])])].filter(id => !(basis.reihe || []).includes(id));
-    const nicht = [...new Set([...(a.nicht || []), ...(b.nicht || [])])];
-    if (nicht.length) basis.nicht = nicht;
+    // Auf einem Gerät doch zurückgeholt: das gilt, wenn es die neuere Fassung ist
+    const nicht = [...new Set([...(a.nicht || []), ...(b.nicht || [])])].filter(id => !(basis.geholt || []).includes(id));
+    if (nicht.length || basis.nicht) basis.nicht = nicht;
     // Batterie und kleine Haken tragen eine eigene Zeit: ein Gerät, das sie nicht kennt, kann sie nicht überschreiben
     const spaeter = (x, y) => (!x ? y : !y ? x : (x.am || 0) >= (y.am || 0) ? x : y);
     const batterie = spaeter(a.batterie, b.batterie);
