@@ -45,7 +45,7 @@
     return n < 700 ? 'vor einem Jahr' : 'vor ' + Math.round(n / 365) + ' Jahren';
   }
 
-  const ABSTAENDE = [[7, 'jede Woche'], [14, 'alle 2 Wochen'], [28, 'alle 4 Wochen'], [91, 'alle 3 Monate'], [182, 'alle 6 Monate'], [365, 'einmal im Jahr']];
+  const ABSTAENDE = [[1, 'jeden Tag'], [7, 'jede Woche'], [14, 'alle 2 Wochen'], [28, 'alle 4 Wochen'], [91, 'alle 3 Monate'], [182, 'alle 6 Monate'], [365, 'einmal im Jahr']];
   const abstandText = n => { const da = ABSTAENDE.find(([t]) => t === n); return da ? da[1] : n === 1 ? 'jeden Tag' : 'alle ' + n + ' Tage'; };
 
   const zuletzt = (state, id, tag, jetzt) => mod('reihe').zuletztGemacht(state, id, tag, jetzt);
@@ -56,11 +56,17 @@
     return tag ? zuletzt(r.state, r.id, tag, jetzt) : r.state;
   }
 
-  // Steht immer am Notizbrett, auch bevor es je gemacht wurde. Das Muster erkennt dieselbe Sache unter anderem Namen
+  // Vom Brett nehmen. Ein Vorschlag ohne eigenen Eintrag wird dabei als gelöscht gemerkt, sonst stünde er gleich wieder da
+  function loeschen(state, { id, titel, alleTage }, jetzt) {
+    if (id) return { state: mod('daten').eintragAus(state, id, jetzt), id };
+    return mod('daten').eintragSpeichern(state, { art: 'gewohnheit', titel, alleTage, bereich: bereichVon(state), aktiv: false }, jetzt);
+  }
+
+  // Steht immer am Notizbrett, auch bevor es je gemacht wurde, außer es wurde gelöscht. Das Muster erkennt dieselbe Sache unter anderem Namen
   const IMMER = [['Vorhänge waschen', 365, /vorh[aä]ng|gardinen/i], ['Bettwäsche wechseln', 14, /bettw[aä]sche|bett.*bezieh/i], ['Fenster putzen', 91, /fenster/i], ['Matratze wenden', 182, /matratze.*(wend|dreh)/i], ['Kissen und Decken waschen', 182, /(kissen|decke).*wasch/i],
     ['Backofen reinigen', 91, /backofen/i], ['Kühlschrank auswischen', 91, /kühlschrank/i], ['Gefrierfach abtauen', 365, /gefrier|abtau/i], ['Spülmaschine reinigen', 91, /spülmaschine/i], ['Waschmaschine reinigen', 91, /waschmaschine/i],
     ['Wasserkocher entkalken', 91, /entkalk|wasserkocher/i], ['Dunstabzug reinigen', 182, /dunstabzug/i], ['Heizkörper abstauben', 182, /heizk/i], ['Rauchmelder prüfen', 365, /rauchmelder/i]];
-  const ideen = state => { const da = state.eintraege.filter(e => e.aktiv && !e.frei).map(e => e.titel); return IMMER.filter(([, , m]) => !da.some(x => m.test(x))).map(([t, n]) => [t, n]); };
+  const ideen = state => { const da = state.eintraege.filter(e => (e.aktiv && !e.frei) || (!e.aktiv && !e.verworfen && e.art === 'gewohnheit')).map(e => e.titel); return IMMER.filter(([, , m]) => !da.some(x => m.test(x))).map(([t, n]) => [t, n]); };
 
   // Das Notizbrett: oefter = öfter als einmal im Jahr, Häufiges zuerst; jahr = einmal im Jahr oder seltener; alltag. Feste Reihenfolge, damit man sich zurechtfindet
   function brett(state, heute) {
@@ -71,7 +77,7 @@
     return { oefter: ordne(alle.filter(x => tage(x) < 365)), jahr: ordne(alle.filter(x => tage(x) >= 365)), alltag: u.alltag };
   }
 
-  const api = { brett, uebersicht, vorText, abstandText, ABSTAENDE, zuletzt, neu, ideen, sammelkarte };
+  const api = { brett, uebersicht, vorText, abstandText, ABSTAENDE, zuletzt, neu, loeschen, ideen, sammelkarte };
   root.KU = root.KU || {};
   root.KU.haushalt = api;
   if (inNode) module.exports = api;

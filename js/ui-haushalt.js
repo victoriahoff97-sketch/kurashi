@@ -13,23 +13,35 @@
     melde('Eingetragen für heute');
   }
 
+  // x: {id, titel, alleTage}. Rückgängig holt es wieder ans Brett
+  function loeschen(x) {
+    schliesse();
+    let id = null;
+    app().aendern(st => { const r = KU.haushalt.loeschen(st, x, app().jetzt()); id = r.id; return r.state; });
+    melde('„' + x.titel + '“ gelöscht', ['Rückgängig', () => app().aendern(st => KU.daten.eintragSpeichern(st, x.id ? { id, aktiv: true } : { id, verworfen: true }, app().jetzt()).state)]);
+  }
+  const wegLink = x => h('button', { class: 'link', type: 'button', onclick: () => loeschen(x) }, 'Löschen');
+
   function fenster(e) {
     const s = app().state, letzte = KU.rhythmus.letzte(s, e.id), heute = app().heute();
-    const tag = h('input', { type: 'date', value: letzte || '', max: heute });
+    const name = h('input', { type: 'text', value: e.titel }), tag = h('input', { type: 'date', value: letzte || '', max: heute });
     const stufen = KU.haushalt.ABSTAENDE.some(([n]) => n === e.alleTage) || !e.alleTage ? KU.haushalt.ABSTAENDE : [[e.alleTage, KU.haushalt.abstandText(e.alleTage)], ...KU.haushalt.ABSTAENDE];
     const abstand = e.turnus ? null : ui().wahlFeld(stufen, e.alleTage);
     const frueher = KU.daten.erledigungen(s).filter(x => x.eintragId === e.id).map(x => x.tag).sort().reverse().slice(1, 5);
     const ok = () => {
+      const titel = name.value.trim();
+      if (!titel) return name.focus();
       schliesse();
       app().aendern(st => {
-        if (abstand && abstand.wert() !== e.alleTage) st = KU.daten.eintragSpeichern(st, { id: e.id, alleTage: abstand.wert() }, app().jetzt()).state;
+        const neu = Object.assign({}, titel !== e.titel ? { titel } : {}, abstand && abstand.wert() !== e.alleTage ? { alleTage: abstand.wert() } : {});
+        if (Object.keys(neu).length) st = KU.daten.eintragSpeichern(st, Object.assign({ id: e.id }, neu), app().jetzt()).state;
         return tag.value && tag.value !== letzte && tag.value <= heute ? KU.haushalt.zuletzt(st, e.id, tag.value, app().jetzt()) : st;
       });
     };
-    oeffne([ui().feld('Zuletzt gemacht', tag),
+    oeffne([ui().feld('Name', name), ui().feld('Zuletzt gemacht', tag),
       frueher.length ? h('p', { class: 'leise' }, 'Davor: ' + frueher.map(t => KU.zeit.datumLang(t)).join(' · ')) : null,
       abstand ? h('div', { class: 'feld' }, h('span', {}, 'Wie oft ungefähr?'), abstand.el) : null,
-      ui().knoepfe('Speichern', ok, h('button', { class: 'link', type: 'button', onclick: () => { schliesse(); KU.uiEintrag.formular(e); } }, 'Alles bearbeiten'))], e.titel);
+      ui().knoepfe('Speichern', ok, wegLink(e), h('button', { class: 'link', type: 'button', onclick: () => { schliesse(); KU.uiEintrag.formular(e); } }, 'Mehr'))], e.titel);
   }
 
   function neuFenster(titel = '', tage = 91) {
@@ -42,7 +54,7 @@
       schliesse();
       app().aendern(st => KU.haushalt.neu(st, { titel: t.value.trim(), alleTage: abstand.wert(), tag: tag.value || null }, app().jetzt()));
     };
-    oeffne([ui().feld('Was', t), ui().feld('Zuletzt gemacht (falls du es weißt)', tag), h('div', { class: 'feld' }, h('span', {}, 'Wie oft ungefähr?'), abstand.el), fehler, ui().knoepfe('Speichern', ok)], 'Neu im Haushalt');
+    oeffne([ui().feld('Was', t), ui().feld('Zuletzt gemacht (falls du es weißt)', tag), h('div', { class: 'feld' }, h('span', {}, 'Wie oft ungefähr?'), abstand.el), fehler, ui().knoepfe('Speichern', ok, titel ? wegLink({ titel, alleTage: tage }) : null)], titel || 'Neu im Haushalt');
   }
 
   // Eine Zeile am Notizbrett: Name und Datumsfeld. Leer heißt nur, dass noch nichts eingetragen ist
@@ -66,7 +78,7 @@
 
   function render(el) {
     const b = KU.haushalt.brett(app().state, app().heute());
-    el.append(ui().kopf('Haushalt', h('button', { class: 'knopf haupt', onclick: () => neuFenster() }, '＋ Hinzufügen')), h('p', { class: 'leise' }, 'Wann war es zuletzt dran?'),
+    el.append(ui().kopf('Haushalt', h('button', { class: 'knopf haupt', onclick: () => neuFenster() }, '＋ Hinzufügen')), h('p', { class: 'leise' }, 'Wann war es zuletzt dran? Tippe auf einen Namen, um etwas zu ändern oder zu löschen.'),
       h('div', { class: 'brett' }, zettel('Mehrmals im Jahr', b.oefter), h('div', {}, zettel('Einmal im Jahr', b.jahr),
         b.alltag.length ? h('details', { class: 'karte ideen-karte', open: alltagAuf, ontoggle: ev => { alltagAuf = ev.target.open; } }, h('summary', {}, 'Im Alltag'), b.alltag.map(alltagZeile)) : null)));
   }
