@@ -756,6 +756,13 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .35s ease; }
 .cover.kommt img { opacity: 0; }
 .cover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(255, 255, 255, .22) 0, rgba(0, 0, 0, .2) 2.5%, rgba(255, 255, 255, .1) 5%, transparent 9%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+/* Hörbuch: CD-Hülle, etwa halb so hoch wie ein Buch, rechts schaut die Scheibe hervor */
+.cover.cd { width: 84%; margin: 0 auto; aspect-ratio: 1.14; overflow: visible; container-type: normal; border-radius: 0; box-shadow: none; background: none; }
+.cover.cd::after { content: none; }
+.huelle { position: absolute; left: 0; top: 0; bottom: 0; width: 87.7%; overflow: hidden; container-type: inline-size; border-radius: 3px; background: var(--card-2); box-shadow: 0 1px 2px var(--buchschatten), 3px 7px 14px -3px var(--buchschatten); }
+.huelle::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(255, 255, 255, .35) 0 1%, rgba(8, 20, 18, .5) 1% 6.5%, rgba(255, 255, 255, .3) 6.5% 7.5%, transparent 8%), linear-gradient(118deg, rgba(255, 255, 255, .2) 0, rgba(255, 255, 255, .05) 34%, transparent 35%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
+.scheibe { position: absolute; right: 0; top: 4%; height: 92%; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 20deg, #e9eef0, #b9c6cc, #dfe6d8, #c6bfd8, #eef1f2, #b7c9c6, #e6dcd2, #bcc4d6, #e9eef0); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .5), 2px 5px 10px -2px var(--buchschatten); }
+.cover.cd ~ .plan-stand { left: 14%; right: 24%; }
 .einband { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 13cqw 9cqw 9cqw 12cqw; text-align: left; color: #fbf4e4; background: linear-gradient(160deg, color-mix(in srgb, var(--f) 48%, #12302b), color-mix(in srgb, var(--f) 22%, #0b211f)); }
 :root[data-aussehen="hell"] .einband { background: linear-gradient(160deg, color-mix(in srgb, var(--f) 78%, #12302b), color-mix(in srgb, var(--f) 52%, #12302b)); }
 .einband::before { content: ""; position: absolute; inset: 0; opacity: .3; background: repeating-radial-gradient(circle at 78% 84%, transparent 0 8cqw, #fbf4e4 8cqw calc(8cqw + .8px)); -webkit-mask: linear-gradient(transparent 35%, #000); mask: linear-gradient(transparent 35%, #000); }

@@ -1,6 +1,6 @@
 // Buchcover: Suche in zwei öffentlichen Bücherkatalogen (Apple Books, Open Library), ohne Konto und ohne Schlüssel. Hinaus geht nur Titel und Autor.
 // Hier steht nur, wonach gesucht und was davon genommen wird; geholt wird in ui-cover.js. Treffer: {titel, autor, bild, text, genau}
-// Am Buch: cover = Bildadresse, eigenes Bild als data:, 'ohne' = gestalteter Einband gewünscht, '' = nichts gefunden, sonst noch nicht gesucht
+// Am Buch: cover = Bildadresse, eigenes Bild als data:, 'ohne' = gestalteter Einband gewünscht, '' = nichts gefunden, sonst noch nicht gesucht. anderesBild = das Cover der anderen Fassung (Buch oder Hörbuch)
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);

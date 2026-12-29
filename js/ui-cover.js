@@ -21,20 +21,31 @@
     return h('span', { class: 'einband muster' + zahl % 3, style: { '--f': 'var(--' + FARBEN[zahl % FARBEN.length] + ')', '--gr': Math.min(16, 132 / Math.max(6, laengstes), 62 / Math.sqrt(b.titel.length)) + 'cqw' } }, h('b', {}, b.titel), b.autor ? h('i', {}, b.autor) : null);
   }
 
-  // Das Bild behält sein eigenes Format, Hörbücher sind quadratisch
+  // Das Bild behält sein eigenes Format. Ein Hörbuch ist eine CD: kleine quadratische Hülle, dahinter schaut die Scheibe hervor
   function cover(b, klasse = '') {
-    const el = h('span', { class: 'cover ' + klasse, 'data-cover': b.id }, einband(b));
+    const huelle = b.hoeren ? h('span', { class: 'huelle' }, einband(b)) : null;
+    const el = h('span', { class: 'cover ' + (huelle ? 'cd ' : '') + klasse, 'data-cover': b.id }, huelle ? [h('span', { class: 'scheibe' }), huelle] : einband(b));
     const url = C().istBild(b) ? b.cover : C().gesucht(b) ? null : vorlaeufig.get(b.id);
-    if (b.hoeren) el.style.aspectRatio = '1';
     if (!url) return el;
-    if (formen.has(url)) el.style.aspectRatio = formen.get(url); else el.classList.add('kommt');
+    if (!formen.has(url)) el.classList.add('kommt'); else if (!huelle) el.style.aspectRatio = formen.get(url);
     const img = h('img', { alt: '', referrerpolicy: 'no-referrer', decoding: 'async', onload: () => {
       const f = Math.min(1.1, Math.max(0.55, img.naturalWidth / img.naturalHeight || 0.667));
-      formen.set(url, f); el.style.aspectRatio = f; el.classList.remove('kommt');
+      formen.set(url, f); if (!huelle) el.style.aspectRatio = f; el.classList.remove('kommt');
     }, onerror: () => img.remove() });
     img.src = url;
-    el.append(img);
+    (huelle || el).append(img);
     return el;
+  }
+
+  // Gelesen oder gehört umgestellt: Buch und Hörbuch haben eigene Cover, sie tauschen den Platz (anderesBild).
+  // Wird das Cover zum Hörbuch erst gesucht, bleibt so lange das vom Buch auf der Hülle
+  function umstellen(alt, hoeren) {
+    const b = KU.stuecke.finde(KU.app.state, alt.id) || alt; // inzwischen kann ein Cover dazugekommen sein
+    const f = { hoeren, seiten: hoeren ? 100 : null, seite: hoeren && b.seiten ? Math.min(100, Math.round((b.seite || 0) / b.seiten * 100)) : 0 };
+    if (b.cover === 'ohne' || /^data:/.test(b.cover || '')) return f;
+    vorlaeufigMerken(b.id, hoeren && C().istBild(b) ? b.cover : null);
+    versucht.delete(b.id);
+    return Object.assign(f, { cover: b.anderesBild || null, anderesBild: C().istBild(b) ? b.cover : null });
   }
 
   async function suche(quelle, b, text) {
@@ -68,14 +79,14 @@
 
   // Neues Bild überall einsetzen, wo das Buch gerade zu sehen ist
   function tauschen(b) {
-    document.querySelectorAll('[data-cover="' + b.id + '"]').forEach(el => el.replaceWith(cover(b, el.className.replace(/^cover ?| ?kommt/g, ''))));
+    document.querySelectorAll('[data-cover="' + b.id + '"]').forEach(el => el.replaceWith(cover(b, el.className.replace(/^cover ?|\bcd ?| ?kommt/g, ''))));
     document.querySelectorAll('[data-ruecken="' + b.id + '"]').forEach(el => el.replaceWith(ruecken(b)));
   }
 
   async function hole(b) {
     const eins = await apple(b), w = await bester(b, eins);
     if (!eins && vorlaeufig.has(b.id)) return versucht.add(b.id); // da steht schon etwas, und Besseres gibt es gerade nicht
-    const zwei = w ? null : await openlibrary(b), treffer = w || await bester(b, zwei);
+    const zwei = w ? null : await openlibrary(b), treffer = w || await bester(b, zwei) || (eins && vorlaeufig.has(b.id) ? { bild: vorlaeufig.get(b.id), autor: '' } : null);
     // Endgültig erst, wenn der erste Katalog geantwortet hat: nur er kennt die deutschen Ausgaben gut
     if (eins && (treffer || zwei)) { KU.app.still(st => C().merken(st, b.id, treffer, KU.app.jetzt())); vorlaeufigMerken(b.id, null); }
     else if (treffer) vorlaeufigMerken(b.id, treffer.bild);
@@ -139,7 +150,7 @@
       const [eins, zwei] = await Promise.all([apple(b, text.value), openlibrary(b, text.value)]), alle = [...(eins || []), ...(zwei || [])].slice(0, 18);
       raster.innerHTML = '';
       if (!alle.length) raster.append(h('p', { class: 'leise' }, eins || zwei ? 'Dazu gibt es kein Bild. Oft hilft nur der Titel oder der Titel mit Autor.' : 'Die Kataloge antworten gerade nicht. Versuch es später noch einmal.'));
-      raster.append(...alle.map(t => h('button', { type: 'button', 'aria-label': t.titel + (t.autor ? ' von ' + t.autor : ''), title: t.titel, onclick: () => nimm(t.bild) }, cover({ id: 'wahl', titel: t.titel || b.titel, autor: t.autor, cover: t.bild }))));
+      raster.append(...alle.map(t => h('button', { type: 'button', 'aria-label': t.titel + (t.autor ? ' von ' + t.autor : ''), title: t.titel, onclick: () => nimm(t.bild) }, cover({ id: 'wahl', titel: t.titel || b.titel, autor: t.autor, cover: t.bild, hoeren: b.hoeren }))));
     };
     text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); los(); } });
     const datei = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: async () => {
@@ -160,5 +171,5 @@
       url ? h('i', { style: { backgroundImage: 'url("' + url.replace(/["\\\n]/g, '') + '")' } }) : null, h('b', {}, b.titel));
   }
 
-  root.KU.uiCover = { ruecken, verkleinern, cover, nachholen, waehlen, vorlaeufig };
+  root.KU.uiCover = { ruecken, verkleinern, cover, umstellen, nachholen, waehlen, vorlaeufig };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

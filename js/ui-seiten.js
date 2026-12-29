@@ -28,10 +28,10 @@
   const chips = (werte, istAn, wahl, klasse = '') => h('div', { class: 'wahl-chips ' + klasse }, werte.map(([w, t]) => h('button', { type: 'button', class: 'wahl-chip', 'aria-pressed': String(istAn(w)), onclick: () => wahl(w) }, t)));
 
   // Auswahl, die sich im Fenster selbst neu zeichnet; mehrfach = mehrere zugleich
-  function wahlFeld(werte, anfang, mehrfach) {
+  function wahlFeld(werte, anfang, mehrfach, dabei) {
     let wert = anfang;
     const el = h('div', {});
-    const zeigen = () => { el.innerHTML = ''; el.append(chips(werte, w => (mehrfach ? wert.includes(w) : wert === w), w => { wert = mehrfach ? (wert.includes(w) ? wert.filter(x => x !== w) : [...wert, w]) : w; zeigen(); })); };
+    const zeigen = () => { el.innerHTML = ''; el.append(chips(werte, w => (mehrfach ? wert.includes(w) : wert === w), w => { wert = mehrfach ? (wert.includes(w) ? wert.filter(x => x !== w) : [...wert, w]) : w; zeigen(); if (dabei) dabei(wert); })); };
     zeigen();
     return { el, wert: () => wert };
   }

@@ -23,16 +23,20 @@
     const sterne = h('input', { type: 'text', inputmode: 'decimal', value: b.sterne ? komma(b.sterne) : '', placeholder: '1 bis 5, auch 4,25' });
     const notiz = h('textarea', { rows: '3', placeholder: 'Was bleibt hängen?' }, b.notiz || '');
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
+    const kopf = h('div', {}), zeigen = x => kopf.replaceChildren(fensterKopf(x, zusatz(x) ? h('p', { class: 'leise' }, zusatz(x)) : null));
+    const art = ui().wahlFeld([[false, 'Gelesen'], [true, 'Gehört']], !!b.hoeren, false, w => zeigen(Object.assign({}, b, { hoeren: w })));
+    zeigen(b);
     const ok = () => {
       const n = sterne.value.trim() ? Number(sterne.value.replace(',', '.')) : null;
       if (n !== null && !(n >= 0.25 && n <= 5)) { fehler.textContent = 'Bitte eine Zahl bis 5.'; return; }
       const wann = tag.value || (/^\d{4}$/.test(b.fertig || '') ? b.fertig : '');
       if (!wann) { fehler.textContent = 'Wann war es fertig?'; return; }
       schliesse();
-      aendern((st, j) => B().fertig(st, b.id, { tag: wann, sterne: n, notiz: notiz.value.trim() }, j));
+      const anders = art.wert() !== !!b.hoeren ? KU.uiCover.umstellen(b, art.wert()) : null;
+      aendern((st, j) => B().fertig(anders ? KU.stuecke.speichern(st, Object.assign({ id: b.id }, anders), j).state : st, b.id, { tag: wann, sterne: n, notiz: notiz.value.trim() }, j));
       if (b.stand !== 'gelesen') melde('Steht jetzt im Regal');
     };
-    oeffne([fensterKopf(b, zusatz(b) ? h('p', { class: 'leise' }, zusatz(b)) : null), h('div', { class: 'feld-reihe', 'data-ruhig': b.stand === 'gelesen' }, ui().feld('Fertig am', tag), ui().feld('Sterne', sterne)), ui().feld('Notiz', notiz), fehler,
+    oeffne([kopf, h('div', { class: 'feld' }, art.el), h('div', { class: 'feld-reihe', 'data-ruhig': b.stand === 'gelesen' }, ui().feld('Fertig am', tag), ui().feld('Sterne', sterne)), ui().feld('Notiz', notiz), fehler,
       ui().knoepfe('Speichern', ok, b.stand === 'gelesen' ? h('button', { class: 'link', type: 'button', onclick: () => fenster(b) }, 'Mehr') : null)], b.titel);
   }
 
@@ -45,7 +49,7 @@
     const sichern = stand => {
       if (!titel.value.trim()) { fehler.textContent = 'Wie heißt das Buch?'; return; }
       const f = { art: 'buch', titel: titel.value, autor: autor.value.trim(), hoeren: art.wert(), seiten: art.wert() ? 100 : Number(seiten.value) || null, plan: /^\d{4}-\d{2}$/.test(monat.value) ? monat.value : null };
-      if (b.id) { f.id = b.id; if (f.titel.trim() !== b.titel && !/^data:/.test(b.cover || '')) f.cover = null; } else Object.assign(f, { stand: stand || 'stapel', seite: 0, sprache: '' });
+      if (b.id) { f.id = b.id; if (f.hoeren !== !!b.hoeren) { const u = KU.uiCover.umstellen(b, f.hoeren); delete u.seiten; Object.assign(f, u); } if (f.titel.trim() !== b.titel && !/^data:/.test(b.cover || '')) Object.assign(f, { cover: null, anderesBild: null }); } else Object.assign(f, { stand: stand || 'stapel', seite: 0, sprache: '' });
       schliesse();
       aendern((st, j) => {
         const r = KU.stuecke.speichern(st, f, j);
