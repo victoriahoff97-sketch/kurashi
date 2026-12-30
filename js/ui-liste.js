@@ -13,6 +13,7 @@
       const p = KU.stuecke.finde(app().state, id), { da, von } = KU.projekte.listeStand(p), l = p.liste.filter(x => !fehlt || !x.da);
       const gruppen = [...new Set(l.map(x => x.gruppe || ''))];
       el.replaceChildren(h('p', { class: 'leise' }, da + ' von ' + von + ' hast du'), h('div', { class: 'balken' }, h('div', { style: { width: (von ? da / von * 100 : 0) + '%', background: 'var(--matcha)' } })),
+        p.farben ? h('div', { class: 'farbfaecher' }, p.farben.map(f => h('span', {}, h('i', { style: { background: f.farbe } }), f.name))) : '', p.notiz ? h('p', { class: 'projekt-notiz' }, p.notiz) : '',
         ui().chips([[false, 'Alles'], [true, 'Fehlt mir']], w => w === fehlt, w => { fehlt = w; zeigen(); }),
         ...gruppen.flatMap(g => [g ? h('h4', {}, g) : null, ...l.filter(x => (x.gruppe || '') === g).map(x => h('div', { class: 'plan-zeile' + (x.da ? ' da' : '') },
           h('button', { class: 'kreis-knopf klein' + (x.da ? ' an' : ''), style: { '--f': 'var(--matcha)' }, 'aria-pressed': String(!!x.da), 'aria-label': 'Habe ich: ' + x.text, onclick: () => tun((st, j) => KU.projekte.listeHaken(st, id, x.id, j)) }, x.da ? '✓' : ''),

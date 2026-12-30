@@ -57,6 +57,14 @@
     return s;
   }
 
+  // Eine neuere Fassung der Liste am Projekt: Haken und Eigenes bleiben, Weggenommenes kommt nicht wieder.
+  // listeAlt: die ids der früheren Fassung, daran erkennt man, was jemand selbst herausgenommen hat
+  function listeErneuern(da, x) {
+    const alt = new Set(x.listeAlt || []), hier = new Map(da.map(p => [p.id, p])), neu = new Set(x.liste.map(p => p.id));
+    return [...x.liste.filter(p => hier.has(p.id) || !alt.has(p.id)).map(p => Object.assign({}, p, { da: !!(hier.get(p.id) || p).da })),
+      ...da.filter(p => !neu.has(p.id) && (p.da || !alt.has(p.id)))];
+  }
+
   function einlesen(state, datei, jetzt) {
     if (!datei || typeof datei !== 'object') throw new Error('Startdaten: Die Datei ist leer oder kein JSON-Objekt.');
     const bereiche = liste(datei.bereiche, 'bereiche');
@@ -130,9 +138,11 @@
     // Workouts, Übungen, Reisen: nur, was es noch nicht gibt; Geändertes und Gelöschtes bleibt, wie es ist
     for (const x of stuecke) {
       const id = 'start-' + schl(x, x.art);
-      if ((s.stuecke || []).some(y => y.id === id)) continue;
+      const schonDa = (s.stuecke || []).find(y => y.id === id);
+      if (schonDa && !schonDa.geloescht && x.liste && (x.listeFassung || 1) > (schonDa.listeFassung || 1)) s = mod().speichern(s, { id, liste: listeErneuern(schonDa.liste || [], x), listeFassung: x.listeFassung, farben: x.farben || null, notiz: schonDa.notiz === x.notizAlt ? x.notiz : schonDa.notiz }, jetzt).state;
+      if (schonDa) continue;
       const f = Object.assign({}, x, { id });
-      delete f.schluessel; delete f.eintrag;
+      delete f.schluessel; delete f.eintrag; delete f.listeAlt; delete f.notizAlt;
       if (x.workout) f.workout = 'start-' + x.workout;
       const e = x.eintrag && s.eintraege.find(y => y.aktiv && y.schluessel === x.eintrag);
       if (x.art === 'reise') {
