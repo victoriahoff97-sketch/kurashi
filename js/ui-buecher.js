@@ -152,7 +152,7 @@
     } });
     oeffne([h('h4', {}, 'Lesereise'), h('p', { class: 'leise' }, 'Bringt deinen Leseplan mit allen gelesenen und geplanten Büchern her. Dein Stand hier bleibt erhalten.'), stand,
       h('button', { class: 'knopf haupt', onclick: () => lesereiseHolen(stand.value.trim()) }, 'Leseplan übernehmen'),
-      h('h4', { style: { marginTop: '20px' } }, 'Goodreads'), h('p', { class: 'leise' }, 'Am Computer unter My Books › Import and export › Export Library. Die Datei wählst du hier aus.'), datei,
+      h('h4', { style: { marginTop: '20px' } }, 'Goodreads'), h('button', { class: 'knopf haupt', onclick: () => KU.uiGoodreads.start() }, 'Mit Goodreads abgleichen'), h('p', { class: 'leise' }, 'Oder als Datei: am Computer unter My Books › Import and export › Export Library. Die Datei wählst du hier aus.'), datei,
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Schließen'))], 'Bücher übernehmen');
   }
 
@@ -160,7 +160,7 @@
     planHolen();
     const s = app().state, j = jahr || app().heute().slice(0, 4), g = B().geordnet(s, j), monate = B().planMonate(s, app().heute().slice(0, 7));
     const stapel = stapelAlles ? g.stapel : g.stapel.slice(0, 12);
-    el.append(ui().kopf('Bücher', h('button', { class: 'knopf', onclick: uebernehmen }, 'Übernehmen'), h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Buch')),
+    el.append(ui().kopf('Bücher', h('button', { class: 'knopf', onclick: uebernehmen }, 'Übernehmen'), h('button', { class: 'knopf nur-breit', onclick: () => KU.uiGoodreads.start() }, 'Goodreads'), h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Buch')),
       h('p', { class: 'leise', id: 'cover-status', 'aria-live': 'polite' }),
       ui().karte('Gerade dabei', g.laeuft.length ? h('div', { class: 'laeuft-reihe' }, g.laeuft.map(laeuftKarte)) : h('p', { class: 'leise' }, 'Gerade liegt kein Buch auf dem Nachttisch.')),
       regalKarte(s, g, j), planKarte(monate),
