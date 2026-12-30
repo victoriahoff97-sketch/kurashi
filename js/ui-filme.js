@@ -18,12 +18,13 @@
 
   function fenster(f = {}) {
     const jahr = F().planJahr(app().heute());
-    const titel = h('input', { type: 'text', value: f.titel || '', placeholder: 'Titel' }), erschienen = h('input', { type: 'number', inputmode: 'numeric', value: f.jahr || '' });
+    const titel = h('input', { type: 'text', value: f.titel || '', placeholder: f.id ? 'Titel' : 'Titel oder Link von Instagram' }), erschienen = h('input', { type: 'number', inputmode: 'numeric', value: f.jahr || '' });
     const sorte = ui().wahlFeld(SORTEN, f.sorte || 'film'), plan = ui().wahlFeld([[true, jahr + ' ansehen'], [false, 'Irgendwann']], f.id ? f.plan === jahr : true);
     const tag = f.gesehen ? h('input', { type: 'date', value: f.gesehen, max: app().heute() }) : null, notiz = h('textarea', { rows: '2', placeholder: f.gesehen ? 'Wie war er?' : '' }, f.notiz || '');
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const ok = () => {
       if (!titel.value.trim()) { fehler.textContent = 'Wie heißt der Film?'; return; }
+      if (!f.id && KU.teilen.beitrag(titel.value)) return KU.uiTeilen.fenster(titel.value);
       schliesse();
       const x = { art: 'film', titel: titel.value, jahr: Number(erschienen.value) || null, sorte: sorte.wert(), plan: plan.wert() ? jahr : f.plan === jahr ? null : f.plan || null, notiz: notiz.value.trim() };
       if (tag && tag.value) x.gesehen = tag.value;
@@ -51,6 +52,7 @@
   }
 
   function render(el) {
+    KU.uiTeilen.ausAdresse();
     const jahr = F().planJahr(app().heute()), g = F().geordnet(app().state, jahr), { gesehen, von } = g.stand;
     const fortschritt = von ? h('div', { class: 'film-stand' }, h('p', { class: 'leise' }, gesehen + ' von ' + von + ' gesehen'), h('div', { class: 'balken' }, h('div', { style: { width: gesehen / von * 100 + '%', background: 'var(--matcha)' } }))) : null;
     el.append(ui().kopf('Filme', h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Film')));

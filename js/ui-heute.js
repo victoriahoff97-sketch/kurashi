@@ -60,7 +60,7 @@
         h('button', Object.assign({ class: 'kreis-knopf klein', 'aria-label': 'Erledigt (lang drücken: nur ein bisschen)' }, druck(
           () => app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), KU.mini.optionen(st, tag, e.id))),
           () => { app.aendern(st => KU.reihe.unterErledigen(st, x.id, app.jetzt(), { mini: true })); melde('Ein bisschen zählt auch.'); }))),
-        h('span', {}, x.titel, x.link ? h('a', { class: 'link-pfeil', href: x.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, ' ↗') : null), wegKnopf(x, tag))),
+        h('span', {}, x.titel, x.link ? h('a', { class: 'link-pfeil', href: x.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, ' ↗') : null, KU.uiWanikani.marke(x)), wegKnopf(x, tag))),
       faellig.length > SICHTBAR && !alle.has(e.id) ? h('button', { class: 'link unter-mehr', onclick: () => { alle.add(e.id); app.zeichnen(); } }, '+ ' + (faellig.length - SICHTBAR) + ' weitere') : null,
       !faellig.length ? h('div', { class: 'unter leise' }, 'Für heute ist hier alles getan.') : null);
   }
@@ -160,7 +160,7 @@
       h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt' },
         erledigt ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); zurueck(e, tag); } }) : e.atmen ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); haken(e, tag, {}, true); } }) : {}), erledigt ? (warMini ? '·' : '✓') : e.verabredung ? '✓' : ''),
       h('div', { class: 'zeile-text' },
-        h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : erledigt ? null : KU.uiSeiten.zurKarte(e, halt)),
+        h('div', {}, text, e.link ? h('a', Object.assign({ class: 'link-pfeil', href: e.link, target: '_blank', rel: 'noopener', 'aria-label': 'Öffnen' }, halt), ' ↗') : erledigt ? null : KU.uiSeiten.zurKarte(e, halt), erledigt ? null : KU.uiWanikani.marke(e)),
         unter || (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) ? h('div', { class: 'unter' }, (erledigt && !schlicht(e) && !e.verabredung && wocheText(e, tag)) || unter) : null,
         hatKinder ? h('div', { class: 'unter' }, (erledigt ? 'zählt schon · ' : 'eine Sache genügt · ') + (istZu(e.id, tag) ? 'aufklappen ▾' : 'zuklappen ▴')) : null),
       erledigt || raeumt ? null : wegKnopf(e, tag), griff);
@@ -176,7 +176,7 @@
   function kleinerHaken(e, tag, erledigt, wohin) {
     const f = KU.tracker.farbe(KU.app.state, e), kurz = () => (raeumt ? wohin(e) : erledigt ? zurueck(e, tag) : haken(e, tag));
     return h('button', Object.assign({ class: 'kleiner-haken' + (erledigt ? ' an' : ''), 'aria-pressed': String(erledigt), 'data-id': e.id, 'data-fertig': erledigt, style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' } },
-      druck(kurz, erledigt || raeumt ? null : () => menue(e, tag, () => haken(e, tag, { mini: true }), true, () => wohin(e)))), h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, erledigt ? '✓' : ''), e.kurz || e.titel);
+      druck(kurz, erledigt || raeumt ? null : () => menue(e, tag, () => haken(e, tag, { mini: true }), true, () => wohin(e)))), h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, erledigt ? '✓' : ''), e.kurz || e.titel, erledigt ? null : KU.uiWanikani.marke(e));
   }
 
   // „Auch gemacht…“: alles nachtragen, was nicht (mehr) in der Reihe steht – Extras zählen voll

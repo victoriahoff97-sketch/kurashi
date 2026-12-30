@@ -2,7 +2,7 @@
 (function (root) {
   const KU = root.KU;
   const { h, oeffne, schliesse } = KU.dom;
-  const SEITEN = [['projekte', 'Projekte'], ['reisen', 'Reisen'], ['training', 'Training'], ['buecher', 'Bücher'], ['filme', 'Filme'], ['haushalt', 'Haushalt']];
+  const SEITEN = [['projekte', 'Projekte'], ['reisen', 'Reisen'], ['training', 'Training'], ['buecher', 'Bücher'], ['filme', 'Filme'], ['erleben', 'Erleben'], ['haushalt', 'Haushalt']];
   const breit = () => window.matchMedia('(min-width: 900px)').matches;
 
   // Am Handy gibt es für diese Seiten keinen eigenen Reiter, sie hängen an „Jahr“

@@ -447,6 +447,7 @@
     el.append(KU.uiTag.karteZeiten(), KU.uiRuhe.karteEinstellungen(), KU.uiTag.karteEinstellungen());
     const widget = KU.uiTag.widgetKarte();
     if (widget) el.append(widget);
+    el.append(KU.uiWanikani.karte());
     const extra = h('div', { class: 'karte' }, h('h3', {}, 'Konto und Daten'),
       h('a', { class: 'knopf', href: '#/anmelden' }, KU.wolke && KU.wolke.angemeldet && KU.wolke.angemeldet() ? 'Konto' : 'Anmelden'));
     if (KU.uiStartdaten) extra.append(' ', KU.uiStartdaten.knopf());
