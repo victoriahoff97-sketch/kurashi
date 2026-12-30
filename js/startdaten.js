@@ -26,7 +26,7 @@
     const s = daten().kopie(state);
     const wieder = new Set([...(datei.ziele || []).map(z => schl(z, 'ziel')), ...(datei.eintraege || []).map(e => schl(e, e.art)), ...(datei.stuecke || []).map(x => schl(x, x.art))].map(kennung));
     const weg = x => Object.assign(x, { aktiv: false, schluessel: null, verworfen: true, geaendert: ms });
-    const fest = /^start-(skincare|keine-suessigkeiten|grundordnung)$/; // legt fest.js neu an
+    const fest = /^start-(skincare|keine-suessigkeiten|grundordnung|schritte)$/; // legt fest.js neu an
     s.eintraege = s.eintraege.filter(e => !wieder.has(e.id) && !fest.test(e.id)).map(weg);
     s.ziele = s.ziele.filter(z => !wieder.has(z.id)).map(weg);
     s.stuecke = (s.stuecke || []).filter(x => !wieder.has(x.id)).map(x => (/^lr-/.test(x.id) ? x : Object.assign(x, { geloescht: true, geaendert: ms }, x.art === 'bild' ? { daten: '' } : {})));

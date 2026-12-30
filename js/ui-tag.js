@@ -39,7 +39,7 @@
   }
 
   // --- Kleine Haken ---
-  const kleineHaken = tag => KU.kleines.liste(app().state, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde);
+  const kleineHaken = tag => KU.kleines.liste(app().state, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde).filter(x => x.id !== 'wasser'); // Wasser hat seinen Zähler (ui-wasser.js)
   function kleineReihe(tag, zeit) {
     const liste = kleineHaken(tag).filter(x => x.zeit === zeit);
     if (!liste.length) return null;

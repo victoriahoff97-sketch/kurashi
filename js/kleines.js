@@ -1,4 +1,4 @@
-// Kleine Haken im Tag: Wasser, Vitamin D, Tageslichtlampe und was man selbst dazulegt. Ohne Ziel und ohne Zählen.
+// Kleine Haken im Tag: Wasser, Vitamin D, Tageslichtlampe und was man selbst dazulegt. Ohne Ziel und ohne Zählen; nur Wasser zählt Gläser (wasser.js).
 // Sie sind keine Einträge, damit sie nirgends sonst auftauchen (auch nicht auf Geräten mit einer älteren Version).
 // tage[tag].kleines = {wasser: {an, am}}
 // einstellungen.kleineHaken = {am, liste: [{id, name, zeit: 'morgen' | 'tag' | 'abend', wann: 'immer' | 'winter' | 'lampe'}]}
@@ -58,6 +58,7 @@
     if (!alle(state).some(x => x.id === id)) return state;
     const s = mod('daten').kopie(state);
     const t = mod('ruhe').tagHolen(s, tag);
+    if (id === 'wasser') { const n = mod('wasser').glaeser(state, tag); return mod('wasser').setzen(state, tag, wert ? Math.max(1, n) : n - 1, jetzt); } // aus dem Widget: ein Glas
     t.kleines = Object.assign({}, t.kleines, { [id]: { an: !!wert, am: jetzt.getTime() } });
     t.geaendert = jetzt.getTime();
     return s;

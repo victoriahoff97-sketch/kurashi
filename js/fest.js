@@ -6,6 +6,7 @@
 // - Reisen gehören zu ihrem Schritt im Jahresziel; ohne das stünden sie doppelt da
 // - Titelbilder der Reisen: passendere statt der mitgelieferten; selbst ausgesuchte bleiben
 // - Ab 2027 jeden Tag „Keine Süßigkeiten“, abends und im Tagesabschluss
+// - Jeden Tag „10.000 Schritte“, ebenso
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
@@ -42,6 +43,14 @@
     if (!state.einstellungen.bereiche.length || state.eintraege.some(e => e.id === SUESSES || (e.aktiv && /keine süßigkeiten/i.test(e.titel)))) return state;
     const s = mod('daten').kopie(state);
     s.eintraege.push(gewohnheit({ id: SUESSES, titel: 'Keine Süßigkeiten', bereich: bereich(state, /süß|schoko/i) || bereich(state, /gesund|sport/i), ab: '2027-01-01' }));
+    return s;
+  }
+
+  const SCHRITTE = 'start-schritte';
+  function schritteAnlegen(state) {
+    if (!state.einstellungen.bereiche.length || state.eintraege.some(e => e.id === SCHRITTE || (e.aktiv && e.art === 'gewohnheit' && /10[.\s]?000\s*schritte/i.test(e.titel)))) return state;
+    const s = mod('daten').kopie(state);
+    s.eintraege.push(gewohnheit({ id: SCHRITTE, titel: '10.000 Schritte', bereich: bereich(state, /gesund|sport|körper/i), erstellt: '2026-12-30', geaendert: Date.UTC(2026, 11, 30) }));
     return s;
   }
 
@@ -88,7 +97,7 @@
     return s;
   }
 
-  const pflegen = (state, jetzt) => reisebilder(reisenVerbinden(grundordnung(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt))))));
+  const pflegen = (state, jetzt) => reisebilder(reisenVerbinden(grundordnung(schritteAnlegen(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt)))))));
 
   // Tägliches für den Abend, im Tagesabschluss immer zum Antippen: [{eintrag, an}], auch wenn es wegen der Batterie heute ruht
   function amAbend(state, tag) {

@@ -1152,3 +1152,44 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .fenster .gr-zeile input[type="date"] { flex: 0 0 150px; width: 150px; }
 .gr-frage .wahl-chips { flex: 0 0 auto; flex-wrap: nowrap; }
 @media (max-width: 480px) { .gr-fertig { flex-wrap: wrap; } .fenster .gr-fertig input[type="date"] { margin-left: 48px; } .gr-fertig .gr-text { flex-basis: calc(100% - 48px); } }
+
+/* Wasserzähler: ein Glas mit Seerose (ui-wasser.js) */
+:root { --wasser-hell: #86d0c6; --wasser-tief: #1f6568; --glas: rgba(242, 236, 220, .07); --glas-rand: rgba(242, 236, 220, .5); }
+:root[data-aussehen="hell"] { --wasser-hell: #7cc9c2; --wasser-tief: #2c8583; --glas: rgba(255, 255, 255, .5); --glas-rand: rgba(18, 48, 43, .38); }
+.wasser-karte { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 0 14px; padding: 10px 14px; border-radius: 20px; }
+.glas { all: unset; cursor: pointer; display: block; border-radius: 12px; }
+.glas:focus-visible { outline: 2px solid var(--thema); outline-offset: 3px; }
+.glas svg { display: block; width: 100%; height: auto; overflow: visible; }
+.glas-stand { transform: translateY(var(--stand)); transition: transform 1.1s cubic-bezier(.3, .9, .3, 1); }
+.glas-welle { fill: url(#glas-wasser); animation: glas-welle 7s linear infinite; }
+.glas-welle.hinten { opacity: .45; animation-duration: 11s; animation-direction: reverse; }
+.glas.leer .glas-rose, .glas.leer .glas-welle { opacity: 0; }
+.glas-rose { transition: opacity .6s; }
+.glas:active svg { transform: scale(.97); }
+@keyframes glas-welle { to { transform: translateX(60px); } }
+.wasser-text { display: grid; gap: 1px; min-width: 0; }
+.wasser-name { display: none; }
+.wasser-zahl { all: unset; cursor: pointer; justify-self: start; font-size: 15px; color: var(--ink-2); }
+.wasser-zahl strong { font-family: var(--font-titel); font-weight: 400; font-size: 25px; line-height: 1.1; color: var(--ink); }
+.wasser-satz { font-size: 13.5px; line-height: 1.35; color: var(--muted); }
+.wasser-woche { display: none; }
+.wasser-knoepfe { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; }
+.wasser-knoepfe .haupt { min-width: 48px; min-height: 48px; padding: 0; border-radius: 99px; font-size: 20px; }
+.wasser-knoepfe .haupt span { display: none; }
+.wasser-knoepfe .rund { width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; font-size: 18px; color: var(--muted); }
+@media (min-width: 900px) {
+  .wasser-karte { grid-template-columns: 112px minmax(0, 1fr); gap: 10px 20px; padding: 18px 18px 16px; }
+  .glas { grid-row: 1 / span 2; }
+  .wasser-name { display: block; font-family: var(--font-titel); font-size: 20px; line-height: 1.2; color: var(--ink); }
+  .wasser-zahl { font-size: 15.5px; } .wasser-zahl strong { font-size: 34px; }
+  .wasser-woche { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-top: 12px; max-width: 220px; }
+  .wasser-woche span { display: grid; justify-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+  .wasser-woche .heute { color: var(--ink); font-weight: 600; }
+  .wasser-woche i { position: relative; overflow: hidden; width: 100%; max-width: 15px; height: 22px; border-radius: 3px 3px 6px 6px; background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  .wasser-woche i::after { content: ""; position: absolute; inset: auto 0 0; height: var(--a); background: var(--wasser-tief); }
+  .wasser-woche .voll i::after { background: var(--wasser-hell); }
+  .wasser-knoepfe { align-self: end; justify-content: flex-end; }
+  .wasser-knoepfe .haupt { min-height: 44px; padding: 0 18px; font-size: 15px; }
+  .wasser-knoepfe .haupt span { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) { .glas-welle { animation: none; } .glas-stand { transition: none; } }

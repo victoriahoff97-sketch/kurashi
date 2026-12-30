@@ -239,7 +239,7 @@
 
   // Die Kästchen: wo sie stehen, merkt sich jedes Gerät selbst (kaesten.js)
   const breit = () => root.matchMedia('(min-width: 900px)').matches;
-  const NAMEN = { hinweise: 'Hinweise', tag: 'Dein Tag', termine: 'Termine', morgens: 'Morgens', mittags: 'Gewohnheiten', abends: 'Abends', aktionen: 'Eintragen', akku: 'Batterie', packen: 'Bereitlegen', zettel: 'Feierabend-Zettel', atmen: 'Atmen', monat: 'Monatsziele', bewerbung: 'Bewerbung', mehr: 'Nachtragen und Deine Tage', widget: 'Widget', ritual: 'Tag abschließen' };
+  const NAMEN = { hinweise: 'Hinweise', tag: 'Dein Tag', termine: 'Termine', morgens: 'Morgens', mittags: 'Gewohnheiten', abends: 'Abends', aktionen: 'Eintragen', akku: 'Batterie', wasser: 'Wasser', packen: 'Bereitlegen', zettel: 'Feierabend-Zettel', atmen: 'Atmen', monat: 'Monatsziele', bewerbung: 'Bewerbung', mehr: 'Nachtragen und Deine Tage', widget: 'Widget', ritual: 'Tag abschließen' };
   const SPALTEN = ['links', 'mitte', 'rechts'];
   function kasten(id, inhalt) {
     const setze = alles => { KU.kaesten.merken(alles); KU.app.zeichnen(); };
@@ -408,6 +408,7 @@
       h('button', { class: 'knopf rund haupt', 'aria-label': 'Kopf leeren', onclick: () => KU.uiKopf.oeffnen() }, '＋'))));
 
     if (breit()) teile.akku = KU.uiTag.akku(tag);
+    if (!neuesGeraet) teile.wasser = KU.uiWasser.karte(tag);
     teile.packen = KU.uiTag.packKarte(tag);
     if (!neuesGeraet) teile.zettel = KU.uiTag.zettel(tag);
     if (breit()) teile.atmen = KU.uiAtem.kachel(tag);
