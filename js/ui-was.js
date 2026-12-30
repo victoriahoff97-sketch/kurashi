@@ -22,12 +22,15 @@
     bewerten(x);
   }
 
+  // Wo es läuft: ein kleines Zeichen je Dienst unten auf dem Plakat
+  const dienste = x => { const l = KU.streaming.zeichen(x); return l.length ? h('span', { class: 'dienste' }, l.map(([, name, bild]) => h('span', { role: 'img', 'aria-label': 'Läuft bei ' + name, title: name, html: bild }))) : null; };
+
   // Bild und Name öffnen das Fenster, der Kreis hakt ab
   function kachel(x, oeffnen) {
     const f = W().fertig(x);
     return h('div', { class: 'plan-kachel' },
       h('button', { class: 'plan-buch' + (f ? ' gelesen' : ''), 'aria-label': x.titel + (f ? ', gemacht' : ''), onclick: () => oeffnen(x) },
-        h('span', { class: 'plan-bild' }, KU.uiCover.cover(x), f ? h('span', { class: 'plan-haken' }, '✓') : null), h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, x.titel), sterne(f && x.sterne))),
+        h('span', { class: 'plan-bild' }, KU.uiCover.cover(x), dienste(x), f ? h('span', { class: 'plan-haken' }, '✓') : null), h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, x.titel), sterne(f && x.sterne))),
       f ? null : h('button', { class: 'plan-kreis', 'aria-label': 'Abhaken: ' + x.titel, onclick: () => abhaken(x) }, h('span', { 'aria-hidden': 'true' })));
   }
 
@@ -53,7 +56,7 @@
     const zeigen = () => {
       const l = W().vorschlaege(app().state, { wo: w.wo, runde: w.runde, salz: w.wer }, app().heute());
       ort.replaceChildren(ui().chips(W().WER, x => x === w.wer, x => { w.wer = x; w.runde = 0; zeigen(); }), ui().chips(W().WO, x => x === w.wo, x => { w.wo = x; w.runde = 0; zeigen(); }),
-        l.length ? h('div', { class: 'was-drei' }, l.map(x => h('button', { class: 'was-idee', onclick: () => planen(x, w) }, h('span', { class: 'was-bild' }, KU.uiCover.cover(x)), h('strong', {}, x.titel), h('small', {}, x.wo || ARTNAME[W().sorte(x)]))))
+        l.length ? h('div', { class: 'was-drei' }, l.map(x => h('button', { class: 'was-idee', onclick: () => planen(x, w) }, h('span', { class: 'was-bild' }, KU.uiCover.cover(x), dienste(x)), h('strong', {}, x.titel), h('small', {}, x.wo || ARTNAME[W().sorte(x)]))))
           : h('p', { class: 'leise' }, 'Dafür ist noch nichts gesammelt.'),
         h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Schließen'), l.length === 3 ? h('button', { class: 'knopf haupt', onclick: () => { w.runde++; zeigen(); } }, 'Andere zeigen') : null));
     };

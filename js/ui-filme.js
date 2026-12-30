@@ -10,6 +10,13 @@
   const SORTEN = [['film', 'Film'], ['serie', 'Serie'], ['kurz', 'Kurzfilm']];
   const zusatz = f => [f.original && f.original !== f.titel ? f.original : null, f.jahr || null, f.sorte === 'film' || !f.sorte ? null : (SORTEN.find(x => x[0] === f.sorte) || [])[1]].filter(Boolean).join(' · ');
 
+  // Was die vier Dienste nicht abdecken, und wie frisch die Angabe ist
+  function wo(f) {
+    const saetze = [(f.streamAuch || []).length ? 'Auch bei ' + f.streamAuch.join(', ') + '.' : null, (f.leihen || []).length ? 'Zum Leihen bei ' + f.leihen.join(' und ') + '.' : null, f.streamStand ? 'Stand ' + KU.zeit.datumLang(f.streamStand) + ' ' + f.streamStand.slice(0, 4) + '.' : null].filter(Boolean);
+    const link = (f.streamLink || '').startsWith('https://www.justwatch.com/') ? h('a', { class: 'link', href: f.streamLink, target: '_blank', rel: 'noopener noreferrer' }, 'Aktuell nachsehen') : null;
+    return saetze.length || link ? h('p', { class: 'leise' }, saetze.join(' '), link ? [' ', link] : null) : null;
+  }
+
   function abhaken(f) {
     schliesse();
     aendern((st, j) => KU.was.abhaken(st, f.id, app().heute(), j));
@@ -21,6 +28,7 @@
     const titel = h('input', { type: 'text', value: f.titel || '', placeholder: f.id ? 'Titel' : 'Titel oder Link von Instagram' }), erschienen = h('input', { type: 'number', inputmode: 'numeric', value: f.jahr || '' });
     const sorte = ui().wahlFeld(SORTEN, f.sorte || 'film'), plan = ui().wahlFeld([[true, jahr + ' ansehen'], [false, 'Irgendwann']], f.id ? f.plan === jahr : true);
     const tag = f.gesehen ? h('input', { type: 'date', value: f.gesehen, max: app().heute() }) : null, notiz = h('textarea', { rows: '2', placeholder: f.gesehen ? 'Wie war er?' : '' }, f.notiz || '');
+    const vorher = f.stream || [], laeuft = ui().wahlFeld(KU.streaming.DIENSTE.map(d => [d[0], d[1]]), vorher, true);
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const ok = () => {
       if (!titel.value.trim()) { fehler.textContent = 'Wie heißt der Film?'; return; }
@@ -28,6 +36,7 @@
       schliesse();
       const x = { art: 'film', titel: titel.value, jahr: Number(erschienen.value) || null, sorte: sorte.wert(), plan: plan.wert() ? jahr : f.plan === jahr ? null : f.plan || null, notiz: notiz.value.trim() };
       if (tag && tag.value) x.gesehen = tag.value;
+      if ([...laeuft.wert()].sort().join() !== [...vorher].sort().join()) Object.assign(x, { stream: laeuft.wert(), streamStand: app().heute() });
       if (f.id) x.id = f.id;
       aendern((st, j) => KU.stuecke.speichern(st, x, j).state);
     };
@@ -35,7 +44,7 @@
     oeffne([
       f.id ? h('div', { class: 'buch-kopf' }, h('div', { class: 'buch-kopf-bild' }, KU.uiCover.cover(f)), h('div', {}, zusatz(f) ? h('p', { class: 'leise' }, zusatz(f)) : null, f.hinweis ? h('p', { class: 'leise' }, f.hinweis) : null, link)) : null,
       f.id ? h('div', { class: 'buch-wege' }, f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => { schliesse(); aendern((st, j) => KU.was.abhaken(st, f.id, null, j)); } }, 'Doch noch nicht gesehen') : h('button', { class: 'knopf haupt', type: 'button', onclick: () => abhaken(f) }, 'Gesehen'), f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => KU.uiWas.bewerten(f) }, f.sterne ? '★'.repeat(f.sterne) : 'Sterne geben') : null) : null,
-      h('div', { 'data-ruhig': !!f.id }), ui().feld('Titel', titel), h('div', { class: 'feld' }, plan.el), h('div', { class: 'feld' }, sorte.el),
+      h('div', { 'data-ruhig': !!f.id }), ui().feld('Titel', titel), h('div', { class: 'feld' }, plan.el), h('div', { class: 'feld' }, sorte.el), h('div', { class: 'feld' }, h('span', {}, 'Im Abo bei'), laeuft.el, wo(f)),
       h('div', { class: 'feld-reihe' }, ui().feld('Erschienen', erschienen), tag ? ui().feld('Gesehen am', tag) : null), ui().feld('Notiz', notiz), fehler,
       ui().knoepfe('Speichern', ok, f.id ? h('button', { class: 'link', type: 'button', onclick: () => ui().sicher('„' + f.titel + '“ löschen?', 'Löschen', () => aendern((st, j) => KU.stuecke.loeschen(st, f.id, j))) }, 'Löschen') : null)], f.id ? f.titel : 'Neuer Film');
   }

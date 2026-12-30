@@ -8,6 +8,7 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
   const mod = () => (inNode ? require('./stuecke.js') : root.KU.stuecke);
+  const streaming = () => (inNode ? require('./streaming.js') : root.KU.streaming);
   const monatsziele = () => (inNode ? require('./monatsziele.js') : root.KU.monatsziele);
 
   const liste = (x, name) => {
@@ -140,7 +141,8 @@
       const id = 'start-' + schl(x, x.art);
       const schonDa = (s.stuecke || []).find(y => y.id === id);
       if (schonDa && !schonDa.geloescht && x.liste && (x.listeFassung || 1) > (schonDa.listeFassung || 1)) s = mod().speichern(s, { id, liste: listeErneuern(schonDa.liste || [], x), listeFassung: x.listeFassung, farben: x.farben || null, notiz: schonDa.notiz === x.notizAlt ? x.notiz : schonDa.notiz }, jetzt).state;
-      if (schonDa) continue;
+      if (schonDa && !schonDa.geloescht && x.art === 'film' && streaming().neuer(schonDa, x)) s = mod().speichern(s, Object.assign({ id }, streaming().angaben(x)), jetzt).state;
+      if (schonDa || x.nurWennDa) continue;
       const f = Object.assign({}, x, { id });
       delete f.schluessel; delete f.eintrag; delete f.listeAlt; delete f.notizAlt;
       if (x.workout) f.workout = 'start-' + x.workout;
