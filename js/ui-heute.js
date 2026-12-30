@@ -427,6 +427,7 @@
         h('button', { class: 'pille', title: 'Was du sonst noch gemacht hast', onclick: () => auchGemacht(tag) }, ico(PLUS), 'Nachtragen'),
         h('button', { class: 'pille', title: 'Homeoffice, Büro, feste Zeiten: was an welchem Tag ansteht', onclick: () => KU.uiWoche.deineTage() }, ico(TAG), 'Deine Tage'));
     teile.widget = KU.uiTag.widgetKnopf();
+    if (!neuesGeraet) KU.uiTag.widgetFragen();
     const ritual = h('a', { class: 'abend-karte' + (stunde >= 18 || stunde < 4 ? ' abends' : ''), href: '#/abend' },
         h('span', { class: 'abend-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + MOND + '</svg>' }),
         h('span', { class: 'abend-text' }, h('strong', {}, 'Tag abschließen'), h('span', {}, 'Kopf leeren · ' + voll + ' von ' + kreise.length + ' Bereichen')),

@@ -22,7 +22,7 @@
     const karten = [['termin', offen.filter(e => e.verabredung)], ...mod('tagesplan').bloecke(s, tag, offen).map(b => [b.id, [...b.liste.filter(e => !mod('tagesplan').muss(s, e)), ...b.liste.filter(e => mod('tagesplan').muss(s, e))]])]
       .flatMap(([zeit, liste]) => liste.map(e => Object.assign(karte(s, e, tag), { zeit })));
     const t = { beginn: mod('tagesplan').beginn(s, tag), karten, frosch: (offen.find(e => e.frosch) || {}).id || null };
-    if (mod('kleines').alle(state).some(x => x.id === 'wasser')) t.wasser = mod('kleines').an(state, tag, 'wasser');
+    if (mod('kleines').alle(state).some(x => x.id === 'wasser')) Object.assign(t, { wasser: mod('kleines').an(state, tag, 'wasser'), glaeser: mod('wasser').glaeser(state, tag), glasziel: mod('wasser').ziel(state) });
     return t;
   }
 
@@ -34,7 +34,7 @@
     return { erstellt: jetzt.getTime(), tage };
   }
 
-  // Aktionen: {typ:'erledigt', eintragId, tag, zeit} | {typ:'klein', id, an, zeit} | {typ:'notiz', text, zeit}; zeit in Millisekunden.
+  // Aktionen: {typ:'erledigt', eintragId, tag, zeit} | {typ:'klein', id, an, glas?, zeit} (glas: so viele Gläser dazu) | {typ:'notiz', text, zeit}; zeit in Millisekunden.
   function anwenden(state, aktionen, jetzt) {
     if (!Array.isArray(aktionen)) return state;
     let s = state;
@@ -47,7 +47,8 @@
         const tag = mod('zeit').tagUndStunde(wann).tag;
         s = mod('daten').erledigen(s, e.id, wann, mod('mini').optionen(s, tag, e.id));
       } else if (a.typ === 'klein') {
-        s = mod('kleines').setzen(s, mod('zeit').tagUndStunde(wann).tag, a.id, a.an, wann);
+        const tag = mod('zeit').tagUndStunde(wann).tag;
+        s = a.id === 'wasser' && a.glas > 0 ? mod('wasser').dazu(s, tag, a.glas, wann) : mod('kleines').setzen(s, tag, a.id, a.an, wann);
       } else if (a.typ === 'notiz') {
         const text = String(a.text || '').trim();
         if (!text) continue;

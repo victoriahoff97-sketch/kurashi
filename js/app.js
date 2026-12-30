@@ -82,6 +82,16 @@
     }
   }
 
+  // Ein zufälliger Name für dieses Gerät, nur zum Zählen der Gläser (wasser.js)
+  function geraet() {
+    try {
+      const o = KU.ablage.ort();
+      let id = o.getItem('kurashi-geraet');
+      if (!id) { id = KU.daten.neueId(); o.setItem('kurashi-geraet', id); }
+      return id;
+    } catch (e) { return KU.daten.neueId(); }
+  }
+
   // Dunkel oder hell: gilt nur für dieses Gerät, deshalb nicht im Zustand
   const AUSSEHEN = 'kurashi-aussehen';
   function aussehen() {
@@ -127,6 +137,7 @@
   }
 
   function start() {
+    KU.wasser.geraetSetzen(geraet());
     state = gepflegt(laden());
     letzterTag = heute();
     aussehenZeigen();

@@ -1,5 +1,6 @@
 // Wasserzähler: Gläser am Tag. Er baut auf dem kleinen Haken „Wasser“ auf (kleines.js) und steht in derselben Zeile:
 // tage[tag].kleines.wasser = {an, n, am}. Das Widget und ältere Versionen kennen nur an: das heißt „mindestens ein Glas“.
+// Dazu je = {gerät: {n, am}}: jedes Gerät zählt seine eigenen Gläser, damit beim Abgleich keins verloren geht (abgleich.js).
 // einstellungen.wasserziel = Gläser am Tag. Wer „Wasser“ unter Kleine Haken löscht, hat auch keinen Zähler.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -15,10 +16,16 @@
     return !w || !w.an ? 0 : Math.max(1, Math.round(Number(w.n)) || 1);
   }
 
+  let geraet = 'hier';
+  const geraetSetzen = id => { geraet = id; };
+
   function setzen(state, tag, n, jetzt) {
     if (!da(state)) return state;
     const s = mod('daten').kopie(state), t = mod('ruhe').tagHolen(s, tag), neu = Math.min(MEHR, Math.max(0, n));
-    t.kleines = Object.assign({}, t.kleines, { wasser: { an: neu > 0, n: neu, am: jetzt.getTime() } });
+    const am = jetzt.getTime(), bisher = glaeser(state, tag), alt = (t.kleines || {}).wasser || {};
+    const je = Object.assign({}, alt.je || (bisher ? { vorher: { n: bisher, am: alt.am || 0 } } : {}));
+    je[geraet] = { n: ((je[geraet] || {}).n || 0) + neu - bisher, am };
+    t.kleines = Object.assign({}, t.kleines, { wasser: { an: neu > 0, n: neu, am, je } });
     t.geaendert = jetzt.getTime();
     return s;
   }
@@ -37,7 +44,7 @@
   // Die letzten sieben Tage, heute zuletzt: [{tag, n, geschafft}]
   const woche = (state, tag) => Array.from({ length: 7 }, (_, i) => { const t = mod('zeit').plusTage(tag, i - 6), n = glaeser(state, t); return { tag: t, n, geschafft: n >= ziel(state) }; });
 
-  const api = { ZIELE, da, ziel, glaeser, setzen, dazu, zielSetzen, bisJetzt, liter, woche };
+  const api = { geraetSetzen, ZIELE, da, ziel, glaeser, setzen, dazu, zielSetzen, bisJetzt, liter, woche };
   root.KU = root.KU || {};
   root.KU.wasser = api;
   if (inNode) module.exports = api;

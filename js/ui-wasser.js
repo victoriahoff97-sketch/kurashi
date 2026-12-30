@@ -52,5 +52,5 @@
         n ? h('button', { class: 'knopf rund', 'aria-label': 'Ein Glas weniger', onclick: () => um(-1) }, '−') : null));
   }
 
-  root.KU.uiWasser = { karte };
+  root.KU.uiWasser = { karte, glas, OBEN, UNTEN }; // glas: auch für die Bilder des Widgets (tools/widget-glas.html)
 })(typeof globalThis !== 'undefined' ? globalThis : this);

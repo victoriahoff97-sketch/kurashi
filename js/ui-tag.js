@@ -136,9 +136,27 @@
     return h('button', { class: 'pille', onclick: widgetFenster }, 'Widget auf den Startbildschirm');
   }
 
+  // Einmal von selbst fragen, sobald das Gerät angemeldet ist; danach bleibt der Knopf
+  const GEFRAGT = 'kurashi-widget-gefragt';
+  let gefragt = false;
+  function widgetFragen() {
+    if (gefragt || KU.ablage.widgetStand() !== 'fehlt') return;
+    try { if (KU.ablage.ort().getItem(GEFRAGT)) { gefragt = true; return; } } catch (e) { return; }
+    gefragt = true;
+    setTimeout(() => {
+      if (document.hidden || document.querySelector('.fenster-hg')) { gefragt = false; return; }
+      try { KU.ablage.ort().setItem(GEFRAGT, '1'); } catch (e) { /* dann fragt es beim nächsten Start noch einmal */ }
+      oeffne([h('p', {}, 'Dann siehst du ohne Öffnen, was dran ist, hakst direkt ab und zählst dein Wasser.'),
+        h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf haupt', onclick: () => { schliesse(); widgetFenster(); } }, 'Ja, gern'), h('button', { class: 'knopf', onclick: schliesse }, 'Nein danke'))],
+      'Kurashi auf den Startbildschirm?');
+    }, 900);
+  }
+
   function widgetKarte() {
     const stand = KU.ablage.widgetStand();
-    if (!stand) return null;
+    // Im Browser auf dem Handy: sagen, woher das Widget kommt
+    if (!stand) return KU.ablage.istAndroid() || !/Android/.test(navigator.userAgent) ? null : h('div', { class: 'karte' }, h('h3', {}, 'Widget'),
+      h('p', { class: 'leise' }, 'Das Widget gibt es nur in der Android-App. Dort meldest du dich mit demselben Konto an.'), h('a', { class: 'knopf', href: 'kurashi.apk' }, 'Android-App laden'));
     return h('div', { class: 'karte' }, h('h3', {}, 'Widget'), stand === 'liegt'
       ? h('p', { class: 'leise' }, 'Liegt auf deinem Startbildschirm.')
       : h('button', { class: 'knopf', onclick: widgetFenster }, 'Widget auf den Startbildschirm'));
@@ -187,5 +205,5 @@
         h('button', { class: 'knopf haupt', onclick: () => { const t = feld.value.split('\n'); schliesse(); app().aendern(s => KU.packen.setzen(s, t, app().jetzt())); } }, 'Speichern'))], 'Packliste');
   }
 
-  root.KU.uiTag = { zettel, kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetKarte, batterieZeichen, akku, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
+  root.KU.uiTag = { zettel, kleineHaken, ring, karteAussehen, karteZeiten, widgetKnopf, widgetFragen, widgetKarte, batterieZeichen, akku, batterieFenster, kleineReihe, karteEinstellungen, monatsziele, packKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

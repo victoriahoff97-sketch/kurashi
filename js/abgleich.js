@@ -11,6 +11,15 @@
 
   const ohneBereiche = e => !(e.bereiche || []).length;
 
+  // Gläser zählt jedes Gerät für sich; zusammen ergeben sie den Tag. Ohne diese Angabe (ältere Version, alles gelöscht) gilt der neuere Stand
+  function wasserZusammen(x, y, spaeter) {
+    if (!x || !y || !x.je || !y.je) return spaeter(x, y);
+    const je = {};
+    for (const g of Object.keys(Object.assign({}, x.je, y.je)).sort()) je[g] = spaeter(x.je[g], y.je[g]);
+    const n = Math.max(0, Object.values(je).reduce((s, g) => s + g.n, 0));
+    return { an: n > 0, n, am: Math.max(x.am || 0, y.am || 0), je };
+  }
+
   function tagZusammen(a, b) {
     // Alles neu eingelesen (startdaten.js): was ein Gerät an dem Tag noch von vorher weiß, gilt nicht mehr
     if ((a.neuanfang || 0) !== (b.neuanfang || 0)) return (a.neuanfang || 0) > (b.neuanfang || 0) ? a : b;
@@ -35,7 +44,10 @@
     const festes = spaeter(a.festes, b.festes);
     if (festes) basis.festes = festes;
     const kleines = {};
-    for (const id of Object.keys(Object.assign({}, a.kleines, b.kleines)).sort()) kleines[id] = spaeter((a.kleines || {})[id], (b.kleines || {})[id]);
+    for (const id of Object.keys(Object.assign({}, a.kleines, b.kleines)).sort()) {
+      const x = (a.kleines || {})[id], y = (b.kleines || {})[id];
+      kleines[id] = id === 'wasser' ? wasserZusammen(x, y, spaeter) : spaeter(x, y);
+    }
     if (Object.keys(kleines).length) basis.kleines = kleines;
     // Weicht das Ergebnis vom neueren Stand ab, ist es selbst neu: sonst lädt es niemand hoch
     const n = neuer(a, b);
