@@ -448,11 +448,14 @@
     const widget = KU.uiTag.widgetKarte();
     if (widget) el.append(widget);
     el.append(KU.uiWanikani.karte());
+    const gesundheit = KU.uiGesundheit.karte();
+    if (gesundheit) el.append(gesundheit);
     const extra = h('div', { class: 'karte' }, h('h3', {}, 'Konto und Daten'),
       h('a', { class: 'knopf', href: '#/anmelden' }, KU.wolke && KU.wolke.angemeldet && KU.wolke.angemeldet() ? 'Konto' : 'Anmelden'));
     if (KU.uiStartdaten) extra.append(' ', KU.uiStartdaten.knopf());
     extra.append(neustartZeile(s));
     el.append(extra);
+    if (KU.uiSicherung) el.append(KU.uiSicherung.karte());
     if (!root.matchMedia('(min-width: 900px)').matches) zuklappen(el);
     if (/[?&]neu/.test(location.hash)) { history.replaceState(null, '', '#/eintraege'); KU.uiKopf.oeffnen(); }
   }

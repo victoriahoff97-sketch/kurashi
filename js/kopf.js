@@ -68,18 +68,24 @@
     .map(z => z.trim().replace(/^(?:[-*•–]|\[ ?\]|\d{1,2}[.)](?!\s*(?:\d|januar|februar|märz|april|mai|juni|juli|august|september|oktober|november|dezember)))\s+/i, '').trim())
     .filter(Boolean).map(z => zeile(z, heute));
 
-  // dazu: Felder für alle, etwa der Bereich
-  function ablegen(state, text, dazu, jetzt) {
+  // Wohin eine Zeile gehört: Reise oder Projekt, das passendste zuerst
+  const orte = (state, x, heute) => mod('zuordnen').erlaubt(x, mod('zuordnen').passend(state, x.titel, heute));
+
+  // dazu: Felder für alle, etwa der Bereich; ziele: je Zeile ein Ort oder null, ohne Angabe entscheidet orte
+  function ablegen(state, text, dazu, jetzt, ziele) {
     const heute = mod('zeit').tagUndStunde(jetzt).tag;
     const liste = lesen(text, heute);
     let s = state;
-    for (const x of liste) {
+    const bei = [];
+    for (const [i, x] of liste.entries()) {
+      const ziel = ziele ? ziele[i] : orte(s, x, heute)[0];
+      if (ziel) { s = mod('zuordnen').ablegen(s, x, ziel, jetzt); bei.push(ziel.name); continue; }
       s = mod('daten').eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: x.titel, termin: x.termin }, x.uhrzeit ? { verabredung: true, pflicht: false, uhrzeit: x.uhrzeit } : x.frist ? { frist: true, vorlauf: mod('daten').FRIST_VORLAUF } : {}, dazu), jetzt).state;
     }
-    return { state: s, anzahl: liste.length, heute: liste.filter(x => x.termin === heute).length };
+    return { state: s, anzahl: liste.length, heute: liste.filter(x => x.termin === heute).length, bei };
   }
 
-  const api = { lesen, ablegen };
+  const api = { lesen, orte, ablegen };
   root.KU = root.KU || {};
   root.KU.kopf = api;
   if (inNode) module.exports = api;

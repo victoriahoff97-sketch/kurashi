@@ -56,8 +56,9 @@
     return da.find(e => e.schluessel === 'wk-reviews') || da.find(e => /review/i.test(e.titel)) || da[0] || null;
   }
 
-  // Nach einem Neuanfang (startdaten.js) sind alle Haken gelöscht. Das hat niemand von Hand zurückgenommen
-  const neuanfang = state => Math.max(0, ...Object.values(state.tage).map(t => t.neuanfang || 0));
+  // Nach einem Neuanfang (startdaten.js) sind alle Haken gelöscht. Das hat niemand von Hand zurückgenommen.
+  // Ein zurückgeholter Tag merkt sich seinen echten Neuanfang (sicherung.js)
+  const neuanfang = state => Math.max(0, ...Object.values(state.tage).map(t => (t.zurueck !== undefined ? t.zurueck : t.neuanfang || 0)));
   const angefasst = (state, id, tag) => { const ab = neuanfang(state); return state.erledigt.some(x => x.eintragId === id && (!tag || x.tag === tag) && (!x.geloescht || (x.geaendert || 0) > ab)); };
 
   // „Level 22 fertig“ ist geschafft, wenn Level 23 läuft; ein Schritt „Level 22“ schon mit Level 22
@@ -106,7 +107,7 @@
     return { state: s, schritte: neu.map(e => e.titel), gewohnheit: g ? g.titel : null };
   }
 
-  const api = { ABSTAND, schluesselOk, lesen, offen, tagesbeginn, gemacht, geschafft, reichtKlein, gewohnheit, schritte, erreicht, hakenFehlt, anwenden };
+  const api = { ABSTAND, schluesselOk, lesen, offen, tagesbeginn, gemacht, geschafft, reichtKlein, gewohnheit, schritte, erreicht, hakenFehlt, anwenden, abhaken, angefasst, neuanfang };
   root.KU = root.KU || {};
   root.KU.wanikani = api;
   if (inNode) module.exports = api;

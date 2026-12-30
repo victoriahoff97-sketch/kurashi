@@ -17,6 +17,8 @@
     const s = KU.app.state;
     const t = KU.training.uebungen(s).length && KU.training.gewohnheit(s);
     const ziel = t && (t.id === e.id || KU.training.workouts(s).some(w => w.hakt && w.hakt === e.schluessel)) ? ['training', 'Übungen'] : e.schluessel === 'lesen' && KU.stuecke.liste(s, 'buch').some(b => b.stand === 'laeuft') ? ['buecher', 'Buch'] : KU.projekte.name(s, e) ? ['projekte', 'Projekt'] : null;
+    const idee = !ziel && KU.stuecke.liste(s, 'erlebnis').length ? KU.was.anlass(e.titel) : null;
+    if (idee) return h('a', Object.assign({ class: 'karten-weg', href: '#/erleben?was=' + idee.wer + (idee.name ? '&wer=' + encodeURIComponent(idee.name) : '') }, halt), 'Ideen ›');
     return ziel ? h('a', Object.assign({ class: 'karten-weg', href: '#/' + ziel[0] }, halt), ziel[1] + ' ›') : null;
   }
 

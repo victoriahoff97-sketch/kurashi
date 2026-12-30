@@ -1,7 +1,7 @@
 // Erleben (#/erleben): Restaurants und Cafés, Unternehmungen, Rezepte; alles mit Bild und dem Beitrag, aus dem es kommt.
 (function (root) {
   const KU = root.KU;
-  const { h, oeffne, schliesse, melde } = KU.dom;
+  const { h, oeffne, schliesse } = KU.dom;
   const app = () => KU.app;
   const ui = () => KU.uiSeiten;
   const E = () => KU.erleben;
@@ -26,13 +26,13 @@
     oeffne([
       x.id ? h('div', { class: 'buch-kopf' }, h('div', { class: 'buch-kopf-bild' }, KU.uiCover.cover(x)), h('div', {}, x.wo ? h('p', { class: 'leise' }, x.wo) : null,
         (x.quelle || '').startsWith('https://') ? h('a', { class: 'link', href: x.quelle, target: '_blank', rel: 'noopener noreferrer' }, x.sorte === 'rezept' ? 'Rezept auf Instagram öffnen' : 'Beitrag auf Instagram ansehen') : null)) : null,
-      x.id ? h('div', { class: 'buch-wege' }, h('button', { class: 'knopf' + (wert ? ' haupt' : ''), type: 'button', onclick: () => { schliesse(); aendern((st, j) => E().gemacht(st, x.id, wert, j)); if (wert) melde('✓ ' + x.titel); } }, wert ? 'Ausprobiert' : 'Doch noch nicht ausprobiert')) : null,
+      x.id ? h('div', { class: 'buch-wege' }, h('button', { class: 'knopf' + (wert ? ' haupt' : ''), type: 'button', onclick: () => { schliesse(); aendern((st, j) => KU.was.abhaken(st, x.id, wert, j)); if (wert) KU.uiWas.bewerten(x); } }, wert ? 'Ausprobiert' : 'Doch noch nicht ausprobiert'),
+        x.gemacht ? h('button', { class: 'knopf', type: 'button', onclick: () => KU.uiWas.bewerten(x) }, x.sterne ? '★'.repeat(x.sterne) : 'Sterne geben') : null) : null,
       h('div', { 'data-ruhig': !!x.id }), ui().feld('Name', titel), h('div', { class: 'feld' }, sorte.el), woFeld, gangFeld, tag ? ui().feld('Ausprobiert am', tag) : null, ui().feld('Notiz', notiz), fehler,
       ui().knoepfe('Speichern', ok, x.id ? h('button', { class: 'link', type: 'button', onclick: () => ui().sicher('„' + x.titel + '“ löschen?', 'Löschen', () => aendern((st, j) => KU.stuecke.loeschen(st, x.id, j))) }, 'Löschen') : null)], x.id ? x.titel : 'Neu zum Ausprobieren');
   }
 
-  const kachel = x => h('button', { class: 'plan-buch' + (x.gemacht ? ' gelesen' : ''), 'aria-label': x.titel + (x.gemacht ? ', ausprobiert' : ''), onclick: () => fenster(x) },
-    h('span', { class: 'plan-bild' }, KU.uiCover.cover(x), x.gemacht ? h('span', { class: 'plan-haken' }, '✓') : null), h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, x.titel)));
+  const kachel = x => KU.uiWas.kachel(x, fenster);
 
   function raster(name, liste) {
     const alle = auf.has(name) || liste.length <= ERST;
@@ -55,11 +55,22 @@
     return ui().karte(['Kochen und backen', h('span', { class: 'leise' }, String(zahl))], h('div', { class: 'cover-suche' }, suche, gang), ort);
   }
 
+  const FERTIG = [['essen', 'Besucht'], ['ausflug', 'Unternommen'], ['rezept', 'Gekocht und gebacken']];
+  let nurFertig = false, beste = false;
+
   function render(el) {
-    const g = E().geordnet(app().state);
+    KU.uiWas.ausAdresse();
+    const g = E().geordnet(app().state), offen = g.essen.length + g.ausflug.length + g.rezepte;
     el.append(ui().kopf('Erleben', h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Neu')));
-    const teile = [gruppe('essen', 'Essen gehen', g.essen), gruppe('ausflug', 'Unternehmen', g.ausflug), g.rezepte ? rezepte(g.rezepte) : null, gruppe('gemacht', 'Ausprobiert', g.gemacht)].filter(Boolean);
-    el.append(...(teile.length ? teile : [ui().karte(null, h('p', { class: 'leise' }, 'Restaurants, Unternehmungen und Rezepte, die du ausprobieren willst. Auf Instagram geht das über „Teilen“ und Kurashi.'))]));
+    if (!offen && !g.gemacht.length) { el.append(ui().karte(null, h('p', { class: 'leise' }, 'Restaurants, Unternehmungen und Rezepte, die du ausprobieren willst. Auf Instagram geht das über „Teilen“ und Kurashi.'))); return; }
+    el.append(KU.uiWas.leiste(nurFertig, offen, g.gemacht.length, 'Gemacht', w => { nurFertig = w; app().zeichnen(); }));
+    let teile;
+    if (nurFertig) {
+      const l = KU.was.gemacht(g.gemacht, beste);
+      teile = [l.length > 1 ? ui().chips([[false, 'Neueste'], [true, 'Beste']], w => w === beste, w => { beste = w; app().zeichnen(); }, 'was-ordnung') : null, ...FERTIG.map(([s, name]) => gruppe('fertig-' + s, name, l.filter(x => x.sorte === s)))];
+      if (!l.length) teile = [ui().karte(null, h('p', { class: 'leise' }, 'Noch nichts abgehakt. Tippe bei „Offen“ auf den Kreis an einem Bild.'))];
+    } else teile = [KU.uiWas.wieWars(), KU.uiWas.naechste(['essen', 'ausflug', 'rezept'], fenster), gruppe('essen', 'Essen gehen', g.essen), gruppe('ausflug', 'Unternehmen', g.ausflug), g.rezepte ? rezepte(g.rezepte) : null];
+    el.append(...teile.filter(Boolean));
   }
 
   root.KU.uiErleben = { render };

@@ -20,9 +20,24 @@
     return { an: n > 0, n, am: Math.max(x.am || 0, y.am || 0), je };
   }
 
+  // Nach einem Neuanfang gilt vom anderen Stand nur, was dort erst danach getippt wurde: Batterie, kleine Haken, Gläser
+  function nachNeuanfang(neu, alt) {
+    const spaeter = (x, y) => !!x && (x.am || 0) > Math.max(neu.neuanfang, (y || {}).am || 0);
+    const dazu = {}, kleines = {};
+    for (const k of ['batterie', 'festes']) if (spaeter(alt[k], neu[k])) dazu[k] = alt[k];
+    for (const [id, x] of Object.entries(alt.kleines || {})) {
+      if (!spaeter(x, (neu.kleines || {})[id])) continue;
+      // Gläser: die Zahl, die dort zu sehen war, nicht noch einmal die von vorher dazu
+      kleines[id] = x.je ? Object.assign({}, x, { je: Object.fromEntries(Object.entries(x.je).map(([g, y]) => [g, Object.assign({}, y, { am: x.am })])) }) : x;
+    }
+    if (Object.keys(kleines).length) dazu.kleines = Object.assign({}, neu.kleines, kleines);
+    if (!Object.keys(dazu).length) return neu;
+    return Object.assign({}, neu, dazu, { geaendert: Math.max(neu.geaendert || 0, alt.geaendert || 0) + 1 });
+  }
+
   function tagZusammen(a, b) {
     // Alles neu eingelesen (startdaten.js): was ein Gerät an dem Tag noch von vorher weiß, gilt nicht mehr
-    if ((a.neuanfang || 0) !== (b.neuanfang || 0)) return (a.neuanfang || 0) > (b.neuanfang || 0) ? a : b;
+    if ((a.neuanfang || 0) !== (b.neuanfang || 0)) return (a.neuanfang || 0) > (b.neuanfang || 0) ? nachNeuanfang(a, b) : nachNeuanfang(b, a);
     const basis = Object.assign({}, neuer(a, b));
     const leer = x => !x.festgelegt || !(x.reihe || []).length;
     if ((a.festgelegt || b.festgelegt) && a.festgelegt !== b.festgelegt) {

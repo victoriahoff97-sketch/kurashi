@@ -77,9 +77,9 @@
     if (!montag) return null;
     const fertig = () => app().aendern(s => KU.tagesart.gefragt(s, montag, app().jetzt()));
     return h('div', { class: 'karte planen' }, h('h3', {}, 'Deine neue Woche'),
-      h('p', { class: 'leise' }, 'Homeoffice oder Büro, feste Zeiten, was sonst ansteht. In einer Minute erledigt.'),
+      h('p', { class: 'leise' }, 'Homeoffice oder Büro, feste Zeiten, was sonst ansteht.'),
       h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: fertig }, 'Diesmal nicht'),
-        h('button', { class: 'knopf haupt', onclick: () => deineTage(montag, () => { fertig(); melde('Deine Woche steht.'); }) }, 'Woche ansehen')));
+        h('button', { class: 'knopf haupt', onclick: () => window.matchMedia('(min-width: 900px)').matches ? (location.hash = '#/woche?plan') : deineTage(montag, () => { fertig(); melde('Deine Woche steht.'); }) }, 'Woche ansehen')));
   }
 
   root.KU.uiWoche = { deineTage, festeZeiten, sonntagsKarte };

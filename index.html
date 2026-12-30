@@ -23,6 +23,7 @@
   <nav class="unten"><div class="innen">
     <a href="#/heute" data-ziel="heute"><svg class="sym" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>Heute</a>
     <a href="#/aufgaben" data-ziel="aufgaben"><svg class="sym" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 6.5h9M10.5 12h9M10.5 17.5h9M4 6.5l1.3 1.3L7.6 5.4M4 12l1.3 1.3 2.3-2.4"/><circle cx="5.7" cy="17.5" r="1.5"/></svg>To-dos</a>
+    <a class="nur-breit" href="#/woche" data-ziel="woche"><svg class="sym" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.500" y="5" width="17" height="14.500" rx="2.500"/><path d="M9.200 5v14.500M14.800 5v14.500"/></svg><span>Woche</span></a>
     <a href="#/monat" data-ziel="monat"><svg class="sym" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"/></svg>Monat</a>
     <a href="#/jahr" data-ziel="jahr"><svg class="sym" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 8.8h16"/><circle cx="7.5" cy="11.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="10.5" cy="11.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="13.5" cy="11.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="16.5" cy="11.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="7.5" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="10.5" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="13.5" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="16.5" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="7.5" cy="17.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="10.5" cy="17.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="13.5" cy="17.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="16.5" cy="17.5" r="0.9" fill="currentColor" stroke="none"/></svg>Jahr</a>
     <a class="nur-breit" href="#/projekte" data-ziel="projekte"><svg class="sym" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4.500v-5H13v-5h4.500V5H21"/><circle cx="6" cy="9.500" r="2"/></svg>Projekte</a>
@@ -52,6 +53,7 @@
 <script src="js/kaesten.js"></script>
 <script src="js/kleines.js"></script>
 <script src="js/wasser.js"></script>
+<script src="js/zuordnen.js"></script>
 <script src="js/kopf.js"></script>
 <script src="js/weg.js"></script>
 <script src="js/atem.js"></script>
@@ -76,14 +78,17 @@
 <script src="js/abgleich.js"></script>
 <script src="js/widgetdaten.js"></script>
 <script src="js/wanikani.js"></script>
+<script src="js/gesundheit.js"></script>
 <script src="js/startdaten.js"></script>
 <script src="js/nihongo.js"></script>
 <script src="js/zeichen.js"></script>
 <script src="js/ablage.js"></script>
+<script src="js/sicherung.js"></script>
 <script src="js/dom.js"></script>
 <script src="js/ui-teich.js"></script>
 <script src="js/ui-ziehen.js"></script>
 <script src="js/ui-wanikani.js"></script>
+<script src="js/ui-gesundheit.js"></script>
 <script src="js/ui-wasser.js"></script>
 <script src="js/ui-heute.js"></script>
 <script src="js/ui-frosch.js"></script>
@@ -94,7 +99,9 @@
 <script src="js/ui-kopf.js"></script>
 <script src="js/ui-plan.js"></script>
 <script src="js/ui-ruhe.js"></script>
+<script src="js/wochenplan.js"></script>
 <script src="js/ui-woche.js"></script>
+<script src="js/ui-wochenplan.js"></script>
 <script src="js/ui-sport.js"></script>
 <script src="js/ui-seiten.js"></script>
 <script src="js/ui-haushalt.js"></script>
@@ -106,6 +113,8 @@
 <script src="js/ui-buecher.js"></script>
 <script src="js/ui-goodreads.js"></script>
 <script src="js/ui-filme.js"></script>
+<script src="js/was.js"></script>
+<script src="js/ui-was.js"></script>
 <script src="js/ui-erleben.js"></script>
 <script src="js/ui-teilen.js"></script>
 <script src="js/ui-bewerbung.js"></script>
@@ -114,6 +123,7 @@
 <script src="js/ui-atem.js"></script>
 <script src="js/ui-anmelden.js"></script>
 <script src="js/ui-startdaten.js"></script>
+<script src="js/ui-sicherung.js"></script>
 <script src="js/wolke-config.js"></script>
 <script src="js/wolke.js"></script>
 <script src="js/app.js"></script>

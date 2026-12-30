@@ -1,7 +1,7 @@
 // Filme (#/filme): was dieses Jahr dran ist, Serien, Späteres und Gesehenes, alles als Plakate.
 (function (root) {
   const KU = root.KU;
-  const { h, oeffne, schliesse, melde } = KU.dom;
+  const { h, oeffne, schliesse } = KU.dom;
   const app = () => KU.app;
   const ui = () => KU.uiSeiten;
   const F = () => KU.filme;
@@ -12,8 +12,8 @@
 
   function abhaken(f) {
     schliesse();
-    aendern((st, j) => F().gesehen(st, f.id, app().heute(), j));
-    melde('✓ ' + f.titel);
+    aendern((st, j) => KU.was.abhaken(st, f.id, app().heute(), j));
+    KU.uiWas.bewerten(f);
   }
 
   function fenster(f = {}) {
@@ -34,14 +34,14 @@
     const link = (f.quelle || '').startsWith('https://') ? h('a', { class: 'link', href: f.quelle, target: '_blank', rel: 'noopener noreferrer' }, 'Beitrag auf Instagram ansehen') : null;
     oeffne([
       f.id ? h('div', { class: 'buch-kopf' }, h('div', { class: 'buch-kopf-bild' }, KU.uiCover.cover(f)), h('div', {}, zusatz(f) ? h('p', { class: 'leise' }, zusatz(f)) : null, f.hinweis ? h('p', { class: 'leise' }, f.hinweis) : null, link)) : null,
-      f.id ? h('div', { class: 'buch-wege' }, f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => { schliesse(); aendern((st, j) => F().gesehen(st, f.id, null, j)); } }, 'Doch noch nicht gesehen') : h('button', { class: 'knopf haupt', type: 'button', onclick: () => abhaken(f) }, 'Gesehen')) : null,
+      f.id ? h('div', { class: 'buch-wege' }, f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => { schliesse(); aendern((st, j) => KU.was.abhaken(st, f.id, null, j)); } }, 'Doch noch nicht gesehen') : h('button', { class: 'knopf haupt', type: 'button', onclick: () => abhaken(f) }, 'Gesehen'), f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => KU.uiWas.bewerten(f) }, f.sterne ? '★'.repeat(f.sterne) : 'Sterne geben') : null) : null,
       h('div', { 'data-ruhig': !!f.id }), ui().feld('Titel', titel), h('div', { class: 'feld' }, plan.el), h('div', { class: 'feld' }, sorte.el),
       h('div', { class: 'feld-reihe' }, ui().feld('Erschienen', erschienen), tag ? ui().feld('Gesehen am', tag) : null), ui().feld('Notiz', notiz), fehler,
       ui().knoepfe('Speichern', ok, f.id ? h('button', { class: 'link', type: 'button', onclick: () => ui().sicher('„' + f.titel + '“ löschen?', 'Löschen', () => aendern((st, j) => KU.stuecke.loeschen(st, f.id, j))) }, 'Löschen') : null)], f.id ? f.titel : 'Neuer Film');
   }
 
-  const plakat = f => h('button', { class: 'plan-buch' + (f.gesehen ? ' gelesen' : ''), 'aria-label': f.titel + (f.gesehen ? ', gesehen' : ''), onclick: () => fenster(f) },
-    h('span', { class: 'plan-bild' }, KU.uiCover.cover(f), f.gesehen ? h('span', { class: 'plan-haken' }, '✓') : null), h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, f.titel)));
+  const plakat = f => KU.uiWas.kachel(f, fenster);
+  let nurFertig = false, beste = false;
 
   function gruppe(name, titel, liste, zusatzEl, leer) {
     if (!liste.length && !leer) return null;
@@ -56,8 +56,11 @@
     const jahr = F().planJahr(app().heute()), g = F().geordnet(app().state, jahr), { gesehen, von } = g.stand;
     const fortschritt = von ? h('div', { class: 'film-stand' }, h('p', { class: 'leise' }, gesehen + ' von ' + von + ' gesehen'), h('div', { class: 'balken' }, h('div', { style: { width: gesehen / von * 100 + '%', background: 'var(--matcha)' } }))) : null;
     el.append(ui().kopf('Filme', h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Film')));
-    for (const k of [gruppe('plan', jahr + ' ansehen', g.plan, fortschritt, von ? 'Alles gesehen, was du dir vorgenommen hast.' : 'Noch nichts vorgenommen.'),
-      gruppe('serien', 'Serien', g.serien), gruppe('spaeter', 'Irgendwann', g.spaeter), gruppe('gesehen', 'Gesehen', g.gesehen)]) if (k) el.append(k);
+    const offen = g.plan.length + g.serien.length + g.spaeter.length;
+    if (offen || g.gesehen.length) el.append(KU.uiWas.leiste(nurFertig, offen, g.gesehen.length, 'Geguckt', w => { nurFertig = w; app().zeichnen(); }));
+    const teile = nurFertig ? [g.gesehen.length > 1 ? ui().chips([[false, 'Neueste'], [true, 'Beste']], w => w === beste, w => { beste = w; app().zeichnen(); }, 'was-ordnung') : null, gruppe('gesehen', 'Geguckt', KU.was.gemacht(g.gesehen, beste), null, 'Noch nichts abgehakt. Tippe bei „Offen“ auf den Kreis an einem Plakat.')]
+      : [KU.uiWas.naechste(['film'], fenster), gruppe('plan', jahr + ' ansehen', g.plan, fortschritt, von ? 'Alles gesehen, was du dir vorgenommen hast.' : 'Noch nichts vorgenommen.'), gruppe('serien', 'Serien', g.serien), gruppe('spaeter', 'Irgendwann', g.spaeter)];
+    el.append(...teile.filter(Boolean));
   }
 
   root.KU.uiFilme = { render };

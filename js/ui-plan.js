@@ -85,6 +85,16 @@
         : h('button', { class: 'pille klein', onclick: () => { app().aendern(st => KU.reihe.holen(st, heute, e.id, app().jetzt())); melde('Steht jetzt bei Heute'); } }, '→ Heute'));
   }
 
+  // Lose To-dos, die wohl zu einer Reise oder einem Projekt gehören
+  function zuordnenKarte() {
+    const liste = KU.zuordnen.vorschlaege(app().state, app().heute());
+    if (!liste.length) return null;
+    return h('div', { class: 'karte' }, h('h3', {}, 'Gehört das zusammen?'), liste.slice(0, 5).map(({ eintrag: e, ziel }) => h('div', { class: 'vorschlag' },
+      h('div', {}, h('strong', {}, e.titel), h('small', { class: 'neu' }, (ziel.art === 'reise' ? 'zur Reise „' : 'zum Projekt „') + ziel.name + '“')),
+      h('div', { class: 'vorschlag-knoepfe' }, h('button', { class: 'link', onclick: () => app().aendern(s => KU.zuordnen.soLassen(s, e.id, app().jetzt())) }, 'Nein'),
+        h('button', { class: 'pille klein', onclick: () => { app().aendern(s => KU.zuordnen.verschieben(s, e.id, ziel, app().jetzt())); melde('Liegt jetzt bei „' + ziel.name + '“.'); } }, 'Dazulegen')))));
+  }
+
   const SPAETER_KURZ = 4;
   let filter; // Bereich-Id, '' = ohne Bereich, undefined = alles
   let spaeterAlle = false;
@@ -95,6 +105,8 @@
     let a = KU.reihe.abgelegt(s, heute, filter);
     if (filter !== undefined && !a.jeBereich.get(filter)) { filter = undefined; a = KU.reihe.abgelegt(s, heute); }
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Kopf leeren'), KU.uiKopf.feld({ dazu: () => (filter ? { bereich: filter } : {}) })));
+    const passt = zuordnenKarte();
+    if (passt) el.append(passt);
     const block = (titel, liste, rest) => (liste.length ? el.append(h('div', { class: 'karte' }, h('h3', {}, titel, h('span', { class: 'leise' }, String(liste.length + (rest || 0)))), liste.map(sammelZeile),
       rest ? h('button', { class: 'link', onclick: () => { spaeterAlle = true; app().zeichnen(); } }, '+ ' + rest + ' weitere') : null)) : null);
     block('Diese Woche', a.woche);
