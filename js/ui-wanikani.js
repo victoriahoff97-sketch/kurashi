@@ -51,8 +51,9 @@
   async function uebernehmen(neu, token) {
     const tag = KU.app.heute();
     let fertig = false;
-    if (!neu.pause && W.offen(neu, KU.app.jetzt()) === 0 && W.hakenFehlt(KU.app.state, tag)) {
-      fertig = W.wiederholt(await hole('review_statistics?updated_after=' + encodeURIComponent(W.tagesbeginn(tag).toISOString()), token), tag);
+    if (W.hakenFehlt(KU.app.state, tag)) {
+      const anzahl = W.gemacht(await hole('review_statistics?updated_after=' + encodeURIComponent(W.tagesbeginn(tag).toISOString()), token), tag);
+      fertig = W.geschafft(neu, anzahl, KU.app.jetzt());
     }
     if (schluessel() !== token || KU.app.heute() !== tag) return; // inzwischen getrennt, oder ein neuer Tag
     const r = W.anwenden(KU.app.state, { level: neu.level, fertig }, tag, KU.app.jetzt());

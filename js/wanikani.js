@@ -7,6 +7,7 @@
 
   const ABSTAND = 10 * 60000; // so oft höchstens nachsehen
   const ALT = 3 * 3600000; // danach steht lieber keine Zahl da als eine falsche
+  const GENUG = 100; // so viele Reviews an einem Tag reichen, auch wenn noch welche warten
   const FRUEHESTENS = 3600000; // Reviews kommen erst Stunden nach der Lektion: was gleich beim Anlegen entsteht, ist keins
 
   // Zugangsschlüssel von WaniKani haben immer diese Form
@@ -33,16 +34,19 @@
     return new Date(j, m - 1, t, mod('zeit').TAGESBEGINN);
   }
 
-  // /review_statistics?updated_after=<Tagesbeginn>: wurde wirklich etwas beantwortet?
+  // /review_statistics?updated_after=<Tagesbeginn>: wie viel wurde heute beantwortet?
+  // Je Kanji, Radikal oder Wort eine Zeile; was am selben Tag zweimal drankommt, zählt einmal.
   // Ein zurückgesetztes Level ändert die Zeilen auch, dann stehen sie aber auf null.
-  function wiederholt(antwort, tag) {
+  function gemacht(antwort, tag) {
     const ab = tagesbeginn(tag).getTime();
-    return ((antwort && antwort.data) || []).some(x => {
+    return ((antwort && antwort.data) || []).filter(x => {
       const d = x.data || {}, wann = Date.parse(x.data_updated_at);
       const antworten = ['meaning_correct', 'meaning_incorrect', 'reading_correct', 'reading_incorrect'].reduce((n, k) => n + (d[k] || 0), 0);
       return wann >= ab && antworten > 0 && !(wann - Date.parse(d.created_at) < FRUEHESTENS);
-    });
+    }).length;
   }
+  // Geschafft: alles weg und etwas getan, oder genug getan. In der Pause wartet nie etwas, da sagt die Null nichts
+  const geschafft = (stand, anzahl, jetzt) => anzahl >= GENUG || (anzahl > 0 && !stand.pause && offen(stand, jetzt) === 0);
 
   const vonWanikani = e => e.schluessel === 'wk-reviews' || /wani\s?kani/i.test(e.titel) || /^https?:\/\/(www\.)?wanikani\.com(\/|$)/i.test(e.link || '');
 
@@ -95,7 +99,7 @@
     return { state: s, schritte: neu.map(e => e.titel), gewohnheit: g ? g.titel : null };
   }
 
-  const api = { ABSTAND, schluesselOk, lesen, offen, tagesbeginn, wiederholt, gewohnheit, schritte, erreicht, hakenFehlt, anwenden };
+  const api = { ABSTAND, schluesselOk, lesen, offen, tagesbeginn, gemacht, geschafft, gewohnheit, schritte, erreicht, hakenFehlt, anwenden };
   root.KU = root.KU || {};
   root.KU.wanikani = api;
   if (inNode) module.exports = api;
