@@ -13,7 +13,8 @@
   // Was die vier Dienste nicht abdecken, und wie frisch die Angabe ist
   function wo(f) {
     const saetze = [(f.streamAuch || []).length ? 'Auch bei ' + f.streamAuch.join(', ') + '.' : null, (f.leihen || []).length ? 'Zum Leihen bei ' + f.leihen.join(' und ') + '.' : null, f.streamStand ? 'Stand ' + KU.zeit.datumLang(f.streamStand) + ' ' + f.streamStand.slice(0, 4) + '.' : null].filter(Boolean);
-    const link = (f.streamLink || '').startsWith('https://www.justwatch.com/') ? h('a', { class: 'link', href: f.streamLink, target: '_blank', rel: 'noopener noreferrer' }, 'Aktuell nachsehen') : null;
+    const ziel = (f.streamLink || '').startsWith('https://www.justwatch.com/') ? f.streamLink : f.id ? 'https://www.justwatch.com/de/Suche?' + new URLSearchParams({ q: f.titel }) : null;
+    const link = ziel ? h('a', { class: 'link', href: ziel, target: '_blank', rel: 'noopener noreferrer' }, 'Aktuell nachsehen') : null;
     return saetze.length || link ? h('p', { class: 'leise' }, saetze.join(' '), link ? [' ', link] : null) : null;
   }
 
@@ -38,12 +39,16 @@
       if (tag && tag.value) x.gesehen = tag.value;
       if ([...laeuft.wert()].sort().join() !== [...vorher].sort().join()) Object.assign(x, { stream: laeuft.wert(), streamStand: app().heute() });
       if (f.id) x.id = f.id;
+      if (f.id && x.titel.trim() !== f.titel) Object.assign(x, { tvmaze: null, staffelnStand: null });
+      // Anderer Titel, oder ein Jahr, das beim Finden hilft: neu suchen. Ein eigenes Foto bleibt
+      if (f.id && !/^data:/.test(f.cover || '') && (x.titel.trim() !== f.titel || (!f.cover && x.jahr !== (f.jahr || null)))) x.cover = null;
       aendern((st, j) => KU.stuecke.speichern(st, x, j).state);
     };
     const link = (f.quelle || '').startsWith('https://') ? h('a', { class: 'link', href: f.quelle, target: '_blank', rel: 'noopener noreferrer' }, 'Beitrag auf Instagram ansehen') : null;
     oeffne([
-      f.id ? h('div', { class: 'buch-kopf' }, h('div', { class: 'buch-kopf-bild' }, KU.uiCover.cover(f)), h('div', {}, zusatz(f) ? h('p', { class: 'leise' }, zusatz(f)) : null, f.hinweis ? h('p', { class: 'leise' }, f.hinweis) : null, link)) : null,
+      f.id ? h('div', { class: 'buch-kopf' }, h('button', { type: 'button', class: 'buch-kopf-bild', 'aria-label': 'Anderes Plakat aussuchen', onclick: () => KU.uiCover.waehlen(f) }, KU.uiCover.cover(f)), h('div', {}, zusatz(f) ? h('p', { class: 'leise' }, zusatz(f)) : null, f.hinweis ? h('p', { class: 'leise' }, f.hinweis) : null, link, h('button', { type: 'button', class: 'link', onclick: () => KU.uiCover.waehlen(f) }, 'Anderes Plakat'))) : null,
       f.id ? h('div', { class: 'buch-wege' }, f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => { schliesse(); aendern((st, j) => KU.was.abhaken(st, f.id, null, j)); } }, 'Doch noch nicht gesehen') : h('button', { class: 'knopf haupt', type: 'button', onclick: () => abhaken(f) }, 'Gesehen'), f.gesehen ? h('button', { class: 'knopf', type: 'button', onclick: () => KU.uiWas.bewerten(f) }, f.sterne ? '★'.repeat(f.sterne) : 'Sterne geben') : null) : null,
+      f.id && f.sorte === 'serie' && !f.gesehen ? KU.uiSerien.block(f.id) : null,
       h('div', { 'data-ruhig': !!f.id }), ui().feld('Titel', titel), h('div', { class: 'feld' }, plan.el), h('div', { class: 'feld' }, sorte.el), h('div', { class: 'feld' }, h('span', {}, 'Im Abo bei'), laeuft.el, wo(f)),
       h('div', { class: 'feld-reihe' }, ui().feld('Erschienen', erschienen), tag ? ui().feld('Gesehen am', tag) : null), ui().feld('Notiz', notiz), fehler,
       ui().knoepfe('Speichern', ok, f.id ? h('button', { class: 'link', type: 'button', onclick: () => ui().sicher('„' + f.titel + '“ löschen?', 'Löschen', () => aendern((st, j) => KU.stuecke.loeschen(st, f.id, j))) }, 'Löschen') : null)], f.id ? f.titel : 'Neuer Film');
@@ -65,11 +70,12 @@
     const jahr = F().planJahr(app().heute()), g = F().geordnet(app().state, jahr), { gesehen, von } = g.stand;
     const fortschritt = von ? h('div', { class: 'film-stand' }, h('p', { class: 'leise' }, gesehen + ' von ' + von + ' gesehen'), h('div', { class: 'balken' }, h('div', { style: { width: gesehen / von * 100 + '%', background: 'var(--matcha)' } }))) : null;
     el.append(ui().kopf('Filme', h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Film')));
-    const offen = g.plan.length + g.serien.length + g.spaeter.length;
+    const offen = g.dabei.length + g.plan.length + g.serien.length + g.spaeter.length;
     if (offen || g.gesehen.length) el.append(KU.uiWas.leiste(nurFertig, offen, g.gesehen.length, 'Geguckt', w => { nurFertig = w; app().zeichnen(); }));
     const teile = nurFertig ? [g.gesehen.length > 1 ? ui().chips([[false, 'Neueste'], [true, 'Beste']], w => w === beste, w => { beste = w; app().zeichnen(); }, 'was-ordnung') : null, gruppe('gesehen', 'Geguckt', KU.was.gemacht(g.gesehen, beste), null, 'Noch nichts abgehakt. Tippe bei „Offen“ auf den Kreis an einem Plakat.')]
-      : [KU.uiWas.naechste(['film'], fenster), gruppe('plan', jahr + ' ansehen', g.plan, fortschritt, von ? 'Alles gesehen, was du dir vorgenommen hast.' : 'Noch nichts vorgenommen.'), gruppe('serien', 'Serien', g.serien), gruppe('spaeter', 'Irgendwann', g.spaeter)];
+      : [KU.uiSerien.dabei(g.dabei, fenster), KU.uiWas.naechste(['film'], fenster), gruppe('plan', jahr + ' ansehen', g.plan, fortschritt, von ? 'Alles gesehen, was du dir vorgenommen hast.' : 'Noch nichts vorgenommen.'), gruppe('serien', 'Serien', g.serien), gruppe('spaeter', 'Irgendwann', g.spaeter)];
     el.append(...teile.filter(Boolean));
+    KU.uiCover.filmeNachholen();
   }
 
   root.KU.uiFilme = { render };

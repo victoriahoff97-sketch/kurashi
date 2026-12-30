@@ -34,6 +34,9 @@
     const ohne = (de || []).filter(t => t.en && !t.cover && !(en || []).some(e => e.en === t.en)).map(t => t.en), dazu = ohne.length ? await hole('en', T().titeladresse('en', ohne)) : [];
     return T().zusammen(titel, de || [], en || [], dazu || []);
   }
+  async function seriensuche(titel) {
+    try { const a = await fetch(T().serienadresse(titel), { referrerPolicy: 'no-referrer', credentials: 'omit' }); return a.ok ? T().serien(await a.json()) : null; } catch (e) { return null; }
+  }
 
   function fenster(geteilt) {
     const b = T().beitrag(geteilt), quelle = b ? b.quelle : null, jahr = KU.filme.planJahr(app().heute());
@@ -115,5 +118,5 @@
     if (t) history.replaceState(null, '', location.pathname + '#/filme?teilen=' + encodeURIComponent(t.slice(0, 2000)));
   }
 
-  root.KU.uiTeilen = { fenster, ausAdresse, ausSuche };
+  root.KU.uiTeilen = { filmsuche, seriensuche, fenster, ausAdresse, ausSuche };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

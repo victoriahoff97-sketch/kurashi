@@ -1334,3 +1334,19 @@ button.q-perle { position: relative; width: 20px; height: 20px; }
 .dienste { position: absolute; left: 5px; bottom: 5px; display: flex; gap: 3px; z-index: 2; pointer-events: none; }
 .dienste span { display: block; width: 22px; height: 22px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .25); }
 .dienste svg { display: block; width: 100%; height: 100%; }
+/* Serien: wie weit bin ich */
+.serie-oben { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
+.serie-oben strong { font-weight: 600; }
+.serie-stand .balken { margin: 6px 0 12px; }
+.serie-stand .serie-staffeln { flex-wrap: nowrap; overflow-x: auto; margin: 0 0 10px; padding-bottom: 4px; }
+.serie-stand .serie-staffeln .wahl-chip { flex: none; }
+.folgen { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; }
+.folgen button { all: unset; box-sizing: border-box; cursor: pointer; height: 38px; display: grid; place-items: center; border-radius: 10px; background: var(--card-2); color: var(--ink-2); font-size: 14px; }
+.folgen button.an { background: var(--matcha); color: var(--paper); font-weight: 700; }
+.folgen button:focus-visible, .serie-bild:focus-visible { outline: 2px solid var(--thema); outline-offset: 2px; }
+.serie-unten { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
+.serien-dabei { display: grid; gap: 14px 28px; }
+.serie-zeile { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+.serie-zeile .balken { margin-top: 7px; }
+.serie-bild { all: unset; cursor: pointer; }
+@media (min-width: 900px) { .serien-dabei { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

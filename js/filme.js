@@ -9,9 +9,10 @@
   const planJahr = heute => (heute.slice(0, 4) < VON ? VON : heute.slice(0, 4));
 
   function geordnet(state, jahr) {
-    const alle = mod('stuecke').liste(state, 'film'), offen = alle.filter(f => !f.gesehen).sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
+    const alle = mod('stuecke').liste(state, 'film'), dabei = f => !f.gesehen && f.sorte === 'serie' && !!f.bis, offen = alle.filter(f => !f.gesehen && !dabei(f)).sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
     const vorgenommen = alle.filter(f => f.plan === jahr);
     return {
+      dabei: alle.filter(dabei).sort((a, b) => (b.geaendert || 0) - (a.geaendert || 0)),
       plan: offen.filter(f => f.plan === jahr), serien: offen.filter(f => f.plan !== jahr && f.sorte === 'serie'), spaeter: offen.filter(f => f.plan !== jahr && f.sorte !== 'serie'),
       gesehen: alle.filter(f => f.gesehen).sort((a, b) => (a.gesehen < b.gesehen ? 1 : a.gesehen > b.gesehen ? -1 : 0)),
       stand: { gesehen: vorgenommen.filter(f => f.gesehen).length, von: vorgenommen.length },

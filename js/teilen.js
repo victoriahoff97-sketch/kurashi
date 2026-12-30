@@ -58,7 +58,7 @@
     return ((antwort && antwort.query && antwort.query.pages) || []).filter(p => !p.missing).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => {
       const s = sorte(p.description || ''), jahr = /\b(?:19|20)\d\d\b/.exec(p.description || ''), andere = ((p.langlinks || [])[0] || {}).title;
       const de = sprache === 'de' ? p.title : andere, en = sprache === 'en' ? p.title : andere;
-      return s && { titel: nackt(de || en), original: en && nackt(en) !== nackt(de || en) ? nackt(en) : null, en: en || null, jahr: jahr ? Number(jahr[0]) : null, sorte: s, cover: p.thumbnail ? p.thumbnail.source.replace(/\?.*$/, '') : null };
+      return s && { titel: nackt(de || en), original: en && nackt(en) !== nackt(de || en) ? nackt(en) : null, en: en || null, jahr: jahr ? Number(jahr[0]) : null, sorte: s, cover: p.thumbnail && !/\.svg\b/i.test(p.thumbnail.source) ? p.thumbnail.source.replace(/\?.*$/, '') : null };
     }).filter(Boolean);
   }
   const gleich = (a, b) => [a.titel, a.original].some(x => x && [b.titel, b.original].some(y => y && flach(x) === flach(y))) && (!a.jahr || !b.jahr || Math.abs(a.jahr - b.jahr) < 2);
@@ -73,7 +73,20 @@
     return alle.map((t, i) => [wert(t), i, t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 8);
   }
 
-  const api = { beitrag, codeVon, lies, vorschlaege, suchadresse, titeladresse, sorte, treffer, zusammen, gleich };
+  // Serien mit Plakat aus TVmaze, ohne Konto und ohne Schlüssel
+  const serienadresse = titel => 'https://api.tvmaze.com/search/shows?' + new URLSearchParams({ q: titel });
+  const serien = antwort => (Array.isArray(antwort) ? antwort : []).map(x => x.show).filter(s => s && s.name)
+    .map(s => ({ titel: s.name, original: null, en: null, jahr: Number(String(s.premiered || '').slice(0, 4)) || null, sorte: 'serie', tvmaze: s.id || null, cover: s.image && s.image.medium && s.image.medium.replace(/^http:/, 'https:') || null }));
+  // Dieselbe Serie im Verzeichnis: gleicher Titel, passendes Jahr; ohne Jahr die neueste
+  const serie = (f, liste) => liste.filter(t => t.tvmaze && gleich(f, t)).sort((a, b) => (b.jahr || 0) - (a.jahr || 0))[0] || null;
+  // Das Plakat zu einem selbst eingetragenen Film: nur bei gleichem Titel und passendem Jahr, lieber keins als ein falsches.
+  // Ohne Jahr gewinnt der neueste; steht er als Film da und es gibt nur eine Serie dieses Namens, ist sie gemeint
+  function plakat(f, liste) {
+    const serie = x => x.sorte === 'serie', l = (liste || []).filter(t => t.cover && gleich(f, t)), passt = l.filter(t => serie(t) === serie(f));
+    return (passt.length ? passt : l).slice().sort((a, b) => (f.jahr ? Math.abs((a.jahr || 0) - f.jahr) - Math.abs((b.jahr || 0) - f.jahr) : (b.jahr || 0) - (a.jahr || 0)))[0] || null;
+  }
+
+  const api = { serienadresse, serien, serie, plakat, beitrag, codeVon, lies, vorschlaege, suchadresse, titeladresse, sorte, treffer, zusammen, gleich };
   root.KU = root.KU || {};
   root.KU.teilen = api;
   if (inNode) module.exports = api;

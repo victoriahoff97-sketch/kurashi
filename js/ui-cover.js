@@ -133,6 +133,26 @@
     status();
   }
 
+  // Filme und Serien: das Plakat holt sich jeder von Hand eingetragene Titel einmal selbst
+  const filmMarke = f => [f.id, f.titel, f.jahr].join('|');
+  let filmeLaufen = false;
+  async function filmeNachholen() {
+    if (filmeLaufen) return;
+    filmeLaufen = true;
+    for (;;) {
+      const f = !document.hidden && navigator.onLine && KU.stuecke.liste(KU.app.state, 'film').find(x => !C().gesucht(x) && !versucht.has(filmMarke(x)));
+      if (!f) break;
+      versucht.add(filmMarke(f));
+      const [wiki, tv] = await Promise.all([KU.uiTeilen.filmsuche(f.titel), KU.uiTeilen.seriensuche(f.titel)]), t = KU.teilen.plakat(f, wiki) || KU.teilen.plakat(f, tv);
+      const da = KU.stuecke.finde(KU.app.state, f.id);
+      if (!da || C().gesucht(da) || filmMarke(da) !== filmMarke(f) || (!t && (!wiki || !tv))) continue; // ohne Antwort beim nächsten Mal wieder
+      KU.app.still(st => KU.stuecke.speichern(st, Object.assign({ id: f.id, cover: t ? t.cover : '' }, t && !f.jahr && t.jahr ? { jahr: t.jahr } : {}), KU.app.jetzt()).state);
+      if (t) tauschen(KU.stuecke.finde(KU.app.state, f.id));
+      await warte(500);
+    }
+    filmeLaufen = false;
+  }
+
   // Eigenes Foto klein genug für den Abgleich
   async function verkleinern(datei, breite = 360, hoehe = 540, guete = 0.82) {
     const bild = await createImageBitmap(datei), f = Math.min(1, breite / bild.width, hoehe / bild.height);
@@ -143,13 +163,14 @@
   }
 
   function waehlen(b) {
+    const film = b.art === 'film', plakate = l => l && l.filter(t => t.cover).map(t => ({ titel: t.titel, autor: t.jahr ? String(t.jahr) : '', bild: t.cover }));
     const nimm = wert => { schliesse(); KU.app.aendern(st => KU.stuecke.speichern(st, { id: b.id, cover: wert }, KU.app.jetzt()).state); };
-    const text = h('input', { type: 'search', value: C().frage(b), 'aria-label': 'Suchen nach', enterkeyhint: 'search' }), raster = h('div', { class: 'cover-wahl', 'aria-live': 'polite' });
+    const text = h('input', { type: 'search', value: film ? b.titel : C().frage(b), 'aria-label': 'Suchen nach', enterkeyhint: 'search' }), raster = h('div', { class: 'cover-wahl', 'aria-live': 'polite' });
     const los = async () => {
       raster.textContent = 'Ich sehe nach …';
-      const [eins, zwei] = await Promise.all([apple(b, text.value), openlibrary(b, text.value)]), alle = [...(eins || []), ...(zwei || [])].slice(0, 18);
+      const [eins, zwei] = await Promise.all(film ? [KU.uiTeilen.filmsuche(text.value).then(plakate), KU.uiTeilen.seriensuche(text.value).then(plakate)] : [apple(b, text.value), openlibrary(b, text.value)]), alle = [...(eins || []), ...(zwei || [])].slice(0, 18);
       raster.innerHTML = '';
-      if (!alle.length) raster.append(h('p', { class: 'leise' }, eins || zwei ? 'Dazu gibt es kein Bild. Oft hilft nur der Titel oder der Titel mit Autor.' : 'Die Kataloge antworten gerade nicht. Versuch es später noch einmal.'));
+      if (!alle.length) raster.append(h('p', { class: 'leise' }, eins || zwei ? film ? 'Dazu gibt es kein Bild. Oft hilft der englische Titel.' : 'Dazu gibt es kein Bild. Oft hilft nur der Titel oder der Titel mit Autor.' : 'Die Kataloge antworten gerade nicht. Versuch es später noch einmal.'));
       raster.append(...alle.map(t => h('button', { type: 'button', 'aria-label': t.titel + (t.autor ? ' von ' + t.autor : ''), title: t.titel, onclick: () => nimm(t.bild) }, cover({ id: 'wahl', titel: t.titel || b.titel, autor: t.autor, cover: t.bild, hoeren: b.hoeren }))));
     };
     text.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); los(); } });
@@ -159,7 +180,7 @@
     } });
     oeffne([h('div', { class: 'cover-suche', 'data-ruhig': true }, text, h('button', { class: 'knopf', type: 'button', onclick: los }, 'Suchen')), raster, datei,
       h('div', { class: 'buch-wege' }, h('button', { class: 'knopf', type: 'button', onclick: () => datei.click() }, 'Eigenes Foto'), h('button', { class: 'knopf', type: 'button', onclick: () => nimm('ohne') }, 'Schlichter Einband')),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'))], 'Cover aussuchen');
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'))], film ? 'Plakat aussuchen' : 'Cover aussuchen');
     los();
   }
 
@@ -171,5 +192,5 @@
       url ? h('i', { style: { backgroundImage: 'url("' + url.replace(/["\\\n]/g, '') + '")' } }) : null, h('b', {}, b.titel));
   }
 
-  root.KU.uiCover = { ruecken, verkleinern, cover, umstellen, nachholen, waehlen, vorlaeufig };
+  root.KU.uiCover = { ruecken, verkleinern, cover, umstellen, nachholen, filmeNachholen, waehlen, vorlaeufig };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
