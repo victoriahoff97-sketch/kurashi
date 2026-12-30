@@ -264,9 +264,10 @@
     if (!t) return [];
     const nachId = new Map(state.eintraege.map(e => [e.id, e]));
     const nicht = new Set(t.nicht || []);
-    // Hat ein Eintrag inzwischen feste Tage (oder wartet darauf), gilt nicht mehr, was heute früh in die Reihe kam; Dazugeholtes bleibt
+    // Hat ein Eintrag inzwischen feste Tage (oder wartet darauf), gilt nicht mehr, was heute früh in die Reihe kam; Dazugeholtes bleibt.
+    // Wurde er heute zum Unterpunkt, steht er nur noch bei seiner Sammelkarte
     const geholt = new Set([...(t.geholt || []), t.zuerst]);
-    return [...t.reihe, ...t.extra].filter(id => !nicht.has(id)).map(id => nachId.get(id)).filter(e => e && e.aktiv && (geholt.has(e.id) || !(e.turnus || sport().wartet(e))));
+    return [...t.reihe, ...t.extra].filter(id => !nicht.has(id)).map(id => nachId.get(id)).filter(e => e && e.aktiv && !e.gruppe && (geholt.has(e.id) || !(e.turnus || sport().wartet(e))));
   };
 
   const offeneReihe = (state, tag) => karten(state, tag).filter(e => !rhythmus().heuteErledigt(state, e.id, tag));

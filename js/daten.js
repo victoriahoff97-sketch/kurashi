@@ -49,6 +49,8 @@
   // einstellungen.neustart: Tag | null = alles zählt (bewusst so gewählt) | fehlt = noch nicht gefragt
   const NEUSTART_TAG = '2027-01-01';
   const zaehltAm = (state, tag) => tag >= (state.einstellungen.neustart || '');
+  // Ein Ziel für 2027 beginnt am 1. Januar, auch solange noch nicht entschieden ist; nur „Dezember mitzählen“ nimmt Älteres dazu
+  const zaehltFuerZiel = (state, ziel, tag) => (state.einstellungen.neustart === undefined && (ziel.zieldatum || '') >= NEUSTART_TAG ? tag >= NEUSTART_TAG : zaehltAm(state, tag));
   const gezaehlt = state => erledigungen(state).filter(e => zaehltAm(state, e.tag));
 
   function neustart(state, tag, jetzt) {
@@ -111,7 +113,7 @@
     return erledigen(r.state, r.id, jetzt);
   }
 
-  const api = { FRIST_VORLAUF, NEUSTART_TAG, zaehltAm, gezaehlt, neustart, neustartFragen, ARTEN, leer, neueId, kopie, eintragSpeichern, eintragAus, erledigungen, erledigen, rueckgaengig, tagNotieren, zielSpeichern, freiErledigt };
+  const api = { FRIST_VORLAUF, NEUSTART_TAG, zaehltAm, zaehltFuerZiel, gezaehlt, neustart, neustartFragen, ARTEN, leer, neueId, kopie, eintragSpeichern, eintragAus, erledigungen, erledigen, rueckgaengig, tagNotieren, zielSpeichern, freiErledigt };
   root.KU = root.KU || {};
   root.KU.daten = api;
   if (inNode) module.exports = api;

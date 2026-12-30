@@ -12,7 +12,7 @@
 
   function stand(state, ziel) {
     // Geschaffte Schritte bleiben geschafft; Mengen und Anzahlen beginnen mit dem Neustart bei null
-    const er = zumZiel(state, ziel.id).filter(e => ziel.mass.art === 'schritte' || daten().zaehltAm(state, e.tag));
+    const er = zumZiel(state, ziel.id).filter(e => ziel.mass.art === 'schritte' || daten().zaehltFuerZiel(state, ziel, e.tag));
     const z = ziel.mass.ziel || 1;
     const wert = ziel.mass.art === 'kontostand' ? Number((ziel.kontostand || {}).wert) || 0
       : ziel.mass.art === 'schritte'
@@ -63,7 +63,7 @@
     if (ziel.mass.art === 'anzahl' && n <= MAX_SEGMENTE) {
       const zaehler = state.eintraege.find(e => e.aktiv && e.zaehler && e.zielId === ziel.id);
       if (!zaehler) return null;
-      const wert = er.filter(x => x.eintragId === zaehler.id && daten().zaehltAm(state, x.tag)).length;
+      const wert = er.filter(x => x.eintragId === zaehler.id && daten().zaehltFuerZiel(state, ziel, x.tag)).length;
       return Array.from({ length: n }, (_, i) => ({ id: zaehler.id, titel: zaehler.titel + ' ' + (i + 1), fertig: i < wert }));
     }
     return null;

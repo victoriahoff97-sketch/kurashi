@@ -107,7 +107,8 @@
     const z = mod('zeit');
     const e = finde(state, id);
     const alle = haken(state, id);
-    const ziel = state.ziele.find(x => x.id === e.zielId && x.aktiv && x.mass.art === (e.menge ? 'zahl' : 'anzahl'));
+    const ziel = state.ziele.find(x => x.id === e.zielId && x.aktiv && x.mass.art === (e.menge ? 'zahl' : 'anzahl')
+      && alle.every(h => mod('daten').zaehltFuerZiel(state, x, h.tag))); // „1 von 100“ nur, wenn alles davon fürs Ziel zählt
     const dieseWoche = z.montag(heute);
     // Nie Wochen vor dem ersten Mal zeigen: die wären nur leer
     const erste = alle.length ? z.montag(alle[alle.length - 1].tag) : dieseWoche;

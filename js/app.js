@@ -133,7 +133,7 @@
     KU.uiTeich.start();
     aktionenUebernehmen();
     // Surface gedreht oder Fenster schmal gezogen: Heute hat dann eine Spalte statt zwei
-    root.matchMedia('(min-width: 900px)').addEventListener('change', () => { if (ansicht() === 'heute') zeichnen(); });
+    root.matchMedia('(min-width: 900px)').addEventListener('change', () => { if (['heute', 'jahr'].includes(ansicht())) zeichnen(); });
     root.addEventListener('hashchange', () => { zeichnen(); root.scrollTo(0, 0); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) auffrischen(); });
     // Neuer Tag oder nächster Block (mittags, abends): neu zeichnen

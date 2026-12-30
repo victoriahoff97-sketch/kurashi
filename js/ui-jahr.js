@@ -18,7 +18,7 @@
     if (jahr < ZIELJAHR) {
       const bis = KU.zeit.abstand(heute, ZIELJAHR + '-01-01');
       return h('div', { class: 'jahr-kopf' }, h('h1', { class: 'tag-titel' }, ZIELJAHR),
-        h('p', { class: 'leise' }, 'Startet in ' + bis + (bis === 1 ? ' Tag' : ' Tagen') + '. Bis dahin darfst du in Ruhe ausprobieren.'));
+        h('p', { class: 'leise' }, 'Startet in ' + bis + (bis === 1 ? ' Tag' : ' Tagen') + '. Bis dahin darfst du in Ruhe ausprobieren.' + (app().state.einstellungen.neustart === null ? '' : ' Kilometer, Bücher und Trainings zählen erst ab dem 1. Januar.')));
     }
     const tag = KU.zeit.abstand(jahr + '-01-01', heute) + 1;
     const alle = KU.zeit.abstand(jahr + '-01-01', (Number(jahr) + 1) + '-01-01');
@@ -31,6 +31,7 @@
   function segmentTippen(z, seg, i) {
     const x = seg[i];
     if (x.fertig) { app().aendern(y => KU.ziele.umschalten(y, z, i, app().jetzt())); melde(x.titel + ' zurückgenommen'); return; }
+    if (z.mass.art === 'anzahl' && !KU.daten.zaehltFuerZiel(app().state, z, app().heute())) return melde('Zählt erst ab dem 1. Januar.');
     if (KU.ziele.freieWahl(app().state, z)) {
       const offen = seg.filter(o => o.id && !o.fertig);
       oeffne(h('div', { class: 'wahl' }, offen.map(o => h('button', { class: 'wahl-knopf', onclick: () => {
@@ -77,6 +78,7 @@
       KU.uiWeg.zumZiel(z));
   }
 
+  const breit = () => root.matchMedia('(min-width: 900px)').matches;
   function render(el) {
     const s = app().state;
     const heute = app().heute();
@@ -90,8 +92,10 @@
     const block = (name, farbe, liste, id, wege = KU.uiWeg.zeilen(id || '')) => liste.length || wege.length ? h('div', { class: 'ziel-block', style: { '--f': 'var(--' + farbe + ')', '--f-soft': 'var(--' + farbe + '-soft)' } },
       h('div', { class: 'ziel-bereich' }, h('span', { class: 'bereich-zeichen', html: KU.zeichen.bereich(name, 27) }), h('span', {}, name), oben(liste) ? zielOben(s, oben(liste)) : null),
       [oben(liste), ...liste.filter(z => z !== oben(liste))].filter(Boolean).map(z => zielZeile(s, z, z === oben(liste))), wege) : null;
-    el.append(h('div', { class: 'ziel-bloecke' }, bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id), b.id)),
-      block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))));
+    const bloecke = [...bereiche.map(b => block(b.name, b.farbe, ziele.filter(z => z.bereich === b.id), b.id)),
+      block('Ohne Bereich', 'cha', ziele.filter(z => !bereiche.some(b => b.id === z.bereich)))].filter(Boolean);
+    // Tablet: zwei Spalten für sich, abwechselnd gefüllt. So rückt jeder Block direkt unter den darüber, ohne Loch neben einem hohen
+    el.append(h('div', { class: 'ziel-bloecke' }, breit() ? [0, 1].map(n => h('div', { class: 'ziel-spalte' }, bloecke.filter((_, i) => i % 2 === n))) : bloecke));
   }
 
   root.KU.uiJahr = { render };
