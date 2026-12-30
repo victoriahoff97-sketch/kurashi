@@ -58,7 +58,7 @@
     zeichnen();
   }
 
-  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', aufgaben: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', sport: 'uiSport', weg: 'uiWeg', projekte: 'uiProjekte', reisen: 'uiReisen', training: 'uiTraining', buecher: 'uiBuecher', haushalt: 'uiHaushalt', anmelden: 'uiAnmelden' };
+  const ANSICHTEN = { heute: 'uiHeute', monat: 'uiMonat', jahr: 'uiJahr', aufgaben: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', sport: 'uiSport', weg: 'uiWeg', projekte: 'uiProjekte', reisen: 'uiReisen', training: 'uiTraining', buecher: 'uiBuecher', filme: 'uiFilme', haushalt: 'uiHaushalt', anmelden: 'uiAnmelden' };
   function ansicht() {
     const name = (location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
     return ANSICHTEN[name] ? name : 'heute';

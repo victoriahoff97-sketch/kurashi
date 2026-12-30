@@ -746,7 +746,7 @@ body:not([data-seite="heute"]) #teich-hinweis { display: none; }
 .projekt-unten { justify-content: space-between; margin-top: 8px; }
 @media (min-width: 900px) { .projekt-karten { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1200px) { .projekt-karten { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 899px) { .seiten-leiste { flex-wrap: nowrap; gap: 6px; } .seiten-leiste .pille { flex: 1 1 auto; padding: 8px 6px; font-size: 13px; text-align: center; white-space: nowrap; } }
+@media (max-width: 899px) { .seiten-leiste { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .seiten-leiste .pille { padding: 8px 6px; font-size: 13px; text-align: center; white-space: nowrap; } }
 @media (min-width: 900px) and (max-height: 700px) { nav.unten { padding: 6px 0; overflow-y: auto; } nav.unten .innen { gap: 0; } nav.unten a { padding: 5px 0; font-size: 12px; } }
 
 /* Bücher: Cover, Regal, Leseweg */
@@ -1120,3 +1120,7 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .buechlein .buch-schild { opacity: 0; }
 .buechlein.voll .buch-deckel { fill: var(--f); opacity: 1; }
 .buechlein.voll .buch-falz, .buechlein.voll .buch-schild { stroke: var(--card); opacity: .75; }
+
+/* Filme */
+.film-stand { margin: 0 0 18px; }
+.film-stand p { margin: 0 0 6px; }
