@@ -63,7 +63,16 @@
     return s;
   }
 
-  const api = { auswahl, starten, beenden, istMiniKarte, optionen, miniUmschalten };
+  // Automatische Haken (wanikani.js, nihongo.js): so viele Karten reichen heute schon. An einem normalen Tag gibt es das nicht (Infinity).
+  // Die Zahl kommt aus der Mini-Variante der Gewohnheit oder ihrer Sammelkarte („10 Karten“), sonst 10.
+  function kartenReichen(state, tag, e) {
+    if (batterie().stufe(state, tag) === 'voll') return Infinity;
+    const ueber = e.gruppe && state.eintraege.find(x => x.id === e.gruppe);
+    const m = [e, ueber].map(x => /(\d+)\s*(karten?|reviews?|wiederholungen)/i.exec((x && x.mini) || '')).find(Boolean);
+    return Math.max(1, m ? Number(m[1]) : 10);
+  }
+
+  const api = { kartenReichen, auswahl, starten, beenden, istMiniKarte, optionen, miniUmschalten };
   root.KU = root.KU || {};
   root.KU.mini = api;
   if (inNode) module.exports = api;

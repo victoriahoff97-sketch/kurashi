@@ -76,30 +76,37 @@
 
   // Zwei Geräte haken dasselbe ab: gleiche Kennung, dann bleibt es ein Haken. Als Zeit gilt der Tagesbeginn,
   // damit alles, was von Hand geändert wurde, beim Abgleich neuer ist.
-  function abhaken(state, id, tag, kennung, jetzt) {
-    const s = mod('daten').erledigen(state, id, jetzt, { tag });
+  function abhaken(state, id, tag, kennung, jetzt, opt = {}) {
+    const s = mod('daten').erledigen(state, id, jetzt, Object.assign({ tag }, opt));
     const x = s.erledigt.find(y => y.eintragId === id && y.tag === tag && !y.geloescht);
     if (!s.erledigt.some(y => y.id === kennung)) x.id = kennung;
     x.geaendert = Math.max(tagesbeginn(tag).getTime(), neuanfang(s) + 1);
     return s;
   }
 
+  // An einem Tag mit wenig Batterie reichen ein paar Karten; der Haken ist dann klein gemacht, zählt aber ganz
+  function reichtKlein(state, anzahl, tag) {
+    const e = gewohnheit(state);
+    return !!e && anzahl >= mod('mini').kartenReichen(state, tag, e);
+  }
+
   // → {state, schritte: [Titel], gewohnheit: Titel | null}; state bleibt derselbe, wenn nichts dazukommt
-  function anwenden(state, { level, fertig }, tag, jetzt) {
+  function anwenden(state, { level, fertig, klein }, tag, jetzt) {
     let s = state;
+    const opt = klein && !fertig ? { mini: true, ganz: true } : {};
     const neu = erreicht(state, level);
     for (const e of neu) s = abhaken(s, e.id, tag, 'wk-' + e.id, jetzt);
-    const g = fertig ? hakenFehlt(s, tag) : null;
+    const g = fertig || klein ? hakenFehlt(s, tag) : null;
     if (g) {
-      s = abhaken(s, g.id, tag, 'wk-' + g.id + '-' + tag, jetzt);
+      s = abhaken(s, g.id, tag, 'wk-' + g.id + '-' + tag, jetzt, opt);
       // Die Sammelkarte darüber zählt mit, wie beim Abhaken von Hand (reihe.js)
       const ueber = g.gruppe && s.eintraege.find(e => e.id === g.gruppe);
-      if (ueber && !angefasst(s, ueber.id, tag)) s = abhaken(s, ueber.id, tag, 'wk-' + ueber.id + '-' + tag, jetzt);
+      if (ueber && !angefasst(s, ueber.id, tag)) s = abhaken(s, ueber.id, tag, 'wk-' + ueber.id + '-' + tag, jetzt, opt);
     }
     return { state: s, schritte: neu.map(e => e.titel), gewohnheit: g ? g.titel : null };
   }
 
-  const api = { ABSTAND, schluesselOk, lesen, offen, tagesbeginn, gemacht, geschafft, gewohnheit, schritte, erreicht, hakenFehlt, anwenden };
+  const api = { ABSTAND, schluesselOk, lesen, offen, tagesbeginn, gemacht, geschafft, reichtKlein, gewohnheit, schritte, erreicht, hakenFehlt, anwenden };
   root.KU = root.KU || {};
   root.KU.wanikani = api;
   if (inNode) module.exports = api;

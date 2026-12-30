@@ -50,16 +50,17 @@
 
   async function uebernehmen(neu, token) {
     const tag = KU.app.heute();
-    let fertig = false;
+    let fertig = false, klein = false;
     if (W.hakenFehlt(KU.app.state, tag)) {
       const anzahl = W.gemacht(await hole('review_statistics?updated_after=' + encodeURIComponent(W.tagesbeginn(tag).toISOString()), token), tag);
       fertig = W.geschafft(neu, anzahl, KU.app.jetzt());
+      klein = !fertig && W.reichtKlein(KU.app.state, anzahl, tag);
     }
     if (schluessel() !== token || KU.app.heute() !== tag) return; // inzwischen getrennt, oder ein neuer Tag
-    const r = W.anwenden(KU.app.state, { level: neu.level, fertig }, tag, KU.app.jetzt());
+    const r = W.anwenden(KU.app.state, { level: neu.level, fertig, klein }, tag, KU.app.jetzt());
     if (r.state === KU.app.state) return;
     KU.app.still(() => r.state);
-    melde(r.schritte.length ? 'WaniKani: ' + r.schritte[r.schritte.length - 1] : 'WaniKani ist für heute geschafft.');
+    melde(r.schritte.length ? 'WaniKani: ' + r.schritte[r.schritte.length - 1] : klein ? 'WaniKani: Ein bisschen zählt auch.' : 'WaniKani ist für heute geschafft.');
   }
 
   const bild = s => [s.level, W.offen(s, KU.app.jetzt()), s.abgelehnt].join(); // was davon zu sehen ist

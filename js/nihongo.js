@@ -11,6 +11,10 @@
     listening: { schluessel: ['listening'], titel: /^(listening|hör-?kette|japanisch hören)(\s*·.*)?$/i },
   };
 
+  const meint = (k, e) => PASST[k].schluessel.includes(e.schluessel) || PASST[k].titel.test(e.titel);
+  // So viele Karten waren es heute
+  const wiederholt = (einst, tag) => { const l = (einst || {}).dayLog; return (l && l.date === tag && l.reviews) || 0; };
+
   const ganz = (wert, sonst, von, bis) => (Number.isFinite(wert) ? Math.min(bis, Math.max(von, Math.round(wert))) : sonst);
   // Ziel fürs Wiederholen wie in Nihongo Techō: das Tagespensum, sonst die eingestellte Zahl, sonst 25
   function kartenZiel(einst) {
@@ -38,10 +42,13 @@
   // Gab es heute schon einen Haken, auch einen zurückgenommenen? Dann bleibt es, wie es ist, auch auf dem anderen Gerät
   const angefasst = (state, id, tag) => state.erledigt.some(x => x.eintragId === id && x.tag === tag);
 
+  // An einem Tag mit wenig Batterie reichen bei der Lernschlange ein paar Karten
+  const reichtKlein = (state, einst, tag, e) => meint('lernschlange', e) && wiederholt(einst, tag) >= mod('mini').kartenReichen(state, tag, e);
+
   function offene(state, einst, tag) {
     const fertig = geschafft(einst, tag);
     return state.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit' && !(e.ab && e.ab > tag) && !angefasst(state, e.id, tag)
-      && Object.keys(PASST).some(k => fertig[k] && (PASST[k].schluessel.includes(e.schluessel) || PASST[k].titel.test(e.titel))));
+      && (Object.keys(PASST).some(k => fertig[k] && meint(k, e)) || reichtKlein(state, einst, tag, e)));
   }
 
   // → {state, titel: [neu abgehakt]}; ohne Neues kommt derselbe Zustand zurück
@@ -49,9 +56,12 @@
     const tag = mod('zeit').tagUndStunde(jetzt).tag;
     const neu = offene(state, einst, tag);
     let s = state;
+    const fertig = geschafft(einst, tag);
     for (const e of neu) {
+      // Klein gemacht, zählt aber ganz
+      const opt = Object.keys(PASST).some(k => fertig[k] && meint(k, e)) ? {} : { mini: true, ganz: true };
       // Ein Unterpunkt zählt sonst seine Sammelkarte mit; ist deren Haken heute weggenommen worden, bleibt sie offen
-      s = e.gruppe && !angefasst(s, e.gruppe, tag) ? mod('reihe').unterErledigen(s, e.id, jetzt) : mod('daten').erledigen(s, e.id, jetzt);
+      s = e.gruppe && !angefasst(s, e.gruppe, tag) ? mod('reihe').unterErledigen(s, e.id, jetzt, opt) : mod('daten').erledigen(s, e.id, jetzt, opt);
     }
     return { state: s, titel: neu.map(e => e.titel) };
   }
