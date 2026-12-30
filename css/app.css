@@ -1288,3 +1288,41 @@ button:hover > .cover, button:hover > .plan-bild > .cover { transform: translate
 .sich-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .sich-folgen { margin: 8px 0 12px; padding-left: 20px; }
 .sich-folgen li { margin: 4px 0; }
+
+/* Der Weg durchs Jahr: vier Quartale */
+.quartale-block { margin: 4px 0 18px; }
+.quartal { padding: 14px 15px; border-radius: 20px; }
+.quartal.jetzt, .quartal.ganz, .q-reiter + .quartale .quartal { background: var(--card); }
+.quartal.war { opacity: .7; }
+.quartal h3 { margin: 0; font-family: var(--font-titel); font-weight: 400; font-size: 21px; line-height: 1.2; }
+.quartal > .leise { margin: 0 0 6px; }
+.q-kopf { display: flex; align-items: center; gap: 11px; margin-bottom: 8px; }
+.q-kopf > div, .q-kopf > h3 { flex: 1; min-width: 0; }
+.q-kopf small { display: block; color: var(--muted); font-size: 12.5px; }
+.q-bild { display: inline-flex; color: var(--f); }
+.q-mehr { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 32px; height: 32px; text-align: center; line-height: 32px; color: var(--muted); font-size: 18px; }
+.q-mehr:focus-visible, .q-text:focus-visible, .q-reiter button:focus-visible { outline: 2px solid var(--f, var(--thema)); border-radius: 8px; }
+.q-punkt { padding: 6px 0; }
+.q-text { all: unset; box-sizing: border-box; width: 100%; display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.35; color: var(--ink); }
+button.q-text, a.q-text { cursor: pointer; }
+.q-text .kreis-knopf { margin-top: 1px; }
+.q-text small { display: block; color: var(--muted); font-size: 12.5px; }
+.q-zeichen { width: 18px; flex: none; text-align: center; color: var(--f); font-weight: 700; }
+.q-punkt.fertig .q-text { color: var(--muted); }
+.q-perlen { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0 0 28px; }
+.q-perle { box-sizing: border-box; width: 13px; height: 13px; padding: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--f) 50%, var(--card)); background: none; }
+.q-perle.halb { background: linear-gradient(90deg, var(--f) 50%, transparent 50%); }
+.q-perle.voll { background: var(--f); border-color: var(--f); }
+button.q-perle { position: relative; width: 20px; height: 20px; }
+.q-reiter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.q-reiter button { all: unset; box-sizing: border-box; cursor: pointer; display: grid; justify-items: center; gap: 3px; padding: 8px 2px 7px; border-radius: 14px; font-size: 12.5px; color: var(--muted); }
+.q-reiter button[aria-pressed="true"] { background: var(--card); color: var(--ink); }
+.q-reiter button:not([aria-pressed="true"]) .q-bild { opacity: .55; }
+.quartal.ganz { margin-top: 10px; }
+.quartal.ganz .q-kopf { margin-bottom: 0; }
+.grundliste h4 { margin: 16px 0 2px; font-family: var(--font-titel); font-weight: 400; font-size: 18px; }
+.grundliste .wahl-chips { margin: 12px 0 0; }
+.grund-text { flex: 1; min-width: 0; font-size: 14.5px; }
+.grund-text small { display: block; color: var(--muted); font-size: 12.5px; }
+.grundliste .plan-zeile.da .grund-text { color: var(--muted); }
+@media (min-width: 900px) { .quartale { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: stretch; } .q-ganz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; } }

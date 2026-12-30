@@ -121,7 +121,14 @@
 
   const ausZielen = state => mod('stuecke').ausZielen(state, 'projekt', /projekt/i, /\s+(gemacht|fertig|eingebaut|erledigt)$/);
 
-  const api = { HOECHSTENS, geordnet, grosse, teilbar, teilen, schritte, naechster, schrittDazu, nachVorn, holen, freie, anlegen, aendern, anfangen, warten, fertig, loeschen, eng, istSchritt, versteckt, reihenfolge, name, ausZielen };
+  // Liste am Projekt: [{id, gruppe, text, tipp, da}]
+  const listeStand = p => ({ da: p.liste.filter(x => x.da).length, von: p.liste.length });
+  const listeSetzen = (state, id, fn, jetzt) => setze(state, id, { liste: fn(finde(state, id).liste || []) }, jetzt);
+  const listeHaken = (state, id, was, jetzt) => listeSetzen(state, id, l => l.map(x => (x.id === was ? Object.assign({}, x, { da: !x.da }) : x)), jetzt);
+  const listeWeg = (state, id, was, jetzt) => listeSetzen(state, id, l => l.filter(x => x.id !== was), jetzt);
+  const listeDazu = (state, id, text, jetzt) => (String(text).trim() ? listeSetzen(state, id, l => [...l, { id: mod('daten').neueId(), gruppe: 'Eigenes', text: String(text).trim(), da: false }], jetzt) : state);
+
+  const api = { listeStand, listeHaken, listeWeg, listeDazu, HOECHSTENS, geordnet, grosse, teilbar, teilen, schritte, naechster, schrittDazu, nachVorn, holen, freie, anlegen, aendern, anfangen, warten, fertig, loeschen, eng, istSchritt, versteckt, reihenfolge, name, ausZielen };
   root.KU = root.KU || {};
   root.KU.projekte = api;
   if (inNode) module.exports = api;

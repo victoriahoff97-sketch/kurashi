@@ -61,6 +61,7 @@
     return 'bis ' + kurzTag(p.tag) + (n > 1 ? ' · noch ' + n + ' Tage' : n === 1 ? ' · morgen' : n === 0 ? ' · heute' : '');
   }
 
+  const listeKnopf = p => { if (!p.liste) return null; const { da, von } = P().listeStand(p); return h('button', { class: 'pille klein', onclick: () => KU.uiListe.fenster(p.id) }, 'Liste · ' + da + ' von ' + von); };
   function karte(p) {
     const s = app().state, heute = app().heute(), alle = P().schritte(s, p.id), offen = alle.filter(x => !x.fertig), geschafft = alle.filter(x => x.fertig), n = P().naechster(s, p.id), eng = P().eng(s, p, heute);
     const b = s.einstellungen.bereiche.find(x => x.id === p.bereich), voll = alleSchritte.has(p.id);
@@ -73,7 +74,7 @@
       bisText(p) ? h('p', { class: 'leise' }, bisText(p)) : null,
       alle.length ? h('div', { class: 'segmente' }, alle.map((x, i) => h('i', { class: 'seg' + (i < geschafft.length ? ' an' : '') }))) : null,
       eng ? h('p', { class: 'projekt-eng' }, eng.tage < 0 ? 'Der Tag ist vorbei. Passt ein neuer besser?' : (eng.offen === 1 ? 'Ein Schritt ist' : eng.offen + ' Schritte sind') + ' noch offen. Magst du heute einen gehen?') : null,
-      p.notiz ? h('p', { class: 'projekt-notiz' }, p.notiz) : null,
+      p.notiz ? h('p', { class: 'projekt-notiz' }, p.notiz) : null, listeKnopf(p),
       zeigen.map(zeile),
       rest || voll && alle.length > OFFEN ? h('button', { class: 'link', onclick: () => { voll ? alleSchritte.delete(p.id) : alleSchritte.add(p.id); app().zeichnen(); } }, voll ? 'Weniger zeigen' : rest + ' weitere') : null,
       ui().dazuFeld(p.id, alle.length ? 'Nächster Schritt' : 'Womit fängst du an?', t => aendern((st, j) => P().schrittDazu(st, p.id, t, j))),
@@ -82,7 +83,7 @@
   }
   function fertig(p) { aendern((st, j) => P().fertig(st, p.id, j)); melde(p.titel + ' ist geschafft.'); }
 
-  const zeile = (p, knopf, klein) => h('div', { class: 'plan-zeile' }, h('button', { class: 'plan-titel', onclick: () => fenster(p) }, p.titel, klein ? h('small', {}, klein) : null), h('button', { class: 'pille klein', onclick: () => anfangen(p) }, knopf));
+  const zeile = (p, knopf, klein) => h('div', { class: 'plan-zeile' }, h('button', { class: 'plan-titel', onclick: () => fenster(p) }, p.titel, klein ? h('small', {}, klein) : null), listeKnopf(p), h('button', { class: 'pille klein', onclick: () => anfangen(p) }, knopf));
 
   function render(el) {
     const s = app().state, g = P().geordnet(s), ideen = P().ausZielen(s);

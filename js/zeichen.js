@@ -26,7 +26,17 @@
   // Kleines Buch: leer nur der Umriss, gelesen mit Farbe und Titelschild
   const buch = voll => '<svg viewBox="0 0 18 24" class="buechlein' + (voll ? ' voll' : '') + '" aria-hidden="true"><path class="buch-deckel" d="M4 2h10.500a1.500 1.500 0 0 1 1.500 1.500v17a1.500 1.500 0 0 1-1.500 1.500H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path class="buch-falz" d="M5.500 2v20"/><path class="buch-schild" d="M8.500 7h4.500"/></svg>';
 
-  const api = { bereich, seerose, koi, buch };
+  // Jahreszeiten: Pflaumenblüte, Kirschblüte, Fächer, Ahornblatt
+  const rund = (n, innen) => Array.from({ length: n }, (_, i) => '<g transform="rotate(' + i * 360 / n + ' 16 16)">' + innen + '</g>').join('');
+  const ZEITEN = [
+    rund(5, '<circle' + F + ' cx="16" cy="9.200" r="4.300"/>') + rund(5, '<path d="M16 14.200v-3.200"/>') + '<circle cx="16" cy="16" r="1.600" fill="currentColor"/>',
+    rund(5, '<path' + F + ' d="M16 15C11.800 11.500 12 6.500 14.300 3.800L16 5.800l1.700-2C20 6.500 20.200 11.500 16 15z"/>') + '<circle cx="16" cy="16" r="1.500" fill="currentColor"/>',
+    '<path' + F + ' d="M16 20.500C8.500 20.500 5 16.500 5 11.800 5 6.500 9.800 3.500 16 3.500s11 3 11 8.300c0 4.700-3.500 8.700-11 8.700z"/><path d="M16 29V9M16 20.500L9.500 8.500M16 20.500l6.500-12M16 20.500L6.500 14M16 20.500l9.500-6.500"/>',
+    '<path' + F + ' d="M16 3l2.400 6.200 4.600-2.700-.8 5.600 6.300-.3-4.300 4.500 3.600 3.200-6 .9.300 3.600L16 21.500 9.900 24l.3-3.600-6-.9 3.600-3.200L3.500 11.800l6.300.3L9 6.500l4.600 2.700z"/><path d="M16 11v18M16 20l5-5M16 20l-5-5"/>',
+  ];
+  const jahreszeit = nr => svg(ZEITEN[nr - 1], 32, '0 0 32 32');
+
+  const api = { bereich, seerose, koi, buch, jahreszeit };
   root.KU = root.KU || {};
   root.KU.zeichen = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -84,7 +84,7 @@
   function render(el) {
     const s = app().state;
     const heute = app().heute();
-    el.append(kopf(heute), KU.uiSeiten.leiste());
+    el.append(kopf(heute), KU.uiSeiten.leiste(), KU.uiQuartal.block(breit()) || '');
     const ziele = KU.bewerbung.ohne(s.ziele).filter(z => z.aktiv);
     if (!ziele.length) el.append(h('p', { class: 'leise' }, 'Noch keine Jahresziele. Über das Zahnrad ⚙ legst du welche an.'));
     // Ein Block je Bereich, in der Reihenfolge der Einstellungen
