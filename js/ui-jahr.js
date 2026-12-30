@@ -62,6 +62,8 @@
     let knopf = null;
     if (z.mass.art === 'kontostand') {
       knopf = plus('Stand eintragen', () => KU.dom.frageZahl('Wie viel ist gerade in der ' + z.titel.replace(/\s*[\d.,]+\s*€?\s*$/, '') + '? (€)', n => app().aendern(y => KU.ziele.kontostandSetzen(y, z.id, n, app().jetzt()))));
+    } else if (z.mass.art === 'runter') {
+      knopf = plus('Stand eintragen', () => KU.dom.frageZahl('Dein Stand heute' + (z.mass.einheit ? ' (' + z.mass.einheit + ')' : ''), n => app().aendern(y => KU.ziele.kontostandSetzen(y, z.id, n, app().jetzt()))));
     } else if (!seg) {
       const x = s.eintraege.find(e => e.aktiv && e.zaehler && e.zielId === z.id && e.art !== 'schritt');
       if (x) knopf = plus(x.titel, () => { app().aendern(y => KU.daten.erledigen(y, x.id, app().jetzt())); melde('＋1 ' + x.titel); });

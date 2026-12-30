@@ -10,7 +10,7 @@
   const feld = (beschriftung, el) => h('label', { class: 'feld' }, h('span', {}, beschriftung), el);
   const auswahl = (optionen, wert) => h('select', {}, optionen.map(([v, t]) => h('option', { value: v, selected: String(v) === String(wert ?? '') }, t)));
   const haekchen = (wert) => h('input', { type: 'checkbox', checked: !!wert });
-  const zahl = (wert, ph) => h('input', { type: 'number', inputmode: 'numeric', min: '1', value: wert ?? '', placeholder: ph || '' });
+  const zahl = (wert, ph) => h('input', { type: 'number', inputmode: 'decimal', step: 'any', min: '1', value: wert ?? '', placeholder: ph || '' });
   const text = (wert, ph) => h('input', { type: 'text', value: wert || '', placeholder: ph || '' });
 
   // --- Formular für einen Eintrag ---
@@ -248,21 +248,23 @@
     const f = {
       titel: text(z.titel, 'z. B. 500 km laufen'),
       bereich: auswahl([['', 'ohne Bereich'], ...s.einstellungen.bereiche.map(b => [b.id, b.name])], z.bereich),
-      art: auswahl([['zahl', 'Menge (z. B. km, €)'], ['anzahl', 'Wie oft (z. B. 40 Paarabende)'], ['schritte', 'Schritte (z. B. Lektionen)']], z.mass.art),
+      art: auswahl([['zahl', 'Menge (z. B. km, €)'], ['anzahl', 'Wie oft (z. B. 40 Paarabende)'], ['schritte', 'Schritte (z. B. Lektionen)'], ['runter', 'Herunter auf einen Wert (z. B. kg)']], z.mass.art),
       ziel: zahl(z.mass.ziel, 'z. B. 500'), einheit: text(z.mass.einheit, 'z. B. km'),
-      datum: h('input', { type: 'date', value: z.zieldatum }),
+      datum: h('input', { type: 'date', value: z.zieldatum }), startwert: zahl(z.startwert || '', 'kommt vom ersten Stand'),
     };
+    const startFeld = feld('Ausgangswert', f.startwert), nurRunter = () => { startFeld.style.display = f.art.value === 'runter' ? '' : 'none'; };
+    f.art.addEventListener('change', nurRunter); nurRunter();
     const fehler = h('div', { class: 'fehler' });
     const speichern = () => {
       const n = Number(f.ziel.value);
       if (!f.titel.value.trim()) { fehler.textContent = 'Bitte einen Titel eingeben.'; return; }
       if (!(n > 0)) { fehler.textContent = 'Bitte eine Zielzahl eingeben.'; return; }
       app().aendern(st => KU.daten.zielSpeichern(st, { id: z.id, titel: f.titel.value.trim(), bereich: f.bereich.value || null,
-        mass: { art: f.art.value, ziel: n, einheit: f.einheit.value.trim() }, zieldatum: f.datum.value || '2027-12-31' }, app().jetzt()).state);
+        mass: { art: f.art.value, ziel: n, einheit: f.einheit.value.trim() }, zieldatum: f.datum.value || '2027-12-31', ...(f.art.value === 'runter' ? { startwert: Number(f.startwert.value) || null } : {}) }, app().jetzt()).state);
       schliesse();
     };
     oeffne([feld('Titel', f.titel), feld('Bereich', f.bereich), feld('Art', f.art),
-      h('div', { class: 'feld-reihe' }, feld('Ziel', f.ziel), feld('Einheit', f.einheit)), feld('Bis', f.datum), fehler,
+      h('div', { class: 'feld-reihe' }, feld('Ziel', f.ziel), feld('Einheit', f.einheit)), startFeld, feld('Bis', f.datum), fehler,
       h('div', { class: 'reihe-knoepfe' },
         z.id ? h('button', { class: 'link', onclick: () => { app().aendern(st => KU.daten.zielSpeichern(st, { id: z.id, aktiv: false }, app().jetzt()).state); schliesse(); } }, 'Entfernen') : null,
         h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),

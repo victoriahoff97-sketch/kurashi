@@ -10,7 +10,18 @@
     return daten().erledigungen(state).filter(e => ids.has(e.eintragId));
   };
 
+  // Herunter auf einen Wert (Gewicht): der erste eingetragene Stand ist der Ausgangspunkt, der Weg von dort bis zum Ziel füllt den Balken
+  function standRunter(ziel) {
+    const k = ziel.kontostand, z = ziel.mass.ziel, einheit = ziel.mass.einheit ? ' ' + ziel.mass.einheit : '';
+    if (!k) return { wert: null, ziel: z, anteil: 0, text: 'noch kein Stand' };
+    const zahl = n => String(Math.round(n * 10) / 10).replace('.', ','), start = Math.max(Number(ziel.startwert) || k.wert, z);
+    const da = k.wert <= z;
+    return { wert: k.wert, ziel: z, anteil: da ? 1 : start > z ? Math.max(0, Math.min(1, (start - k.wert) / (start - z))) : 0,
+      text: zahl(k.wert) + einheit + (da ? '' : ', noch ' + zahl(k.wert - z)) };
+  }
+
   function stand(state, ziel) {
+    if (ziel.mass.art === 'runter') return standRunter(ziel);
     // Geschaffte Schritte bleiben geschafft; Mengen und Anzahlen beginnen mit dem Neustart bei null
     const er = zumZiel(state, ziel.id).filter(e => ziel.mass.art === 'schritte' || daten().zaehltFuerZiel(state, ziel, e.tag));
     const z = ziel.mass.ziel || 1;
@@ -95,9 +106,10 @@
     return i < 0 ? state : umschalten(state, ziel, i, jetzt);
   }
 
-  // Sparziel: aktuellen Stand eintragen (ersetzt den alten)
+  // Sparziel oder Gewicht: aktuellen Stand eintragen (ersetzt den alten)
   function kontostandSetzen(state, zielId, wert, jetzt) {
-    return daten().zielSpeichern(state, { id: zielId, kontostand: { wert: Math.round(Number(wert) * 100) / 100, tag: zeit().tagUndStunde(jetzt).tag } }, jetzt).state;
+    const z = state.ziele.find(x => x.id === zielId), start = z.mass.art === 'runter' && !z.startwert ? { startwert: Number(wert) } : {};
+    return daten().zielSpeichern(state, { ...start, id: zielId, kontostand: { wert: Math.round(Number(wert) * 100) / 100, tag: zeit().tagUndStunde(jetzt).tag } }, jetzt).state;
   }
 
   const api = { SCHLAF_TAGE, stand, eingeschlafen, naechsterSchritt, segmente, umschalten, freieWahl, schrittUmschalten, kontostandSetzen };
