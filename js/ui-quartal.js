@@ -54,5 +54,11 @@
       ganz ? h('section', { class: 'quartal ganz', style: { '--f': 'var(--matcha)' } }, h('div', { class: 'q-kopf' }, h('h3', {}, ganz.titel), h('button', { class: 'q-mehr', 'aria-label': ganz.titel + ' bearbeiten', title: 'Bearbeiten', onclick: () => fenster(ganz) }, '⋯')), h('div', { class: 'q-ganz' }, ganz.punkte.map(p => punkt(ganz, p)))) : null);
   }
 
-  root.KU.uiQuartal = { block };
+  // Nur das laufende Viertel, für die Startseite
+  function jetzt() {
+    const heute = app().heute(), nr = Q().jetzt(heute), q = Q().liste(app().state, Q().planJahr(heute)).find(x => x.nr && x.nr === (nr || 1));
+    return q ? h('div', { class: 'quartale-block' }, karte(q, nr)) : null;
+  }
+
+  root.KU.uiQuartal = { block, jetzt };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

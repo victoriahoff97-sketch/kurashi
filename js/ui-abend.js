@@ -36,9 +36,15 @@
       }, name)))));
 
     // Tägliches für den Abend: hier oder auf Heute antippen, es ist derselbe Haken
-    const abends = KU.fest.amAbend(s, tag);
-    if (abends.length) el.append(h('div', { class: 'karte' }, h('h3', {}, 'Hat das heute geklappt?'),
-      h('div', { class: 'kleine-reihe abends', role: 'group', 'aria-label': 'Heute Abend' }, abends.map(({ eintrag: e, an }) => {
+    // Was man erst jetzt weiß (Schritte, Süßigkeiten), wird gefragt; nochmal antippen nimmt die Antwort zurück
+    const abends = KU.fest.amAbend(s, tag), tun = abends.filter(x => !KU.fest.istFrage(x.eintrag)), fragen = abends.filter(x => KU.fest.istFrage(x.eintrag));
+    const frage = ({ eintrag: e }) => {
+      const da = KU.fest.antwort(s, tag, e.id), f = KU.tracker.farbe(s, e), text = KU.fest.frage(e);
+      return h('div', { class: 'abend-frage', role: 'group', 'aria-label': text, style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' } }, h('span', {}, text),
+        [[true, 'Ja'], [false, 'Nein']].map(([w, name]) => h('button', { class: 'abend-antwort' + (da === w ? ' an' : ''), 'aria-pressed': String(da === w), onclick: () => app().aendern(st => KU.fest.antworten(st, tag, e.id, da === w ? null : w, app().jetzt())) }, name)));
+    };
+    if (abends.length) el.append(h('div', { class: 'karte' }, h('h3', {}, 'Hat das heute geklappt?'), fragen.map(frage),
+      !tun.length ? null : h('div', { class: 'kleine-reihe abends', role: 'group', 'aria-label': 'Heute Abend' }, tun.map(({ eintrag: e, an }) => {
         const f = KU.tracker.farbe(s, e);
         return h('button', { class: 'kleiner-haken' + (an ? ' an' : ''), 'aria-pressed': String(an), style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' },
           onclick: () => app().aendern(st => (an ? KU.daten.rueckgaengig(st, e.id, tag, app().jetzt()) : KU.daten.erledigen(st, e.id, app().jetzt()))) },

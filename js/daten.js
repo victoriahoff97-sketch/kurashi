@@ -75,7 +75,7 @@
       if (opt.menge != null) { da.menge = Math.round(((Number(da.menge) || 0) + Number(opt.menge)) * 10) / 10; da.geaendert = jetzt.getTime(); }
       return s;
     }
-    if (da) { delete da.fuer; delete da.ganz; delete da.danach; delete da.saetze; Object.assign(da, felder); }
+    if (da) { delete da.fuer; delete da.ganz; delete da.danach; delete da.saetze; delete da.notiz; Object.assign(da, felder); }
     else s.erledigt.push(Object.assign({ id: neueId(), eintragId, tag }, felder));
     return s;
   }

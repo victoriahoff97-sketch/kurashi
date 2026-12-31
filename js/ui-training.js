@@ -120,12 +120,13 @@
       h('span', { class: 'wo-zuletzt' }, tage.includes(KU.zeit.wochentag(heute)) && vor !== 0 ? 'heute dran' : vor === null ? 'noch nie' : vor === 0 ? 'heute geschafft' : vor === 1 ? 'zuletzt gestern' : 'zuletzt vor ' + vor + ' Tagen'));
   }
 
-  function wochenKarte(s, heute) {
-    return ui().karte('Diese Woche', h('div', { class: 'tr-woche' }, T().woche(s, heute).map(x => {
+  const wochenKarte = (s, heute) => ui().karte('Diese Woche', wochenReihe(s, heute));
+  function wochenReihe(s, heute) {
+    return h('div', { class: 'tr-woche' }, T().woche(s, heute).map(x => {
       const bild = x.gemacht.length ? x.gemacht.map(e => (T().workouts(s).find(w => w.id === (e.workout || '')) || { farbe: 'matcha' }).farbe) : [];
       return h('div', { class: 'tr-tag' + (x.tag === heute ? ' heute' : '') + (bild.length ? ' voll' : x.geplant.length ? ' geplant' : ''), style: bild.length ? { '--f': 'var(--' + bild[0] + ')' } : x.geplant.length ? { '--f': 'var(--' + x.geplant[0].farbe + ')' } : {} },
         h('span', {}, kurz(KU.zeit.wochentag(x.tag))), h('i', {}, bild.length ? '✓' : ''), h('small', {}, x.gemacht.some(e => e.dauer) ? x.gemacht.reduce((n, e) => n + (e.dauer || 0), 0) + ' Min' : ''));
-    })));
+    }));
   }
 
   function verlauf(s) {
@@ -150,5 +151,5 @@
     el.append(ui().spalten([plan(s, w, heute, e)], [e ? null : wochenKarte(s, heute), e ? null : verlauf(s), e ? null : rechts]));
   }
 
-  root.KU.uiTraining = { render };
+  root.KU.uiTraining = { render, wochenReihe };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

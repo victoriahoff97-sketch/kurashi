@@ -5,8 +5,8 @@
 // - Jeden Tag ein bisschen Grundordnung, falls es sie noch nicht gibt
 // - Reisen gehören zu ihrem Schritt im Jahresziel; ohne das stünden sie doppelt da
 // - Titelbilder der Reisen: passendere statt der mitgelieferten; selbst ausgesuchte bleiben
-// - Ab 2027 jeden Tag „Keine Süßigkeiten“, abends und im Tagesabschluss
-// - Jeden Tag „10.000 Schritte“, ebenso
+// - Ab 2027 jeden Tag „Keine Süßigkeiten“, dazu jeden Tag „10.000 Schritte“. Beides weiß man erst am Abend: es steht nicht
+//   in der Liste für heute, der Tagesabschluss fragt danach. Ja ist der gewöhnliche Haken, Nein steht in tage[tag].kleines['nein:' + id]
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const mod = n => (inNode ? require('./' + n + '.js') : root.KU[n]);
@@ -99,13 +99,27 @@
 
   const pflegen = (state, jetzt) => reisebilder(reisenVerbinden(grundordnung(schritteAnlegen(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt)))))));
 
+  const FRAGEN = [[SUESSES, /keine süßigkeiten/i, 'Ohne Süßigkeiten geblieben?'], [SCHRITTE, /10[.\s]?000\s*schritte/i, '10.000 Schritte geschafft?']];
+  const frage = e => { const f = e.art === 'gewohnheit' && !e.gruppe && FRAGEN.find(([id, muster]) => e.id === id || muster.test(e.titel)); return f ? f[2] : null; };
+  const istFrage = e => !!frage(e);
+  // true, false oder null = noch nicht beantwortet. Ein Haken (auch der vom Schrittzähler) geht vor
+  const antwort = (state, tag, id) => (mod('rhythmus').heuteErledigt(state, id, tag) ? true : (((state.tage[tag] || {}).kleines || {})['nein:' + id] || {}).an ? false : null);
+  function antworten(state, tag, id, wert, jetzt) {
+    const an = mod('rhythmus').heuteErledigt(state, id, tag);
+    const s = mod('daten').kopie(wert === true ? (an ? state : mod('daten').erledigen(state, id, jetzt)) : an ? mod('daten').rueckgaengig(state, id, tag, jetzt) : state);
+    const t = mod('ruhe').tagHolen(s, tag);
+    t.kleines = Object.assign({}, t.kleines, { ['nein:' + id]: { an: wert === false, am: jetzt.getTime() } });
+    t.geaendert = jetzt.getTime();
+    return s;
+  }
+
   // Tägliches für den Abend, im Tagesabschluss immer zum Antippen: [{eintrag, an}], auch wenn es wegen der Batterie heute ruht
   function amAbend(state, tag) {
-    return state.eintraege.filter(e => e.aktiv && !e.gruppe && !e.verabredung && !e.menge && !(e.ab && e.ab > tag) && (e.festAbend || mod('reihe').istTaeglich(e)) && mod('anfang').tageszeit(e) === 'abend')
+    return state.eintraege.filter(e => e.aktiv && !e.gruppe && !e.verabredung && !e.menge && !(e.ab && e.ab > tag) && (e.festAbend || mod('reihe').istTaeglich(e)) && (istFrage(e) || mod('anfang').tageszeit(e) === 'abend'))
       .map(eintrag => ({ eintrag, an: mod('rhythmus').heuteErledigt(state, eintrag.id, tag) }));
   }
 
-  const api = { pflegen, amAbend };
+  const api = { pflegen, amAbend, frage, istFrage, antwort, antworten };
   root.KU = root.KU || {};
   root.KU.fest = api;
   if (inNode) module.exports = api;

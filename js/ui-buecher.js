@@ -188,5 +188,5 @@
     KU.uiCover.nachholen([...g.laeuft, ...g.regal, ...B().ruecken(s).map(x => x.buch).filter(b => b.stand !== 'gelesen'), ...g.stapel, ...monate.flatMap(x => x.buecher)]);
   }
 
-  root.KU.uiBuecher = { render };
+  root.KU.uiBuecher = { render, laeuftKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

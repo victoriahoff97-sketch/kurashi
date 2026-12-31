@@ -83,5 +83,5 @@
         b.alltag.length ? h('details', { class: 'karte ideen-karte', open: alltagAuf, ontoggle: ev => { alltagAuf = ev.target.open; } }, h('summary', {}, 'Im Alltag'), b.alltag.map(alltagZeile)) : null)));
   }
 
-  root.KU.uiHaushalt = { render };
+  root.KU.uiHaushalt = { render, fenster, heuteGemacht };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

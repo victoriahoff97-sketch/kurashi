@@ -16,6 +16,7 @@
   const bewerbung = () => (inNode ? require('./bewerbung.js') : root.KU.bewerbung);
   const sport = () => (inNode ? require('./sport.js') : root.KU.sport);
   const projekte = () => (inNode ? require('./projekte.js') : root.KU.projekte);
+  const fest = () => (inNode ? require('./fest.js') : root.KU.fest);
 
   const FROSCH_INDEX = 2;
   const VOLL_KARTEN = 2;
@@ -86,7 +87,7 @@
     // Schritte einer Bewerbung stehen auf ihrer eigenen Karte, in die Reihe kommen sie nur auf Wunsch
     const vomWeg = bewerbung().istSchritt(state);
     const wartet = projekte().versteckt(state);
-    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !wartet(e) && !e.weg && !e.wegVon && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && !sport().wartet(e) && r.faellig(state, e, tag));
+    const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !wartet(e) && !e.weg && !e.wegVon && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && !fest().istFrage(e) && !sport().wartet(e) && r.faellig(state, e, tag));
     const gewohnheiten = offen.filter(e => e.art === 'gewohnheit')
       .sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
     const seit = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) : Infinity; };
@@ -267,7 +268,7 @@
     // Hat ein Eintrag inzwischen feste Tage (oder wartet darauf), gilt nicht mehr, was heute früh in die Reihe kam; Dazugeholtes bleibt.
     // Wurde er heute zum Unterpunkt, steht er nur noch bei seiner Sammelkarte
     const geholt = new Set([...(t.geholt || []), t.zuerst]);
-    return [...t.reihe, ...t.extra].filter(id => !nicht.has(id)).map(id => nachId.get(id)).filter(e => e && e.aktiv && !e.gruppe && (geholt.has(e.id) || !(e.turnus || sport().wartet(e))));
+    return [...t.reihe, ...t.extra].filter(id => !nicht.has(id)).map(id => nachId.get(id)).filter(e => e && e.aktiv && !e.gruppe && !fest().istFrage(e) && (geholt.has(e.id) || !(e.turnus || sport().wartet(e))));
   };
 
   const offeneReihe = (state, tag) => karten(state, tag).filter(e => !rhythmus().heuteErledigt(state, e.id, tag));
@@ -296,6 +297,23 @@
     const u = state.eintraege.find(e => e.id === unterId);
     let s = daten().erledigen(state, unterId, jetzt, opt);
     if (u && u.gruppe && state.eintraege.some(e => e.id === u.gruppe) && !rhythmus().heuteErledigt(s, u.gruppe, tag)) s = daten().erledigen(s, u.gruppe, jetzt, { mini: !!opt.mini, ganz: !!opt.ganz });
+    return s;
+  }
+
+  // Etwas, das nicht in der Liste steht (Hundeverabredung, ein ganzer Tag Unterricht): die Sammelkarte zählt, haken.notiz sagt, was es war
+  const andere = (state, id, tag) => { const x = daten().erledigungen(state).find(y => y.eintragId === id && y.tag === tag); return (x && x.notiz) || null; };
+  function anderesErledigen(state, id, text, jetzt, opt = {}) {
+    const tag = zeit().tagUndStunde(jetzt).tag, t = String(text || '').trim();
+    const s = rhythmus().heuteErledigt(state, id, tag) ? daten().kopie(state) : daten().erledigen(state, id, jetzt, opt);
+    const x = s.erledigt.find(y => y.eintragId === id && y.tag === tag && !y.geloescht);
+    if (x && t) { x.notiz = x.notiz ? x.notiz + ', ' + t : t; x.geaendert = jetzt.getTime(); }
+    return s;
+  }
+  // Doch nicht: war sonst nichts aus der Liste gemacht, ist auch die Sammelkarte wieder offen
+  function anderesZurueck(state, id, tag, jetzt) {
+    if (!state.eintraege.some(e => e.gruppe === id && rhythmus().heuteErledigt(state, e.id, tag))) return daten().rueckgaengig(state, id, tag, jetzt);
+    const s = daten().kopie(state), x = s.erledigt.find(y => y.eintragId === id && y.tag === tag && !y.geloescht);
+    if (x) { x.notiz = null; x.geaendert = jetzt.getTime(); }
     return s;
   }
 
@@ -370,7 +388,7 @@
     return s;
   }
 
-  const api = { istTaeglich, ergaenzen, tagLeeren, karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, heuteDoch, unterpunkte, unterErledigen, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
+  const api = { istTaeglich, ergaenzen, tagLeeren, karten, zuletztGemacht, istKleinkram, abgelegt, neuBauen, zuletztErledigt, holen, istAufgabe, vorschau, heuteNicht, heuteDoch, unterpunkte, unterErledigen, andere, anderesErledigen, anderesZurueck, unbenutzt, FROSCH_INDEX, termine, kandidaten, frosch, baue, festschreiben, mehr, offeneReihe, erledigteHeute };
   root.KU = root.KU || {};
   root.KU.reihe = api;
   if (inNode) module.exports = api;

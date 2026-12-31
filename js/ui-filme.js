@@ -83,5 +83,5 @@
     KU.uiCover.filmeNachholen();
   }
 
-  root.KU.uiFilme = { render };
+  root.KU.uiFilme = { render, fenster };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

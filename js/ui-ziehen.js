@@ -41,7 +41,7 @@
 
     function suche() {
       const abstand = b => { const r = b.getBoundingClientRect(); return Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom)); };
-      const block = [...karte.querySelectorAll('[data-block]')].sort((a, b) => abstand(a) - abstand(b))[0];
+      const block = [...karte.querySelectorAll('[data-block]')].filter(b => [null, gruppe].includes(b.getAttribute('data-nur'))).sort((a, b) => abstand(a) - abstand(b))[0];
       const liste = block.querySelector('[data-gruppe="' + gruppe + '"]');
       karte.querySelectorAll('.block.ziel').forEach(b => b.classList.remove('ziel'));
       block.classList.add('ziel');

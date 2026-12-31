@@ -81,5 +81,5 @@
     el.append(...teile.filter(Boolean));
   }
 
-  root.KU.uiErleben = { render };
+  root.KU.uiErleben = { render, fenster };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

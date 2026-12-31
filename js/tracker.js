@@ -55,7 +55,7 @@
       if (!b) continue;
       const k = b + '|' + er.tag;
       if (!m.has(k)) m.set(k, []);
-      m.get(k).push({ e, mini: klein(er) });
+      m.get(k).push({ e, mini: klein(er), notiz: er.notiz });
     }
     return m;
   }
@@ -66,7 +66,7 @@
     return alltag(state).map(b => {
       const liste = m.get(b.id + '|' + tag) || [];
       // Sammelkarte nicht nennen, wenn ein Unterpunkt da ist
-      const was = liste.filter(x => !liste.some(y => y.e.gruppe === x.e.id)).map(x => x.e.kurz || x.e.titel.split(':')[0]);
+      const was = liste.filter(x => x.notiz || !liste.some(y => y.e.gruppe === x.e.id)).map(x => x.notiz || x.e.kurz || x.e.titel.split(':')[0]);
       return { id: b.id, name: b.name, farbe: b.farbe, zustand: zustand(liste), was: [...new Set(was)] };
     });
   }
@@ -84,13 +84,16 @@
     const er = daten().erledigungen(state);
     const aktiv = state.eintraege.filter(e => e.aktiv && !e.zaehler);
     const hatKinder = new Set(aktiv.filter(e => e.gruppe).map(e => e.gruppe));
-    return aktiv.filter(e => bereichVon(state, e) === bereichId && !hatKinder.has(e.id) && (!e.frei || er.some(x => x.eintragId === e.id && tage.has(x.tag))))
+    // An der Sammelkarte selbst zählt nur, was nicht in ihrer Liste steht
+    const kind = new Map(aktiv.filter(e => e.gruppe).map(e => [e.id, e.gruppe])), mitKind = new Set(er.filter(x => kind.has(x.eintragId)).map(x => kind.get(x.eintragId) + '|' + x.tag));
+    const anderes = (e, x) => x.eintragId === e.id && (!!x.notiz || !mitKind.has(e.id + '|' + x.tag));
+    return aktiv.filter(e => bereichVon(state, e) === bereichId && (!hatKinder.has(e.id) || er.some(x => tage.has(x.tag) && anderes(e, x))) && (!e.frei || er.some(x => x.eintragId === e.id && tage.has(x.tag))))
       .map((e, i) => {
-        const meine = er.filter(x => x.eintragId === e.id);
+        const sammel = hatKinder.has(e.id), meine = er.filter(x => (sammel ? anderes(e, x) : x.eintragId === e.id));
         const zuletzt = meine.reduce((m, x) => (!m || x.tag > m ? x.tag : m), null);
         const drin = meine.filter(x => tage.has(x.tag));
         const summe = e.menge ? Math.round(drin.reduce((n, x) => n + (Number(x.menge) || 0), 0) * 10) / 10 : null;
-        return { id: e.id, titel: e.kurz || e.titel.split(':')[0], art: e.art, anzahl: drin.length, summe, einheit: e.menge || null, zuletzt, i };
+        return { id: e.id, titel: (e.kurz || e.titel.split(':')[0]) + (sammel ? ': anderes' : ''), art: e.art, anzahl: drin.length, summe, einheit: e.menge || null, zuletzt, i };
       })
       .sort((a, b) => (b.anzahl - a.anzahl) || ((b.zuletzt || '') < (a.zuletzt || '') ? -1 : (b.zuletzt || '') > (a.zuletzt || '') ? 1 : 0) || (a.i - b.i))
       .map(({ i, ...x }) => x);

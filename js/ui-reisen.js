@@ -167,16 +167,17 @@
       tageBlock(r), ui().spalten([geld(r), liste(r, R().LISTEN[2]), notiz(r)], [fotos(s, r), liste(r, R().LISTEN[0]), liste(r, R().LISTEN[1])])));
   }
 
+  const feld = x => { const s = app().state, heute = app().heute(), n = R().tage(x).filter(t => t.punkte.length).length; return h('a', { class: 'reise-feld', href: '#/reisen/' + x.id }, bild(s, x), h('span', { class: 'reise-worte' }, h('strong', {}, x.titel), h('span', {}, [R().zeitraum(x), x.gemacht ? 'schön war’s' : R().wann(x, heute), n ? (n === 1 ? 'ein Tag geplant' : n + ' Tage geplant') : ''].filter(Boolean).join(' · ')))); };
+
   function render(el) {
     const s = app().state, heute = app().heute(), id = decodeURIComponent((location.hash.match(/^#\/?reisen\/([^?]+)/) || [])[1] || ''), r = id && KU.stuecke.finde(s, id);
     if (r) return planer(el, s, r);
     const g = R().geordnet(s, heute), ideen = R().ausZielen(s);
-    const feld = x => { const n = R().tage(x).filter(t => t.punkte.length).length; return h('a', { class: 'reise-feld', href: '#/reisen/' + x.id }, bild(s, x), h('span', { class: 'reise-worte' }, h('strong', {}, x.titel), h('span', {}, [R().zeitraum(x), x.gemacht ? 'schön war’s' : R().wann(x, heute), n ? (n === 1 ? 'ein Tag geplant' : n + ' Tage geplant') : ''].filter(Boolean).join(' · ')))); };
     el.append(h('div', {}, ui().kopf('Reisen', h('button', { class: 'knopf haupt', onclick: () => fenster() }, '＋ Reise')),
       h('div', { class: 'reise-felder' }, g.kommend.map(feld), ideen.map(x => h('button', { class: 'reise-feld leer', onclick: () => fenster(x) }, bild(s, x), h('span', { class: 'reise-worte' }, h('strong', {}, x.titel), h('span', {}, 'aus deinen Jahreszielen, jetzt planen'))))),
       !g.kommend.length && !ideen.length ? h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Leg eine Reise an. Sie bekommt ein Bild, Tagespläne und ein Budget.')) : null,
       g.vergangen.length ? [h('h3', { class: 'reise-frueher' }, 'Schon erlebt'), h('div', { class: 'reise-felder frueher' }, g.vergangen.map(feld))] : null));
   }
 
-  root.KU.uiReisen = { render };
+  root.KU.uiReisen = { render, feld };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
