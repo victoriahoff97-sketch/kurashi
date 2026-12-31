@@ -24,7 +24,7 @@
     }
     if (w.angemeldet()) {
       const k = KU.abgleich.kennzahl(KU.app.state), z = new Date(k.letzte), zwei = n => String(n).padStart(2, '0');
-      const lage = { verbunden: 'Verbunden', offline: 'Gerade ohne Internet, der Rest folgt später', fehler: 'Der Abgleich klappt gerade nicht' }[w.status()] || 'Verbindet sich …';
+      const lage = { verbunden: 'Verbunden', offline: 'Gerade ohne Internet, der Rest folgt später', fehler: 'Der Abgleich klappt gerade nicht, die App versucht es weiter', wartet: 'Deine letzten Haken sind noch nicht beim Server. Lass die App kurz offen' }[w.status()] || 'Verbindet sich …';
       el.append(h('div', { class: 'karte' },
         h('p', {}, 'Angemeldet als ', h('b', {}, w.email()), '.'),
         h('p', { class: 'leise' }, 'Alles, was du hier abhakst, erscheint auch auf deinen anderen Geräten.'),
@@ -69,11 +69,11 @@
       h('a', { class: 'knopf haupt', href: '#/anmelden' }, 'Anmelden'));
   }
 
-  // Angemeldet, aber im Konto fehlt der Grundstock: dann wurde die Startdatei nie dorthin eingelesen
+  // Angemeldet, aber im Konto fehlt der Grundstock: dann wurde die Grunddatei nie dorthin eingelesen
   function ohneZiele() {
     if (!KU.wolke.geladen() || KU.app.state.ziele.some(z => z.aktiv)) return null;
     return h('div', { class: 'karte anmelde-karte' }, h('h3', {}, 'In deinem Konto sind noch keine Jahresziele'),
-      h('p', { class: 'leise' }, 'Lies die vollständige Startdatei einmal ein. Danach steht alles auf jedem Gerät.'), KU.uiStartdaten.knopf());
+      h('p', { class: 'leise' }, 'Lies die Datei Kurashi-Start-Komplett.json vom Computer einmal ein. Danach steht alles auf jedem Gerät.'), KU.uiStartdaten.knopf());
   }
 
   // Dieses Gerät hat Einträge, gleicht aber nicht ab: dann steht hier womöglich etwas anderes als auf den übrigen Geräten
@@ -83,7 +83,7 @@
     const gestoert = w.angemeldet() && w.status() === 'fehler';
     if (w.angemeldet() && !gestoert) return ohneZiele();
     return h('div', { class: 'karte anmelde-karte' }, h('h3', {}, gestoert ? 'Der Abgleich klappt gerade nicht' : 'Dieses Gerät ist nicht angemeldet'),
-      h('p', { class: 'leise' }, gestoert ? 'Was du hier abhakst, bleibt erst einmal auf diesem Gerät. Mach die App einmal zu und wieder auf.' : 'Hier siehst du nur, was auf diesem Gerät liegt. Melde dich an, dann steht überall dasselbe.'),
+      h('p', { class: 'leise' }, gestoert ? 'Was du hier abhakst, bleibt erst einmal auf diesem Gerät. Die App versucht es von selbst weiter. Hilft das nicht, mach sie einmal zu und wieder auf.' : 'Hier siehst du nur, was auf diesem Gerät liegt. Melde dich an, dann steht überall dasselbe.'),
       h('a', { class: 'knopf haupt', href: '#/anmelden' }, gestoert ? 'Konto ansehen' : 'Anmelden'));
   }
 

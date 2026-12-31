@@ -49,6 +49,9 @@
       } else if (a.typ === 'klein') {
         const tag = mod('zeit').tagUndStunde(wann).tag;
         s = a.id === 'wasser' && a.glas > 0 ? mod('wasser').dazu(s, tag, a.glas, wann) : mod('kleines').setzen(s, tag, a.id, a.an, wann);
+        // Der Tipp ist älter als das, was inzwischen vom anderen Gerät kam: trotzdem muss der Tag hoch
+        const vorher = (state.tage[tag] || {}).geaendert || 0;
+        if (s !== state && s.tage[tag] && s.tage[tag].geaendert <= vorher) { s = mod('daten').kopie(s); s.tage[tag].geaendert = vorher + 1; }
       } else if (a.typ === 'notiz') {
         const text = String(a.text || '').trim();
         if (!text) continue;

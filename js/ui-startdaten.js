@@ -1,4 +1,4 @@
-// Knopf „Startdaten einspielen“ unter Einträge: Datei wählen (Kurashi-Start.json), einspielen, melden.
+// Knopf „Aktualisierung einlesen“ unter Einträge: Datei wählen (Kurashi-Aktualisierung.json), einlesen, melden.
 (function (root) {
   const KU = root.KU;
   const { h, melde } = KU.dom;
@@ -21,9 +21,9 @@
         const zahl = () => KU.app.state.eintraege.length + (KU.app.state.stuecke || []).length, vorher = zahl();
         KU.app.aendern(s => KU.startdaten.einspielen(s, inhalt, KU.app.jetzt()));
         const neu = zahl() - vorher;
-        melde(neu === 1 ? '1 Eintrag eingespielt' : neu > 1 ? neu + ' Einträge eingespielt' : 'Startdaten aktualisiert');
+        melde(neu === 1 ? '1 Eintrag dazugekommen' : neu > 1 ? neu + ' Einträge dazugekommen' : 'Alles ist auf dem neuesten Stand');
       } catch (e) {
-        melde(e && /Startdaten/.test(e.message) ? e.message : 'Die Datei ließ sich nicht lesen.');
+        melde(e && /Startdaten/.test(e.message) ? e.message.replace('Startdaten: ', '') : 'Die Datei ließ sich nicht lesen.');
       }
     });
     // Ohne Anmeldung läge alles nur hier, und die anderen Geräte wüssten nichts davon
@@ -34,7 +34,7 @@
       if (!w.geladen()) return melde('Der Abgleich ist noch nicht fertig. Versuch es gleich noch einmal.');
       wahl.click();
     };
-    return h('span', {}, wahl, h('button', { class: 'knopf', onclick: los }, 'Startdaten einspielen'));
+    return h('span', {}, wahl, h('button', { class: 'knopf', onclick: los }, 'Aktualisierung einlesen'));
   }
 
   root.KU.uiStartdaten = { knopf };

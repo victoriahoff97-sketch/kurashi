@@ -4,6 +4,9 @@
   const KU = root.KU;
   const SDK = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(f => 'vendor/firebase/' + f);
   const RUHE_MS = 1000;
+  const NOCHMAL_MS = 5000, HOECHSTENS_MS = 300000; // nach einem Fehler: 5 s, 10 s, 20 s … höchstens 5 Minuten
+  const HAENGT_MS = 15000; // so lange darf ein Haken unterwegs sein, bevor die App es sagt
+  const WECKEN_MS = 20000;
 
   let auth = null;
   let db = null;
@@ -18,6 +21,9 @@
   let timer = null;
   let geklaert = false; // weiß die App schon, ob jemand angemeldet ist?
   let bereit = null;
+  let abgerissen = new Map(); // Sammlung → Versuch: hier hört die App gerade nicht zu
+  let hochVersuch = 0; // > 0: das letzte Hochladen ging schief
+  let haengt = false, offenNr = 0, runde = 0, geweckt = 0;
 
   const schl = d => d.sammlung + '/' + d.id;
   const ladeSkript = src => new Promise((ok, nein) => {
@@ -29,8 +35,16 @@
   function setze(z) {
     if (z === zustand) return;
     zustand = z;
-    if (KU.app && KU.app.zeichnen) KU.app.zeichnen();
+    // Mitten im Tippen darf das Feld nicht verschwinden
+    if (KU.app && (KU.app.ruhig || KU.app.zeichnen)) (KU.app.ruhig || KU.app.zeichnen)();
   }
+  function lage() {
+    if (!nutzer) return;
+    if (!navigator.onLine) return setze('offline');
+    if (abgerissen.size || hochVersuch) return setze('fehler');
+    if (geladen.size === KU.abgleich.SAMMLUNGEN.length) setze(haengt ? 'wartet' : 'verbunden');
+  }
+  const pause = versuch => Math.min(HOECHSTENS_MS, NOCHMAL_MS * 2 ** versuch);
 
   function laden() {
     if (!bereit) {
@@ -50,6 +64,8 @@
 
   function abmeldenIntern() {
     abos.forEach(f => f());
+    runde++; offenNr++; abgerissen = new Map(); hochVersuch = 0; haengt = false;
+    clearTimeout(timer); timer = null;
     abos = []; bekannt = new Map(); fernDaten = new Map(); geladen = new Set(); gesperrt = new Set();
   }
 
@@ -66,9 +82,13 @@
   function beobachten() {
     const daIst = name => {
       geladen.add(name);
-      if (geladen.size === KU.abgleich.SAMMLUNGEN.length) { setze(navigator.onLine ? 'verbunden' : 'offline'); zusammen(); }
+      lage();
+      if (geladen.size === KU.abgleich.SAMMLUNGEN.length) zusammen();
     };
-    for (const name of KU.abgleich.SAMMLUNGEN) {
+    const meine = runde;
+    // Nach einem Fehler hört Firestore für immer auf: dann selbst neu anmelden, mit wachsender Pause
+    const hoere = (name, versuch) => {
+      if (meine !== runde) return;
       abos.push(sammlung(name).onSnapshot({ includeMetadataChanges: false }, snap => {
         snap.docChanges().forEach(ch => {
           const d = { sammlung: name, id: ch.doc.id };
@@ -77,9 +97,34 @@
           fernDaten.set(schl(d), Object.assign(d, { daten, geaendert: daten.geaendert || 0 }));
           bekannt.set(schl(d), daten.geaendert || 0);
         });
+        versuch = 0;
+        abgerissen.delete(name); gesperrt.delete(name);
         daIst(name);
-      }, () => { if (name === 'stuecke') { gesperrt.add(name); daIst(name); } else setze('fehler'); }));
-    }
+      }, () => {
+        if (meine !== runde) return;
+        const nochmal = () => { if (abgerissen.get(name) === nochmal || gesperrt.has(name)) { abgerissen.delete(name); clearTimeout(uhr); hoere(name, versuch + 1); } };
+        const uhr = setTimeout(nochmal, pause(versuch));
+        if (name === 'stuecke' && !geladen.has(name)) { gesperrt.add(name); daIst(name); } else { abgerissen.set(name, nochmal); lage(); }
+      }));
+    };
+    KU.abgleich.SAMMLUNGEN.forEach(name => hoere(name, 0));
+    offenePruefen();
+  }
+
+  // Ist alles beim Server angekommen? Auch, was noch von einem früheren Öffnen in der Warteschlange liegt
+  function offenePruefen() {
+    if (!db.waitForPendingWrites) return;
+    const nr = ++offenNr, uhr = setTimeout(() => { if (nr === offenNr) { haengt = true; lage(); } }, HAENGT_MS);
+    db.waitForPendingWrites().then(() => { clearTimeout(uhr); if (nr === offenNr) { haengt = false; lage(); } }, () => clearTimeout(uhr));
+  }
+
+  // Zurück in der App: Eine Verbindung von vor der Pause ist oft tot, ohne dass es jemand merkt. Deshalb frisch verbinden
+  function aufwecken() {
+    if (!nutzer || !navigator.onLine || Date.now() - geweckt < WECKEN_MS) return;
+    geweckt = Date.now();
+    [...abgerissen.values()].forEach(nochmal => nochmal());
+    if (db.disableNetwork) db.disableNetwork().catch(() => {}).then(() => db.enableNetwork()).catch(() => {});
+    hochladen();
   }
 
   async function hochladen() {
@@ -87,14 +132,22 @@
     if (!nutzer || geladen.size < KU.abgleich.SAMMLUNGEN.length) return;
     const offen = KU.abgleich.datensaetze(KU.app.state).filter(d => !gesperrt.has(d.sammlung) && d.geaendert > (bekannt.has(schl(d)) ? bekannt.get(schl(d)) : -1));
     for (let i = 0; i < offen.length; i += 400) {
-      const batch = db.batch();
-      for (const d of offen.slice(i, i + 400)) {
+      const batch = db.batch(), teil = offen.slice(i, i + 400), vorher = new Map(teil.map(d => [schl(d), bekannt.get(schl(d))])), meine = runde;
+      for (const d of teil) {
         batch.set(sammlung(d.sammlung).doc(d.id), JSON.parse(JSON.stringify(d.daten)));
         bekannt.set(schl(d), d.geaendert);
       }
       // Offline legt Firestore das in seine Warteschlange und schickt es später; Fehler nur bei echten Problemen
-      batch.commit().catch(() => setze('fehler'));
+      batch.commit().then(() => { if (meine === runde && hochVersuch) { hochVersuch = 0; lage(); } }, () => {
+        if (meine !== runde) return;
+        // Nicht angekommen: wieder als offen merken und noch einmal versuchen
+        for (const d of teil) if (bekannt.get(schl(d)) === d.geaendert) { const v = vorher.get(schl(d)); if (v === undefined) bekannt.delete(schl(d)); else bekannt.set(schl(d), v); }
+        clearTimeout(timer);
+        timer = setTimeout(hochladen, pause(hochVersuch++));
+        lage();
+      });
     }
+    if (offen.length) offenePruefen();
   }
 
   function vormerken() {
@@ -106,8 +159,8 @@
   async function start(fn) {
     onFern = fn;
     if (!KU.WOLKE_CONFIG) return;
-    root.addEventListener('online', () => { if (nutzer) setze('verbunden'); });
-    root.addEventListener('offline', () => { if (nutzer) setze('offline'); });
+    root.addEventListener('online', () => { lage(); geweckt = 0; aufwecken(); });
+    root.addEventListener('offline', lage);
     // Handy weggelegt, gleich am Tablet weiter: nicht erst die Pause abwarten
     const jetztHoch = () => { if (timer) hochladen(); };
     if (root.document) root.document.addEventListener('visibilitychange', () => { if (root.document.hidden) jetztHoch(); });
@@ -132,7 +185,7 @@
   async function abmelden() { if (auth) await auth.signOut(); }
 
   KU.wolke = {
-    start, anmelden, passwortVergessen, abmelden, vormerken,
+    start, anmelden, passwortVergessen, abmelden, vormerken, aufwecken,
     eingerichtet: () => !!KU.WOLKE_CONFIG,
     angemeldet: () => !!nutzer,
     geklaert: () => geklaert,

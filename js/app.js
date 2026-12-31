@@ -78,7 +78,7 @@
     KU.uiTeich.stand(KU.uiHeute.gewohnheitenFertig(), KU.zeit.tagUndStunde(jetzt()).stunde);
     if (KU.wolke && KU.wolke.eingerichtet && KU.wolke.eingerichtet() && name !== 'anmelden') {
       const st = KU.wolke.status();
-      if (st !== 'verbunden' && !document.getElementById('kopf-status')) el.prepend(KU.dom.h('a', { id: 'kopf-status', href: '#/anmelden' }, st === 'offline' ? 'offline – gleicht später ab' : st === 'fehler' ? 'Abgleich gestört' : 'nicht verbunden'));
+      if (st !== 'verbunden' && !document.getElementById('kopf-status')) el.prepend(KU.dom.h('a', { id: 'kopf-status', href: '#/anmelden' }, st === 'offline' ? 'offline – gleicht später ab' : st === 'fehler' ? 'Abgleich gestört' : st === 'wartet' ? 'wird noch übertragen' : 'nicht verbunden'));
     }
   }
 
@@ -153,6 +153,7 @@
 
   function auffrischen() {
     aktionenUebernehmen();
+    if (KU.wolke && KU.wolke.aufwecken) KU.wolke.aufwecken();
     const t = heute();
     if (t !== letzterTag) { letzterTag = t; zeichnen(); return; }
     ruhigZeichnen();
@@ -230,7 +231,7 @@
   }
 
   root.KU.app = { zurueck,
-    get state() { return state; }, aussehen, aussehenSetzen, aendern, still, ersetzen, jetzt, heute, zeichnen, auffrischen, start, beispiel,
+    get state() { return state; }, aussehen, aussehenSetzen, aendern, still, ersetzen, jetzt, heute, zeichnen, ruhig: ruhigZeichnen, auffrischen, start, beispiel,
     zeitSetzen: d => { zeitVersatz = d.getTime() - Date.now(); auffrischen(); },
   };
   document.addEventListener('DOMContentLoaded', start);
