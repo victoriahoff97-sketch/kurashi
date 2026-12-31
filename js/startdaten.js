@@ -8,6 +8,7 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
   const mod = () => (inNode ? require('./stuecke.js') : root.KU.stuecke);
+  const onleihe = () => (inNode ? require('./onleihe.js') : root.KU.onleihe);
   const streaming = () => (inNode ? require('./streaming.js') : root.KU.streaming);
   const monatsziele = () => (inNode ? require('./monatsziele.js') : root.KU.monatsziele);
 
@@ -141,6 +142,8 @@
       const id = 'start-' + schl(x, x.art);
       const schonDa = (s.stuecke || []).find(y => y.id === id);
       if (schonDa && !schonDa.geloescht && x.liste && (x.listeFassung || 1) > (schonDa.listeFassung || 1)) s = mod().speichern(s, { id, liste: listeErneuern(schonDa.liste || [], x), listeFassung: x.listeFassung, farben: x.farben || null, notiz: schonDa.notiz === x.notizAlt ? x.notiz : schonDa.notiz }, jetzt).state;
+      const buch = x.art === 'buch' && x.onleiheStand && onleihe().finde(s, x);
+      if (buch && onleihe().neuer(buch, x)) s = mod().speichern(s, Object.assign({ id: buch.id }, onleihe().angaben(x)), jetzt).state;
       if (schonDa && !schonDa.geloescht && x.art === 'film' && streaming().neuer(schonDa, x)) s = mod().speichern(s, Object.assign({ id }, streaming().angaben(x)), jetzt).state;
       if (schonDa && !schonDa.geloescht && x.art === 'erlebnis' && x.viertel && !schonDa.viertel) s = mod().speichern(s, Object.assign({ id, viertel: x.viertel }, x.adresse && !schonDa.adresse ? { adresse: x.adresse } : {}), jetzt).state;
       if (schonDa || x.nurWennDa) continue;

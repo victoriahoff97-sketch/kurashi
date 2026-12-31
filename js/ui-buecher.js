@@ -63,7 +63,7 @@
     if (b.id) wege.push(h('button', { class: 'knopf', type: 'button', onclick: () => fertigFenster(b) }, b.stand === 'gelesen' ? 'Bewerten' : 'Ausgelesen'));
     if (b.stand === 'laeuft') wege.push(h('button', { class: 'knopf', type: 'button', onclick: () => sichern('abgebrochen') }, 'Nicht meins'));
     oeffne([b.id ? fensterKopf(b, zusatz(b) ? h('p', { class: 'leise' }, zusatz(b)) : null, b.sterne ? h('p', { class: 'buch-sterne' }, sterneText(b.sterne)) : null) : null, h('div', { 'data-ruhig': !!b.id }), ui().feld('Titel', titel), ui().feld('Von', autor), art.el, h('div', { class: 'feld-reihe', style: { marginTop: '12px' } }, ui().feld('Seiten', seiten), ui().feld('Geplant für', monat)),
-      b.notiz ? h('p', { class: 'leise' }, b.notiz) : null, h('div', { class: 'buch-wege' }, wege), fehler,
+      b.notiz ? h('p', { class: 'leise' }, b.notiz) : null, b.id && b.stand !== 'gelesen' ? onleiheTeil(b) : null, h('div', { class: 'buch-wege' }, wege), fehler,
       ui().knoepfe('Speichern', () => sichern(), b.id ? h('button', { class: 'link', type: 'button', onclick: () => ui().sicher('„' + b.titel + '“ löschen?', 'Löschen', () => aendern((st, j) => B().loeschen(st, b.id, j))) }, 'Löschen') : null)], b.id ? 'Buch' : 'Neues Buch');
   }
 
@@ -79,8 +79,19 @@
   }
 
   // Leseplan als Weg durch die Monate: jedes Buch mit Cover, Gelesenes mit Haken, Laufendes mit Fortschritt
+  // Kleines Zeichen auf dem Cover: so, wie es geplant ist, gibt es das Buch bei der Onleihe
+  const ONLEIHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#2f7d32"/><path fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round" d="M12 7.2C10.2 5.900 7.800 5.500 5 5.700v11.400c2.800-.2 5.200.2 7 1.500 1.800-1.300 4.200-1.700 7-1.500V5.700c-2.800-.2-5.200.2-7 1.500zM12 7.200v11.400"/></svg>';
+  const zeichen = b => (b.stand !== 'gelesen' && KU.onleihe.lage(b) === 'da' ? h('span', { class: 'dienste' }, h('span', { role: 'img', 'aria-label': 'Bei der Onleihe', title: 'Bei der Onleihe', html: ONLEIHE })) : null);
+  // Im Buchfenster: was es dort gibt, jede Zeile öffnet die Seite des Buchs
+  function onleiheTeil(b) {
+    const O = KU.onleihe, l = O.lage(b), auf = (href, ...inhalt) => h('a', { class: 'onleihe-zeile', href, target: '_blank', rel: 'noopener' }, inhalt, h('span', { class: 'link-pfeil', 'aria-hidden': 'true' }, '↗'));
+    return h('div', { class: 'onleihe' }, h('div', { class: 'onleihe-kopf' }, h('span', { html: ONLEIHE }), h('strong', {}, 'Onleihe Hessen'), b.onleiheStand ? h('small', {}, 'Stand ' + KU.zeit.datumLang(b.onleiheStand)) : null),
+      l === 'nicht' ? h('p', { class: 'leise' }, 'Gab es dort nicht.') : O.liste(b).map(o => auf(O.link(o), h('span', {}, O.name(o), o.titel ? h('em', {}, ' „' + o.titel + '“') : null, h('small', {}, O.verleih(o, app().heute(), t => KU.zeit.datumLang(t) + (t.slice(0, 4) === app().heute().slice(0, 4) ? '' : ' ' + t.slice(0, 4))))))),
+      l === 'offen' || l === 'nicht' ? auf(O.suche(b), h('span', {}, l === 'offen' ? 'Dort suchen' : 'Noch einmal suchen')) : null);
+  }
+
   const planBuch = b => h('button', { class: 'plan-buch ' + b.stand, 'aria-label': b.titel + (b.stand === 'gelesen' ? ', gelesen' : b.stand === 'laeuft' ? ', gerade dabei' : ''), onclick: () => (b.stand === 'gelesen' ? fertigFenster : fenster)(b) },
-    h('span', { class: 'plan-bild' }, bild(b), b.stand === 'gelesen' ? h('span', { class: 'plan-haken' }, '✓') : null, b.stand === 'laeuft' && b.seiten ? h('span', { class: 'plan-stand' }, h('i', { style: { width: B().anteil(b) * 100 + '%' } })) : null),
+    h('span', { class: 'plan-bild' }, bild(b), zeichen(b), b.stand === 'gelesen' ? h('span', { class: 'plan-haken' }, '✓') : null, b.stand === 'laeuft' && b.seiten ? h('span', { class: 'plan-stand' }, h('i', { style: { width: B().anteil(b) * 100 + '%' } })) : null),
     h('span', { class: 'plan-text' }, h('span', { class: 'plan-name' }, b.titel), b.hoeren || b.sprache === 'EN' ? h('small', {}, b.hoeren ? 'Hörbuch' : 'Englisch') : null));
 
   function planKarte(alleMonate) {
@@ -111,11 +122,11 @@
   }
 
   // Suchen und Filtern über alle Bücher, egal in welchem Kästchen sie sonst stehen
-  const wahl = { suche: '', art: '', sprache: '', stand: '' };
+  const wahl = { suche: '', art: '', sprache: '', stand: '', onleihe: '' };
   let trefferAlles = false;
   function filter() {
     const T = KU.filtern, alle = KU.stuecke.liste(app().state, 'buch'), z = (werte, id) => T.zaehle(alle, werte, (b, w) => T.buchPasst(b, { [id]: w }));
-    return { knopf: KU.uiFilter.knopf(wahl, [{ id: 'stand', name: 'Welche?', werte: z([['stapel', 'Ungelesen'], ['laeuft', 'Gerade dabei'], ['gelesen', 'Gelesen'], ['abgebrochen', 'Nicht meins']], 'stand') }, { id: 'art', name: 'Lesen oder hören?', werte: z([['lesen', 'Bücher'], ['hoeren', 'Hörbücher']], 'art') }, { id: 'sprache', name: 'Sprache', werte: z(T.SPRACHEN, 'sprache') }], ['Buch', 'Bücher'], () => KU.stuecke.liste(app().state, 'buch').filter(b => T.buchPasst(b, wahl)).length),
+    return { knopf: KU.uiFilter.knopf(wahl, [{ id: 'stand', name: 'Welche?', werte: z([['stapel', 'Ungelesen'], ['laeuft', 'Gerade dabei'], ['gelesen', 'Gelesen'], ['abgebrochen', 'Nicht meins']], 'stand') }, { id: 'art', name: 'Lesen oder hören?', werte: z([['lesen', 'Bücher'], ['hoeren', 'Hörbücher']], 'art') }, { id: 'sprache', name: 'Sprache', werte: z(T.SPRACHEN, 'sprache') }, { id: 'onleihe', name: 'Bei der Onleihe Hessen?', werte: z([['da', 'Zum Ausleihen da'], ['anders', 'Nur in anderer Sprache oder Form'], ['nicht', 'Nicht im Angebot'], ['offen', 'Noch nicht nachgesehen']], 'onleihe') }], ['Buch', 'Bücher'], () => KU.stuecke.liste(app().state, 'buch').filter(b => T.buchPasst(b, wahl)).length),
       treffer: T.aktiv(wahl) ? alle.filter(b => T.buchPasst(b, wahl)).sort((a, b) => a.titel.localeCompare(b.titel, 'de')) : null };
   }
 

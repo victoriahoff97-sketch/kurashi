@@ -5,6 +5,7 @@
   const batterie = () => (inNode ? require('./batterie.js') : root.KU.batterie);
   const weg = () => (inNode ? require('./weg.js') : root.KU.weg);
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
+  const wiederDa = () => (inNode ? require('./wieder.js') : root.KU.wieder);
   const rhythmus = () => (inNode ? require('./rhythmus.js') : root.KU.rhythmus);
 
   const MAX_KARTEN = 2;
@@ -49,8 +50,9 @@
   function optionen(state, tag, eintragId) {
     const e = state.eintraege.find(x => x.id === eintragId);
     const klein = !!(e && e.weg) && weg().stufe(state, eintragId, tag) === 'klein';
-    const mini = klein || istMiniKarte(state, tag, eintragId);
-    return { mini, ganz: mini && (klein || batterie().stufe(state, tag) !== 'voll') };
+    const wieder = wiederDa().istKlein(state, tag, eintragId); // nach einer Pause
+    const mini = klein || wieder || istMiniKarte(state, tag, eintragId);
+    return { mini, ganz: mini && (klein || wieder || batterie().stufe(state, tag) !== 'voll') };
   }
 
   // Eine einzelne Karte auf ihre Mini-Variante drehen (und zurück) – an einem normalen Tag
@@ -66,7 +68,7 @@
   // Automatische Haken (wanikani.js, nihongo.js): so viele Karten reichen heute schon. An einem normalen Tag gibt es das nicht (Infinity).
   // Die Zahl kommt aus der Mini-Variante der Gewohnheit oder ihrer Sammelkarte („10 Karten“), sonst 10.
   function kartenReichen(state, tag, e) {
-    if (batterie().stufe(state, tag) === 'voll') return Infinity;
+    if (batterie().stufe(state, tag) === 'voll' && ![e.id, e.gruppe].some(id => id && wiederDa().istKlein(state, tag, id))) return Infinity;
     const ueber = e.gruppe && state.eintraege.find(x => x.id === e.gruppe);
     const m = [e, ueber].map(x => /(\d+)\s*(karten?|reviews?|wiederholungen)/i.exec((x && x.mini) || '')).find(Boolean);
     return Math.max(1, m ? Number(m[1]) : 10);

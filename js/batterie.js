@@ -14,6 +14,7 @@
 
   // Nicht gestellt: voll. Volle Tage (Büro, Schulung …) starten auf halb, ein „Sanfter Tag“ der alten Version ist fast leer.
   function stufe(state, tag) {
+    if (mod('wieder').istKrank(state, tag)) return 'leer';
     const t = state.tage[tag] || {};
     if (t.batterie && t.batterie.stufe) return t.batterie.stufe;
     return t.miniTag ? 'leer' : mod('ruhe').istVoll(state, tag) ? 'halb' : 'voll';
@@ -51,7 +52,8 @@
     const zuerst = mod('ruhe').zuerst(state, tag);
     const zahl = st === 'leer' ? Math.max(1, KLEINE - mod('reihe').karten(state, tag).filter(e => e.immer).length) : KLEINE;
     const rang = e => (e.id === zuerst ? 0 : e.weg || e.wegVon ? 1 : e.vollTag ? 2 : hatMini(e) ? 3 : e.art === 'gewohnheit' ? 4 : 9);
-    const passt = e => !e.immer && !e.frosch && !e.verabredung && (st === 'leer' ? e.weg || e.wegVon || hatMini(e) : rang(e) < 9);
+    const pause = mod('wieder').plan(state, tag).ruht;
+    const passt = e => !pause.has(e.id) && !e.immer && !e.frosch && !e.verabredung && (st === 'leer' ? e.weg || e.wegVon || hatMini(e) : rang(e) < 9);
     // Sport an seinem festen Tag: bei fast leerer Batterie zählt seine kleine Variante
     const sport = st === 'leer' ? mod('sport').liste(state).filter(e => e.turnus && (mod('rhythmus').heuteErledigt(state, e.id, tag) || mod('reihe').termine(state, tag).some(x => x.id === e.id))) : [];
     return [...mod('weg').heute(state, tag, true), ...sport, ...mod('reihe').karten(state, tag).filter(e => !e.weg && !e.wegVon && !sport.some(x => x.id === e.id))]
@@ -66,9 +68,16 @@
     const rest = r.offeneReihe(state, tag).filter(e => !e.weg && !e.wegVon && !termine.some(x => x.id === e.id));
     const alle = [...termine, ...mod('weg').heute(state, tag), ...rest];
     const fertig = r.erledigteHeute(state, tag);
-    if (st === 'voll') return { stufe: st, offen: alle, fertig, ruht: [] };
-    const bleibt = new Set([...kleinigkeiten(state, tag, st), ...((state.tage[tag] || {}).geholt || [])]);
-    const da = e => bleibt.has(e.id) || muss(e, st, tag);
+    const geholt = (state.tage[tag] || {}).geholt || [];
+    if (mod('wieder').istKrank(state, tag)) { // nur Termine und Fristen von heute (Haushalt nicht), dazu selbst Geholtes
+      const haushalt = e => state.einstellungen.bereiche.some(b => b.id === e.bereich && /haus/i.test(b.name));
+      const da = e => geholt.includes(e.id) || (e.verabredung && !(e.lage && e.lage.phase === 'vorher')) || (!!e.termin && e.termin <= tag && !haushalt(e));
+      return { stufe: st, offen: alle.filter(da), fertig, ruht: alle.filter(e => !da(e)), krank: true };
+    }
+    const pause = mod('wieder').plan(state, tag).ruht, ruhtNoch = e => pause.has(e.id) && !geholt.includes(e.id);
+    if (st === 'voll') return { stufe: st, offen: alle.filter(e => !ruhtNoch(e)), fertig, ruht: alle.filter(ruhtNoch) };
+    const bleibt = new Set([...kleinigkeiten(state, tag, st), ...geholt]);
+    const da = e => bleibt.has(e.id) || (!pause.has(e.id) && muss(e, st, tag));
     return { stufe: st, offen: alle.filter(da), fertig, ruht: alle.filter(e => !da(e)) };
   }
 

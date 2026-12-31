@@ -81,7 +81,7 @@
     const andere = basis === a ? b : a;
     const am = (x, k) => (x[k] || {}).am || 0;
     const dazu = {};
-    for (const k of ['tagesordnung', 'festeZeiten', 'kleineHaken']) {
+    for (const k of ['tagesordnung', 'festeZeiten', 'kleineHaken', 'krank']) {
       const o = am(a, k) >= am(b, k) ? a : b;
       if (am(o, k) > am(basis, k)) dazu[k] = o[k];
     }

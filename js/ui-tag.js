@@ -11,25 +11,27 @@
   const nameVon = stufe => KU.batterie.STUFEN.find(x => x[0] === stufe)[1];
 
   function batterieZeichen(tag) {
-    const st = KU.batterie.stufe(app().state, tag);
-    return h('button', { class: 'batterie b-' + st, 'aria-label': 'Batterie: ' + nameVon(st) + ', ändern', title: 'Wie viel Kraft hast du heute?', onclick: () => batterieFenster(tag) },
-      h('span', { class: 'batterie-bild', html: bild(st) }), h('span', { class: 'batterie-name' }, nameVon(st)));
+    const st = KU.batterie.stufe(app().state, tag), text = KU.wieder.istKrank(app().state, tag) ? 'Krank' : nameVon(st);
+    return h('button', { class: 'batterie b-' + st, 'aria-label': 'Batterie: ' + text + ', ändern', title: 'Wie viel Kraft hast du heute?', onclick: () => batterieFenster(tag) },
+      h('span', { class: 'batterie-bild', html: bild(st) }), h('span', { class: 'batterie-name' }, text));
   }
 
   // Tablet: ein eigenes Kästchen, die drei Stufen direkt zum Antippen
   function akku(tag) {
+    if (KU.wieder.istKrank(app().state, tag)) return null; // dann steht oben die Karte dazu
     const jetzt = KU.batterie.stufe(app().state, tag);
     return h('div', { class: 'karte akku' }, h('h3', {}, 'Wie viel Kraft hast du heute?'), h('div', { class: 'akku-stufen', role: 'group', 'aria-label': 'Batterie' }, KU.batterie.STUFEN.map(([id, name, text]) =>
-      h('button', { class: 'akku-stufe b-' + id, 'aria-pressed': String(id === jetzt), title: text, onclick: () => { if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt())); } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, name)))));
+      h('button', { class: 'akku-stufe b-' + id, 'aria-pressed': String(id === jetzt), title: text, onclick: () => { if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt())); } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, name)))), KU.uiWieder.krankKnopf());
   }
 
   function batterieFenster(tag) {
+    if (KU.wieder.istKrank(app().state, tag)) return oeffne([KU.uiWieder.krankKarte(tag)], 'Ruh dich aus');
     const jetzt = KU.batterie.stufe(app().state, tag);
     oeffne([h('div', { class: 'wahl' }, KU.batterie.STUFEN.map(([id, name, text]) => h('button', { class: 'wahl-knopf batterie-wahl b-' + id + (id === jetzt ? ' an' : ''), 'aria-pressed': String(id === jetzt), onclick: () => {
       schliesse();
       if (id !== jetzt) app().aendern(s => KU.batterie.setzen(s, tag, id, app().jetzt()));
     } }, h('span', { class: 'batterie-bild', html: bild(id) }), h('span', {}, h('strong', {}, name), h('span', { class: 'leise' }, text))))),
-      h('p', { class: 'leise' }, 'Gilt nur für heute. Was ruht, meldet sich wieder.')], 'Wie viel Kraft hast du heute?');
+      h('p', { class: 'leise' }, 'Gilt nur für heute. Was ruht, meldet sich wieder.'), KU.uiWieder.krankKnopf()], 'Wie viel Kraft hast du heute?');
   }
 
   // Ring, der sich füllt; anteil 0…1

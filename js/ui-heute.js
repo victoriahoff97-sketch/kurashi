@@ -88,7 +88,7 @@
     if (!l) return null;
     const kurz = l.soll.slice(8).replace(/^0/, '') + '.' + l.soll.slice(5, 7).replace(/^0/, '') + '.';
     if (l.phase === 'vorher') { const n = KU.zeit.abstand(tag, l.soll); return (e.vorher ? e.titel + ' ' : '') + (n === 1 ? 'morgen' : 'in ' + n + ' Tagen') + ' · ' + kurz; }
-    if (e.verabredung) return null; // die Uhrzeit steht vorn
+    if (e.verabredung || KU.wieder.gemeint(e)) return null; // die Uhrzeit steht vorn; Lesen, Japanisch und Sport mahnen nicht
     if (l.frei) return 'einmal im ' + KU.zeit.monatName(l.soll);
     const seit = KU.zeit.abstand(l.soll, tag);
     return seit <= 0 ? null : seit < 7 ? 'seit ' + KU.zeit.wochentagName(l.soll) : 'seit ' + kurz;
@@ -172,7 +172,7 @@
     const halt = { onpointerdown: ev => ev.stopPropagation(), onclick: ev => ev.stopPropagation() };
     const dreht = gedreht === e.id;
     if (dreht) gedreht = null;
-    const zeile = h('div', Object.assign({ class: 'karte-zeile tag-karte tippbar' + (e.verabredung ? ' termin' : '') + (schlicht(e) ? ' schlicht' : erledigt && !e.verabredung ? ' freude' : '') + (frisch === e.id && erledigt ? ' frisch' : '') + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt && !e.weg ? ' ist-mini' : '') + (e.ueberfaellig ? ' ueberfaellig' : ''), style: { '--f': 'var(--' + (istFrosch ? 'matcha' : farbe) + ')', '--f-soft': 'var(--' + (istFrosch ? 'matcha' : farbe) + '-soft)' } }, bedienung),
+    const zeile = h('div', Object.assign({ class: 'karte-zeile tag-karte tippbar' + (e.verabredung ? ' termin' : '') + (schlicht(e) ? ' schlicht' : erledigt && !e.verabredung ? ' freude' : '') + (frisch === e.id && erledigt ? ' frisch' : '') + (erledigt ? ' erledigt' : '') + (istFrosch ? ' frosch' : '') + (dreht ? ' dreht' : '') + (mini && !erledigt && !e.weg ? ' ist-mini' : '') + (e.ueberfaellig && !KU.wieder.gemeint(e) ? ' ueberfaellig' : ''), style: { '--f': 'var(--' + (istFrosch ? 'matcha' : farbe) + ')', '--f-soft': 'var(--' + (istFrosch ? 'matcha' : farbe) + '-soft)' } }, bedienung),
       e.verabredung ? h('span', { class: 'termin-uhr' }, e.uhrzeit && !(e.lage && e.lage.phase === 'vorher') ? e.uhrzeit : '') : null,
       h('button', Object.assign({ class: 'kreis-knopf' + (erledigt && warMini ? ' mini' : ''), 'aria-label': erledigt ? 'Doch nicht erledigt' : 'Erledigt' },
         erledigt ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); zurueck(e, tag); } }) : e.atmen || hatKinder ? Object.assign({}, halt, { onclick: ev => { ev.stopPropagation(); haken(e, tag, {}, true); } }) : {}), erledigt ? (warMini ? '·' : '✓') : e.verabredung ? '✓' : ''),
@@ -193,7 +193,7 @@
   function kleinerHaken(e, tag, erledigt, wohin) {
     const f = KU.tracker.farbe(KU.app.state, e), kurz = () => (raeumt ? wohin(e) : erledigt ? zurueck(e, tag) : haken(e, tag));
     return h('button', Object.assign({ class: 'kleiner-haken' + (erledigt ? ' an' : ''), 'aria-pressed': String(erledigt), 'data-id': e.id, 'data-fertig': erledigt, style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' } },
-      druck(kurz, erledigt || raeumt ? null : () => menue(e, tag, () => haken(e, tag, { mini: true }), true, () => wohin(e)))), h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, erledigt ? '✓' : ''), e.kurz || e.titel, erledigt ? null : KU.uiWanikani.marke(e));
+      druck(kurz, erledigt || raeumt ? null : () => menue(e, tag, () => haken(e, tag, { mini: true }), true, () => wohin(e)))), h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, erledigt ? '✓' : ''), (e.kurz || e.titel) + (!erledigt && KU.wieder.istKlein(KU.app.state, tag, e.id) ? ': ' + e.mini : ''), erledigt ? null : KU.uiWanikani.marke(e));
   }
 
   // „Auch gemacht…“: alles nachtragen, was nicht (mehr) in der Reihe steht – Extras zählen voll
@@ -349,7 +349,7 @@
     const fest = KU.tagesart.fuer(s, tag).filter(x => x.von).map(x => h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.festeZeiten(() => KU.dom.schliesse()) }, h('span', { class: 'fest-uhr' }, x.von + (x.bis ? ' – ' + x.bis : '')), h('span', {}, x.name)));
     const n = ruht.length;
     const oben = termine.length || fest.length ? [h('div', { class: 'tag-abschnitt' }, 'Termine'), fest, termine] : null;
-    const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : n ? 'Heute steht nichts an. Genieß den Tag.' : (breit() ? 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.' : 'Noch leer. Mit dem ＋ unten fängst du an.')),
+    const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : sicht.krank ? 'Heute musst du nichts. Ruh dich aus.' : sicht.gefragt ? 'Sonst steht heute nichts an.' : n ? 'Heute steht nichts an. Genieß den Tag.' : (breit() ? 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.' : 'Noch leer. Mit dem ＋ unten fängst du an.')),
       n ? h('button', { class: 'link ruht-knopf', 'aria-expanded': String(zeigeRuhende), onclick: () => { ruhendeZeigen = zeigeRuhende ? null : tag; KU.app.zeichnen(); } }, (n === 1 ? '1 Sache ruht heute' : n + ' Sachen ruhen heute') + (zeigeRuhende ? ' ▴' : ' ▾')) : null,
       n && zeigeRuhende ? h('div', { class: 'ruhende' }, KU.anfang.nachTageszeit(ruht).map(e => karte(e, tag, false))) : null];
     if (!breit()) return { tag: h('div', { class: 'reihe dein-tag', role: 'group', 'aria-label': 'Dein Tag' }, oben, bloecke.map(block), unten, offen.length && !raeumt && !kennt() ? h('p', { class: 'leise klein lang-hinweis' }, 'Eine Zeile lange drücken: verschieben oder bearbeiten.') : null) };
@@ -369,7 +369,8 @@
     if (KU.reihe.ergaenzen(app.state, tag, app.jetzt()) !== app.state) { app.aendern(s => KU.reihe.ergaenzen(s, tag, app.jetzt())); return; }
     const s = app.state;
     const t = s.tage[tag];
-    const sicht = KU.batterie.sicht(s, tag);
+    const alles = KU.batterie.sicht(s, tag), gefragt = KU.wieder.plan(s, tag).frage;
+    const sicht = gefragt ? Object.assign({}, alles, { gefragt, offen: alles.offen.filter(e => e.id !== gefragt.id) }) : alles; // dazu fragt die Karte oben
     const wo = [...new Set([{ buero: 'Büro', zuhause: 'Homeoffice', frei: 'Frei' }[KU.tagesart.ort(s, tag)] || '', KU.uiRuhe.vollNamen(tag), ...KU.tagesart.fuer(s, tag).map(x => x.name)])].filter(Boolean).join(' · ');
     const stunde = KU.zeit.tagUndStunde(app.jetzt()).stunde;
     const vollerTag = KU.ruhe.istVoll(s, tag);
@@ -388,7 +389,8 @@
     // Solange die eigenen Sachen noch im Konto liegen, steht nur das da: einzurichten gibt es hier noch nichts
     const neuesGeraet = KU.uiAnmelden.hinweis();
     dazu(oben, neuesGeraet || KU.uiAnmelden.warnung());
-    if (!neuesGeraet) dazu(oben, KU.uiSport.tageKarte());
+    if (!neuesGeraet) dazu(oben, KU.uiWieder.krankKarte(tag) || KU.uiWieder.karte(tag));
+    if (!neuesGeraet && !sicht.krank) dazu(oben, KU.uiSport.tageKarte());
     const winter = neuesGeraet ? null : KU.uiRuhe.angebot();
     dazu(oben, winter);
     if (!neuesGeraet) dazu(oben, KU.uiWoche.sonntagsKarte(tag));

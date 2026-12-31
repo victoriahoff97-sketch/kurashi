@@ -51,7 +51,7 @@
   const SPRACHEN = [['DE', 'Deutsch'], ['EN', 'Englisch'], ['JA', 'Japanisch']];
   const sprache = b => (['EN', 'JA'].includes(b.sprache) ? b.sprache : 'DE');
   const buchStand = b => (b.stand === 'gelesen' || b.stand === 'laeuft' || b.stand === 'abgebrochen' ? b.stand : 'stapel');
-  const buchPasst = (b, { suche = '', art = '', sprache: s = '', stand = '' } = {}) => (!art || (art === 'hoeren') === !!b.hoeren) && (!s || sprache(b) === s) && (!stand || buchStand(b) === stand) && passtText(suche, b.titel, b.autor, b.notiz);
+  const buchPasst = (b, { suche = '', art = '', sprache: s = '', stand = '', onleihe = '' } = {}) => (!onleihe || mod('onleihe').lage(b) === onleihe) && (!art || (art === 'hoeren') === !!b.hoeren) && (!s || sprache(b) === s) && (!stand || buchStand(b) === stand) && passtText(suche, b.titel, b.autor, b.notiz);
 
   const zaehle = (liste, werte, passt) => werte.flatMap(([w, t]) => mitZahl(liste, w, t, x => passt(x, w)));
 

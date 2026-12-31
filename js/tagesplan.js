@@ -41,7 +41,8 @@
     // „Zuerst“ vom Vorabend steht oben, bis an dem Tag selbst sortiert wird
     const zuerst = o.tag === tag ? null : mod('ruhe').zuerst(state, tag);
     const platz = new Map(o.liste.map((id, i) => [id, i]));
-    const rang = e => (e.id === zuerst ? -1 : platz.has(e.id) ? platz.get(e.id) : Infinity);
+    const pause = o.tag === tag ? new Set() : mod('wieder').oben(state, tag); // nach einer Pause oben
+    const rang = e => (e.id === zuerst ? -2 : pause.has(e.id) ? -1 : platz.has(e.id) ? platz.get(e.id) : Infinity);
     const block = e => (!e.tageszeit && e.id === mod('ruhe').zuerst(state, tag) ? 'morgen' : mod('anfang').tageszeit(e));
     const liste = eintraege.filter(e => !e.verabredung).map((e, i) => [e, i])
       .sort(([a, i], [b, k]) => { const x = rang(a), y = rang(b); return x === y ? i - k : x - y; }).map(x => x[0]);

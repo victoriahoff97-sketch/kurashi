@@ -37,7 +37,7 @@
 
     // Tägliches für den Abend: hier oder auf Heute antippen, es ist derselbe Haken
     // Was man erst jetzt weiß (Schritte, Süßigkeiten), wird gefragt; nochmal antippen nimmt die Antwort zurück
-    const abends = KU.fest.amAbend(s, tag), tun = abends.filter(x => !KU.fest.istFrage(x.eintrag)), fragen = abends.filter(x => KU.fest.istFrage(x.eintrag));
+    const abends = KU.wieder.istKrank(s, tag) ? [] : KU.fest.amAbend(s, tag), tun = abends.filter(x => !KU.fest.istFrage(x.eintrag)), fragen = abends.filter(x => KU.fest.istFrage(x.eintrag));
     const frage = ({ eintrag: e }) => {
       const da = KU.fest.antwort(s, tag, e.id), f = KU.tracker.farbe(s, e), text = KU.fest.frage(e);
       return h('div', { class: 'abend-frage', role: 'group', 'aria-label': text, style: { '--f': 'var(--' + f + ')', '--f-soft': 'var(--' + f + '-soft)' } }, h('span', {}, text),
