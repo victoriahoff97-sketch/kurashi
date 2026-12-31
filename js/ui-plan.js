@@ -97,23 +97,24 @@
 
   const SPAETER_KURZ = 4;
   let filter; // Bereich-Id, '' = ohne Bereich, undefined = alles
+  const wahl = { suche: '', bereich: '' }; // bereich: Id, '-' = ohne Bereich
   let spaeterAlle = false;
 
   function abgelegtSeite(el) {
     const s = app().state;
     const heute = app().heute();
-    let a = KU.reihe.abgelegt(s, heute, filter);
-    if (filter !== undefined && !a.jeBereich.get(filter)) { filter = undefined; a = KU.reihe.abgelegt(s, heute); }
+    const a = gesucht();
     el.append(h('div', { class: 'karte' }, h('h3', {}, 'Kopf leeren'), KU.uiKopf.feld({ dazu: () => (filter ? { bereich: filter } : {}) })));
-    const passt = zuordnenKarte();
+    const sucht = !!wahl.suche.trim(), passt = sucht ? null : zuordnenKarte();
     if (passt) el.append(passt);
     const block = (titel, liste, rest) => (liste.length ? el.append(h('div', { class: 'karte' }, h('h3', {}, titel, h('span', { class: 'leise' }, String(liste.length + (rest || 0)))), liste.map(sammelZeile),
       rest ? h('button', { class: 'link', onclick: () => { spaeterAlle = true; app().zeichnen(); } }, '+ ' + rest + ' weitere') : null)) : null);
     block('Diese Woche', a.woche);
-    const zeigen = spaeterAlle ? a.spaeter : a.spaeter.slice(0, SPAETER_KURZ);
+    const zeigen = spaeterAlle || sucht ? a.spaeter : a.spaeter.slice(0, SPAETER_KURZ);
     block('Mit Frist', a.fristen);
     block('Fester Termin', zeigen, a.spaeter.length - zeigen.length);
     block('Irgendwann', a.irgendwann);
+    if (sucht && ![a.woche, a.fristen, a.spaeter, a.irgendwann].some(l => l.length)) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Dazu ist kein To-do offen.')));
     if (!a.anzahl) el.append(h('div', { class: 'karte' }, h('p', { class: 'leise' }, 'Nichts offen. Was dir einfällt, findet hier seinen Platz, auch ohne Datum.')));
     const fertig = KU.reihe.zuletztErledigt(s, heute, 14);
     if (fertig.length) {
@@ -126,15 +127,23 @@
     el.append(h('p', { class: 'leise klein' }, 'Der Titel öffnet das To-do, der Kreis hakt es ab, „→ Heute“ holt es in den Tag.'));
   }
 
+  // Offenes nach Bereich und Suchwort; ein Bereich, in dem nichts mehr offen ist, gilt nicht länger
+  function gesucht() {
+    const s = app().state, heute = app().heute(), id = () => (wahl.bereich === '' ? undefined : wahl.bereich === '-' ? '' : wahl.bereich);
+    filter = id();
+    let a = KU.reihe.abgelegt(s, heute, filter);
+    if (filter !== undefined && !a.jeBereich.get(filter)) { wahl.bereich = ''; filter = undefined; a = KU.reihe.abgelegt(s, heute); }
+    if (!wahl.suche.trim()) return a;
+    const l = x => x.filter(e => KU.filtern.passtText(wahl.suche, e.titel, e.notiz));
+    return Object.assign({}, a, { woche: l(a.woche), spaeter: l(a.spaeter), fristen: l(a.fristen), irgendwann: l(a.irgendwann) });
+  }
+
   // Ein Knopf neben der Überschrift statt einer Reihe je Bereich; gewählt steht der Bereich darauf
   function filterKnopf(a) {
-    if (reiter !== 'abgelegt' || a.jeBereich.size < 2) return null;
+    if (reiter !== 'abgelegt' || (!a.anzahl && !KU.filtern.aktiv(wahl))) return null;
     const s = app().state;
-    const wahl = [[undefined, 'Alles', a.anzahl], ...s.einstellungen.bereiche.filter(b => a.jeBereich.get(b.id)).map(b => [b.id, b.name, a.jeBereich.get(b.id)]), ...(a.jeBereich.get('') ? [['', 'Ohne Bereich', a.jeBereich.get('')]] : [])];
-    const jetzt = wahl.find(([id]) => id === filter) || wahl[0];
-    const oeffnen = () => KU.dom.oeffne(h('div', { class: 'wahl' }, wahl.map(([id, name, n]) => h('button', { class: 'wahl-knopf' + (id === filter ? ' an' : ''), onclick: () => { filter = id; KU.dom.schliesse(); app().zeichnen(); } }, h('strong', {}, name), h('span', { class: 'leise' }, ' ' + n)))), 'Was willst du sehen?');
-    return h('button', { class: 'filter-knopf' + (filter === undefined ? '' : ' an'), 'aria-label': 'Filtern: ' + jetzt[1], onclick: oeffnen,
-      html: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>' }, filter === undefined ? 'Filtern' : jetzt[1]);
+    const werte = [...s.einstellungen.bereiche.filter(b => a.jeBereich.get(b.id)).map(b => [b.id, b.name + ' · ' + a.jeBereich.get(b.id)]), ...(a.jeBereich.get('') ? [['-', 'Ohne Bereich · ' + a.jeBereich.get('')]] : [])];
+    return KU.uiFilter.knopf(wahl, [{ id: 'bereich', name: 'Bereich', werte }], ['To-do', 'To-dos'], () => { const g = gesucht(); return g.woche.length + g.fristen.length + g.spaeter.length + g.irgendwann.length; });
   }
 
   function render(el) {

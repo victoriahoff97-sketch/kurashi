@@ -55,12 +55,12 @@
     state = gepflegt(neu);
     try { KU.ablage.ort().setItem(SCHLUESSEL, JSON.stringify(state)); } catch (e) { /* bleibt im Speicher */ }
     widgetSchreiben();
-    zeichnen();
+    ruhigZeichnen();
   }
 
   const ANSICHTEN = { heute: 'uiHeute', woche: 'uiWochenplan', monat: 'uiMonat', jahr: 'uiJahr', aufgaben: 'uiPlan', eintraege: 'uiEintrag', abend: 'uiAbend', sport: 'uiSport', weg: 'uiWeg', projekte: 'uiProjekte', reisen: 'uiReisen', training: 'uiTraining', buecher: 'uiBuecher', filme: 'uiFilme', erleben: 'uiErleben', haushalt: 'uiHaushalt', anmelden: 'uiAnmelden' };
-  function ansicht() {
-    const name = (location.hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
+  function ansicht(hash = location.hash) {
+    const name = (hash.replace(/^#\/?/, '').split(/[?/]/)[0]) || 'heute';
     return ANSICHTEN[name] ? name : 'heute';
   }
 
@@ -119,20 +119,52 @@
     KU.ablage.aktionenLeeren(aktionen.length);
   }
 
+  // Beim Tippen auf der Seite nicht neu zeichnen, sonst verschwinden Feld und Tastatur; nachgeholt, sobald das Feld verlassen ist.
+  // Kurz danach erst, damit der Tipp auf einen Knopf noch ankommt
+  let nachher = false;
+  const tippt = () => { const a = document.activeElement; return !!a && a.matches('#ansicht textarea, #ansicht input:not([type="checkbox"]):not([type="radio"]):not([type="file"])'); };
+  function ruhigZeichnen() {
+    if (!tippt()) return zeichnen();
+    if (nachher) return;
+    nachher = true;
+    document.activeElement.addEventListener('blur', () => setTimeout(() => { nachher = false; ruhigZeichnen(); }, 400), { once: true });
+  }
+
+  // Wo man auf welcher Seite war: Zurück führt an dieselbe Stelle, ein Tipp auf den Reiter nach oben
+  const stellen = new Map();
+  let hierher = location.hash, zurueckLauf = false, platz = 0;
+  const nummer = () => (root.navigation && root.navigation.currentEntry ? root.navigation.currentEntry.index : 0);
+  function zurueckZu(ziel) { zurueckLauf = true; location.hash = ziel; }
+  function seiteGewechselt() {
+    const jetztPlatz = nummer(), rueck = zurueckLauf || jetztPlatz < platz;
+    // Zurück-Taste im Browser bei offenem Fenster: nur das Fenster schließen, die Seite bleibt
+    if (jetztPlatz < platz && !zurueckLauf && document.querySelector('.fenster-hg')) {
+      KU.dom.schliesse();
+      history.pushState(null, '', hierher || '#/heute');
+      platz = nummer();
+      return;
+    }
+    KU.dom.schliesse();
+    stellen.set(ansicht(hierher), root.scrollY); // noch steht die alte Seite da
+    hierher = location.hash; platz = jetztPlatz; zurueckLauf = false;
+    zeichnen();
+    root.scrollTo(0, rueck ? stellen.get(ansicht()) || 0 : 0);
+  }
+
   function auffrischen() {
     aktionenUebernehmen();
     const t = heute();
     if (t !== letzterTag) { letzterTag = t; zeichnen(); return; }
-    zeichnen();
+    ruhigZeichnen();
   }
 
-  // Zurück-Taste der Android-Hülle: offenes Fenster schließen, sonst zur Heute-Seite; true = erledigt
+  // Zurück-Taste der Android-Hülle: offenes Fenster schließen, von Filme oder Büchern zu „Jahr“, sonst zur Heute-Seite; true = erledigt
   function zurueck() {
     if (KU.uiAtem.offen()) { KU.uiAtem.schliessen(); return true; }
     if (document.querySelector('.fenster-hg')) { KU.dom.schliesse(); return true; }
     const oben = location.hash.match(/^(#\/?\w+)\/./);
     if (oben) { location.hash = oben[1]; return true; }
-    if (ansicht() !== 'heute') { location.hash = '#/heute'; return true; }
+    if (ansicht() !== 'heute') { const r = KU.uiSeiten.reiter(ansicht()); zurueckZu(r === 'jahr' && ansicht() !== 'jahr' ? '#/jahr' : '#/heute'); return true; }
     return false;
   }
 
@@ -146,12 +178,20 @@
     aktionenUebernehmen();
     // Surface gedreht oder Fenster schmal gezogen: Heute hat dann eine Spalte statt zwei
     root.matchMedia('(min-width: 900px)').addEventListener('change', () => { if (['heute', 'jahr'].includes(ansicht())) zeichnen(); });
-    root.addEventListener('hashchange', () => { zeichnen(); root.scrollTo(0, 0); });
+    platz = nummer();
+    if (history.scrollRestoration) history.scrollRestoration = 'manual';
+    root.addEventListener('hashchange', seiteGewechselt);
+    document.addEventListener('click', e => {
+      const a = e.target.closest && e.target.closest('a[href^="#/"]');
+      if (!a) return;
+      if (a.classList.contains('zurueck-link')) zurueckLauf = a.getAttribute('href') !== location.hash;
+      else if (a.getAttribute('href') === location.hash) root.scrollTo({ top: 0, behavior: root.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) auffrischen(); });
     // Neuer Tag oder nächster Block (mittags, abends): neu zeichnen
     const dran = () => KU.tagesplan.jetztDran(state, KU.zeit.tagUndStunde(jetzt()).stunde, heute());
     let letzterBlock = dran();
-    setInterval(() => { if (heute() !== letzterTag || dran() !== letzterBlock) { letzterTag = heute(); letzterBlock = dran(); zeichnen(); } }, 60000);
+    setInterval(() => { if (heute() !== letzterTag || dran() !== letzterBlock) { letzterTag = heute(); letzterBlock = dran(); ruhigZeichnen(); } }, 60000);
     zeichnen();
     if (KU.wolke && KU.wolke.start) KU.wolke.start(ersetzen);
     KU.fassung.start();

@@ -51,6 +51,9 @@
   const abhaken = (state, id, tag, jetzt) => { const x = mod('stuecke').finde(state, id); return mod('stuecke').speichern(state, Object.assign({ id, [feld(x)]: tag }, tag ? {} : { sterne: null }), jetzt).state; };
   const sterne = (state, id, n, jetzt) => mod('stuecke').speichern(state, { id, sterne: n || null }, jetzt).state;
 
+  // Sterne und ein, zwei Sätze dazu
+  const bewerten = (state, id, { sterne: n, fazit }, jetzt) => mod('stuecke').speichern(state, { id, sterne: n || null, fazit: String(fazit || '').trim() }, jetzt).state;
+
   // Abgehaktes, neuestes oder bestes zuerst
   function gemacht(liste, beste) {
     const zeit = (a, b) => (fertig(a) < fertig(b) ? 1 : fertig(a) > fertig(b) ? -1 : 0);
@@ -79,7 +82,7 @@
     return m ? { wer: 'freunde', name: m[1] } : /^(?:paarabend|date ?night)$/i.test((titel || '').trim()) ? { wer: 'paar', name: '' } : null;
   }
 
-  const api = { WER, WO, fertig, sorte, vorschlaege, naechste, abhaken, sterne, gemacht, planen, wieWars, beantworten, anlass };
+  const api = { WER, WO, fertig, sorte, vorschlaege, naechste, abhaken, sterne, bewerten, gemacht, planen, wieWars, beantworten, anlass };
   root.KU = root.KU || {};
   root.KU.was = api;
   if (inNode) module.exports = api;

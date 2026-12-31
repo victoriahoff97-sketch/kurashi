@@ -22,18 +22,26 @@
   // Farbe eines Bereichs als Stil für Karten: helle Fläche, kräftige Schrift
   const farbStil = farbe => ({ background: 'var(--' + farbe + '-soft)', color: 'var(--' + farbe + ')' });
 
-  let fenster = null;
+  let fenster = null, getippt = false;
+  // Neben das Fenster getippt: ist schon etwas eingetragen, bleibt es offen. Fenster, die sofort wirken (data-sofort), gehen immer zu
+  function daneben() {
+    if (getippt && !fenster.querySelector('[data-sofort]')) return melde('Noch nicht gespeichert. Schließen geht mit dem ✕.');
+    schliesse();
+  }
   function oeffne(inhalt, titel) {
     schliesse();
-    fenster = h('div', { class: 'fenster-hg', onclick: e => { if (e.target === fenster) schliesse(); } },
-      h('div', { class: 'fenster', role: 'dialog', 'aria-label': titel || '' },
-        titel ? h('h2', {}, titel) : null, inhalt));
+    fenster = h('div', { class: 'fenster-hg', onclick: e => { if (e.target === fenster) daneben(); }, oninput: () => { getippt = true; } },
+      h('div', { class: 'fenster', role: 'dialog', 'aria-modal': 'true', 'aria-label': titel || '' },
+        h('div', { class: 'fenster-kopf' }, titel ? h('h2', {}, titel) : h('span'), h('button', { type: 'button', class: 'fenster-zu', 'aria-label': 'Schließen', onclick: schliesse }, '✕')), inhalt));
+    getippt = false;
     document.body.appendChild(fenster);
     const feld = fenster.querySelector('input, textarea, select');
     if (feld && !fenster.querySelector('[data-ruhig]')) setTimeout(() => feld.focus(), 30);
     return fenster;
   }
   function schliesse() { if (fenster) { fenster.remove(); fenster = null; } }
+
+  if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key === 'Escape' && fenster) daneben(); });
 
   let meldungZeit = null;
   // knopf: [Aufschrift, was er tut], etwa „Rückgängig“; dann bleibt die Meldung länger stehen

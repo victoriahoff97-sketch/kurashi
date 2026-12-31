@@ -142,6 +142,7 @@
       const schonDa = (s.stuecke || []).find(y => y.id === id);
       if (schonDa && !schonDa.geloescht && x.liste && (x.listeFassung || 1) > (schonDa.listeFassung || 1)) s = mod().speichern(s, { id, liste: listeErneuern(schonDa.liste || [], x), listeFassung: x.listeFassung, farben: x.farben || null, notiz: schonDa.notiz === x.notizAlt ? x.notiz : schonDa.notiz }, jetzt).state;
       if (schonDa && !schonDa.geloescht && x.art === 'film' && streaming().neuer(schonDa, x)) s = mod().speichern(s, Object.assign({ id }, streaming().angaben(x)), jetzt).state;
+      if (schonDa && !schonDa.geloescht && x.art === 'erlebnis' && x.viertel && !schonDa.viertel) s = mod().speichern(s, Object.assign({ id, viertel: x.viertel }, x.adresse && !schonDa.adresse ? { adresse: x.adresse } : {}), jetzt).state;
       if (schonDa || x.nurWennDa) continue;
       const f = Object.assign({}, x, { id });
       delete f.schluessel; delete f.eintrag; delete f.listeAlt; delete f.notizAlt;

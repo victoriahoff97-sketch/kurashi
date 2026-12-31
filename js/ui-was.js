@@ -11,10 +11,24 @@
   const sterne = n => (n ? h('small', { class: 'sterne', 'aria-label': n + ' von 5 Sternen' }, '★'.repeat(n)) : null);
 
   function bewerten(x) {
-    const wahl = n => { schliesse(); aendern((st, j) => W().sterne(st, x.id, n, j)); };
-    oeffne([h('div', { class: 'sterne-wahl', role: 'group', 'aria-label': 'Sterne' }, [1, 2, 3, 4, 5].map(n => h('button', { type: 'button', class: n <= (x.sterne || 0) ? 'an' : '', 'aria-label': n + (n === 1 ? ' Stern' : ' Sterne'), onclick: () => wahl(n) }, '★'))),
-      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', onclick: schliesse }, 'Überspringen'))], 'Wie war’s?');
+    const wahl = sterneWahl(x.sterne), fazit = h('textarea', { rows: '2', maxlength: '300', placeholder: 'Ein, zwei Sätze, wenn du magst', 'aria-label': 'Wie war es?' }, x.fazit || '');
+    const ok = () => { schliesse(); aendern((st, j) => W().bewerten(st, x.id, { sterne: wahl.wert(), fazit: fazit.value }, j)); };
+    oeffne([h('p', { class: 'leise bewerten-titel', 'data-ruhig': true }, x.titel), wahl.el, fazit,
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'link', type: 'button', onclick: schliesse }, 'Überspringen'), h('span', { class: 'dehnen' }), h('button', { class: 'knopf haupt', type: 'button', onclick: ok }, 'Speichern'))], 'Wie war’s?');
   }
+
+  // Fünf Sterne zum Antippen, noch einmal derselbe nimmt sie zurück; dabei(n) läuft bei jeder Änderung
+  function sterneWahl(anfang, dabei) {
+    let wert = anfang || 0;
+    const el = h('div', { class: 'sterne-wahl', role: 'group', 'aria-label': 'Sterne' });
+    const zeigen = () => el.replaceChildren(...[1, 2, 3, 4, 5].map(n => h('button', { type: 'button', class: n <= Math.round(wert) ? 'an' : '', 'aria-pressed': String(n === Math.round(wert)), 'aria-label': n + (n === 1 ? ' Stern' : ' Sterne'), onclick: () => { wert = wert === n ? 0 : n; zeigen(); if (dabei) dabei(wert); } }, '★')));
+    zeigen();
+    return { el, wert: () => wert, setzen: n => { wert = n || 0; zeigen(); } };
+  }
+
+  // Gemachtes: Bild, Sterne und der eigene Satz nebeneinander
+  const rueckblick = (x, oeffnen) => h('button', { class: 'rueckblick', onclick: () => oeffnen(x) }, h('span', { class: 'rueckblick-bild' }, KU.uiCover.cover(x)),
+    h('span', { class: 'rueckblick-text' }, h('strong', {}, x.titel), h('small', {}, sterne(x.sterne), x.sterne ? ' ' : null, KU.zeit.datumLang(W().fertig(x))), x.fazit ? h('span', { class: 'rueckblick-satz' }, x.fazit) : null));
 
   function abhaken(x) {
     aendern((st, j) => W().abhaken(st, x.id, app().heute(), j));
@@ -35,8 +49,8 @@
   }
 
   // Oben auf der Seite: Offenes oder Abgehaktes, daneben „Was machen wir?“
-  function leiste(marke, offen, fertig, name, setzen) {
-    return h('div', { class: 'was-leiste' }, ui().chips([[false, 'Offen · ' + offen], [true, name + ' · ' + fertig]], w => w === marke, setzen),
+  function leiste(marke, offen, fertig, name, setzen, filter) {
+    return h('div', { class: 'was-leiste' }, h('div', { class: 'was-links' }, ui().chips([[false, 'Offen · ' + offen], [true, name + ' · ' + fertig]], w => w === marke, setzen), filter || null),
       h('button', { class: 'knopf haupt', onclick: () => fenster() }, 'Was machen wir?'));
   }
 
@@ -91,5 +105,5 @@
     setTimeout(() => fenster({ wer: m[1], name: decodeURIComponent(m[2] || '') }), 0);
   }
 
-  root.KU.uiWas = { kachel, leiste, naechste, wieWars, fenster, bewerten, ausAdresse };
+  root.KU.uiWas = { kachel, rueckblick, sterneWahl, leiste, naechste, wieWars, fenster, bewerten, ausAdresse };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

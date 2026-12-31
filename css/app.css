@@ -1350,3 +1350,54 @@ button.q-perle { position: relative; width: 20px; height: 20px; }
 .serie-zeile .balken { margin-top: 7px; }
 .serie-bild { all: unset; cursor: pointer; }
 @media (min-width: 900px) { .serien-dabei { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Filtern: ein Knopf, gewählt steht der Filter darauf */
+.filter-paar { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.filter-knopf { min-width: 0; }
+.filter-bild { display: inline-flex; flex: none; }
+.filter-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-weg { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 40px; height: 40px; text-align: center; line-height: 40px; color: var(--muted); }
+.filter-weg:focus-visible { outline: 2px solid var(--thema); border-radius: 50%; }
+.filter-zeile { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.was-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.plan-titelzeile .filter-paar { max-width: 62%; }
+
+/* Fenster: Kopf mit ✕ bleibt beim Scrollen stehen, dahinter scrollt nichts mit */
+.fenster-hg { overscroll-behavior: contain; }
+.fenster { overscroll-behavior: contain; padding-top: 0; max-height: 88dvh; }
+.fenster-kopf { position: sticky; top: 0; z-index: 4; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 -4px 6px; padding: 14px 4px 6px; background: var(--card); }
+.fenster-kopf h2 { margin: 4px 0 0; min-width: 0; overflow-wrap: anywhere; }
+.fenster-zu { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 44px; height: 44px; margin: -4px -8px 0 0; border-radius: 50%; text-align: center; line-height: 44px; font-size: 17px; color: var(--muted); }
+.fenster-zu:hover { background: var(--card-2); }
+.fenster-zu:focus-visible { outline: 2px solid var(--thema); }
+@media (min-width: 900px) { .fenster { padding-top: 0; } .fenster-kopf { padding-top: 20px; } }
+@media (max-width: 899px) { html:has(.fenster-hg) { overflow: hidden; } }
+
+/* Bewerten und Rückblick */
+.bewerten-titel { margin: -4px 0 4px; }
+.rueckblicke { display: grid; gap: 4px 20px; }
+.rueckblick { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: center; padding: 8px 0; min-height: 60px; }
+.rueckblick:focus-visible { outline: 2px solid var(--thema); border-radius: 12px; }
+.rueckblick-bild { display: block; container-type: inline-size; }
+.rueckblick-text { display: grid; gap: 2px; min-width: 0; }
+.rueckblick-text strong { font-weight: 600; }
+.rueckblick-text small { color: var(--muted); }
+.rueckblick-satz { color: var(--ink-2); overflow-wrap: anywhere; }
+@media (min-width: 900px) { .rueckblicke { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Tippflächen: das Zeichen bleibt klein, getroffen wird es großzügig */
+.kreis-knopf, .ziel-plus, .q-mehr, .pfeil, .schmal-weg { position: relative; }
+button.kreis-knopf::before, .ziel-plus::before, .q-mehr::before, .pfeil::before, .schmal-weg::before { content: ''; position: absolute; inset: -9px; }
+button.kreis-knopf.klein::before { inset: -12px; }
+.pfeil::before { inset: -10px -13px; }
+.karten-weg { position: relative; }
+.karten-weg::before { content: ''; position: absolute; inset: -13px -8px; }
+@media (max-width: 899px), (pointer: coarse) {
+  .wahl-chip { min-height: 40px; }
+  .ziel-bloecke .wahl-chip, .kopf-zeile .wahl-chip { min-height: 36px; }
+  .link { padding: 10px 6px; }
+  .cover-suche input, .cover-suche select { min-height: 42px; }
+  .seiten-kopf > .knopf, .knopf.klein { min-height: 40px; }
+}
+.rueckblick-text small.sterne { color: var(--yamabuki); }
+body:has(.fenster-hg) #meldung { bottom: auto; top: calc(14px + env(safe-area-inset-top)); }
