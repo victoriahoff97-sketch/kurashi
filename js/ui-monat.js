@@ -34,27 +34,34 @@
     const titel = h('input', { type: 'text', value: z.titel || '', placeholder: 'z. B. Kurzurlaub planen' });
     const bereich = h('select', {}, [['', 'ohne Bereich'], ...s.einstellungen.bereiche.map(b => [b.id, b.name])]
       .map(([v, t]) => h('option', { value: v, selected: v === (z.bereich || '') }, t)));
-    const art = h('select', {}, [['haken', 'Einmal abhaken (z. B. ein Buch)'], ['tage', 'An … Tagen erledigt'], ['menge', 'Menge zusammenzählen (z. B. km)']]
+    const art = h('select', {}, [['haken', 'Einmal abhaken (z. B. ein Buch)'], ['tage', 'An … Tagen erledigt'], ['menge', 'Menge zusammenzählen (z. B. km)'], ['zahl', 'Selbst mitzählen mit ＋1 (z. B. Sätze)']]
       .map(([v, t]) => h('option', { value: v, selected: v === z.art }, t)));
     const eintraege = s.eintraege.filter(e => e.aktiv && e.art === 'gewohnheit');
     const eintrag = h('select', {}, eintraege.map(e => h('option', { value: e.id, selected: e.id === z.eintragId }, e.titel)));
     const zahl = h('input', { type: 'number', min: '1', value: z.ziel || '', placeholder: 'z. B. 20' });
     const einheit = h('input', { type: 'text', value: z.einheit || '', placeholder: 'z. B. Tage, km, Sätze' });
-    const extra = h('div', {}, h('label', { class: 'feld' }, h('span', {}, 'Welche Gewohnheit zählt?'), eintrag),
+    const schon = z.art === 'zahl' ? KU.monatsziele.stand(s, monat, z).wert : 0;
+    const bisher = h('input', { type: 'number', min: '0', step: '1', inputmode: 'numeric', value: String(schon) });
+    const welche = h('label', { class: 'feld' }, h('span', {}, 'Welche Gewohnheit zählt?'), eintrag), bisherFeld = h('label', { class: 'feld' }, h('span', {}, 'Schon geschafft'), bisher);
+    const extra = h('div', {}, welche, bisherFeld,
       h('div', { class: 'feld-reihe' }, h('label', { class: 'feld' }, h('span', {}, 'Ziel'), zahl), h('label', { class: 'feld' }, h('span', {}, 'Einheit'), einheit)));
-    const zeigen = () => { extra.style.display = art.value === 'haken' ? 'none' : ''; };
+    const zeigen = () => { extra.style.display = art.value === 'haken' ? 'none' : ''; welche.style.display = art.value === 'zahl' ? 'none' : ''; bisherFeld.style.display = art.value === 'zahl' ? '' : 'none'; };
     art.addEventListener('change', zeigen); zeigen();
     const fehler = h('div', { class: 'fehler' });
     const speichern = () => {
       if (!titel.value.trim()) { fehler.textContent = 'Bitte einen Titel eingeben.'; return; }
       const felder = { id: z.id, titel: titel.value.trim(), art: art.value, bereich: bereich.value || null };
       if (art.value !== 'haken') {
-        if (!eintraege.length) { fehler.textContent = 'Lege zuerst eine Gewohnheit an, die mitzählt.'; return; }
+        if (art.value !== 'zahl' && !eintraege.length) { fehler.textContent = 'Lege zuerst eine Gewohnheit an, die mitzählt.'; return; }
         const n = Number(zahl.value);
         if (!(n > 0)) { fehler.textContent = 'Bitte eine Zielzahl eingeben.'; return; }
-        Object.assign(felder, { eintragId: eintrag.value, ziel: n, einheit: einheit.value.trim() });
+        Object.assign(felder, { eintragId: art.value === 'zahl' ? null : eintrag.value, ziel: n, einheit: einheit.value.trim() });
       }
-      app().aendern(st => KU.monatsziele.speichern(st, monat, felder, app().jetzt()).state);
+      const jetztSchon = Math.max(0, Math.round(Number(bisher.value) || 0));
+      app().aendern(st => {
+        const r = KU.monatsziele.speichern(st, monat, felder, app().jetzt());
+        return felder.art === 'zahl' ? KU.monatsziele.zaehlen(r.state, monat, r.id, jetztSchon - schon, app().heute(), app().jetzt()) : r.state;
+      });
       schliesse();
     };
     oeffne([h('label', { class: 'feld' }, h('span', {}, 'Was willst du im ' + KU.zeit.monatName(monat) + ' schaffen?'), titel),
@@ -64,6 +71,14 @@
         z.id ? h('button', { class: 'link', onclick: () => { app().aendern(st => KU.monatsziele.loeschen(st, monat, z.id, app().jetzt())); schliesse(); } }, 'Entfernen') : null,
         h('button', { class: 'knopf', onclick: schliesse }, 'Abbrechen'),
         h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], z.id ? 'Monatsziel' : 'Neues Monatsziel');
+  }
+
+  // Eins dazu, mit Rückgängig
+  function plusEins(monat, z) {
+    const tun = n => app().aendern(x => KU.monatsziele.zaehlen(x, monat, z.id, n, app().heute(), app().jetzt()));
+    tun(1);
+    const neu = KU.monatsziele.liste(app().state, monat).find(x => x.id === z.id), st = KU.monatsziele.stand(app().state, monat, neu);
+    KU.dom.melde((st.fertig ? 'Geschafft: ' : '') + st.wert + ' von ' + st.ziel + (z.einheit ? ' ' + z.einheit : ''), ['Rückgängig', () => tun(-1)]);
   }
 
   function render(el) {
@@ -117,12 +132,13 @@
             h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel));
         }
         const bf = (s.einstellungen.bereiche.find(b => b.id === z.bereich) || {}).farbe;
-        return h('div', { class: 'ziel-zeile' }, h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel), ...balken(st.fertig ? 'matcha' : bf || 'thema', st.anteil, st.text));
+        return h('div', { class: 'ziel-zeile' + (z.art === 'zahl' ? ' zaehlt' : ''), style: { '--f': 'var(--' + (bf || 'thema') + ')' } }, h('button', { class: 'ziel-name link-los', onclick: () => monatszielFormular(monat, z) }, z.titel), ...balken(st.fertig ? 'matcha' : bf || 'thema', st.anteil, st.text),
+          z.art === 'zahl' ? h('button', { class: 'ziel-plus', 'aria-label': 'Eins mehr: ' + z.titel, onclick: () => plusEins(monat, z) }, '＋') : null);
       }) : h('p', { class: 'leise' }, 'Noch kein Ziel für diesen Monat.')));
 
     el.append(h('div', { class: 'legende leise' }, h('span', {}, h('span', { class: 'tr-kreis voll', style: { '--f': 'var(--thema)' } }), ' geschafft'),
         h('span', {}, h('span', { class: 'tr-kreis mini', style: { '--f': 'var(--thema)' } }), ' Mini-Tag')));
   }
 
-  root.KU.uiMonat = { render, monatszielFormular, rueckblick };
+  root.KU.uiMonat = { render, plusEins, monatszielFormular, rueckblick };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

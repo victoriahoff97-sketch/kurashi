@@ -1,5 +1,6 @@
 // Monatsziele: „2 Bücher“, „an 20 Tagen Lernschlange leer“, „50 km“. Arten:
-// haken (einmal abhaken), tage (Tage mit Erledigung eines Eintrags), menge (Summe der Mengen eines Eintrags).
+// haken (einmal abhaken), tage (Tage mit Erledigung eines Eintrags), menge (Summe der Mengen eines Eintrags),
+// zahl (selbst gezählt, gezaehlt: {Tag: Anzahl}).
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
@@ -38,7 +39,28 @@
     return s;
   }
 
+  const summe = z => Object.values(z.gezaehlt || {}).reduce((n, x) => n + x, 0);
+  // n dazu; negativ nimmt vom jüngsten Tag an zurück, nie unter null
+  function zaehlen(state, monat, id, n, tag, jetzt) {
+    const s = daten().kopie(state);
+    const m = monatHolen(s, monat);
+    const z = m.ziele.find(x => x.id === id);
+    if (!z || z.art !== 'zahl' || !n) return s;
+    const g = z.gezaehlt = Object.assign({}, z.gezaehlt);
+    if (n > 0) g[tag] = (g[tag] || 0) + n;
+    else {
+      let weg = -n;
+      for (const t of Object.keys(g).sort().reverse()) { const k = Math.min(weg, g[t]); weg -= k; g[t] -= k; if (!g[t]) delete g[t]; }
+    }
+    m.geaendert = jetzt.getTime();
+    return s;
+  }
+
   function stand(state, monat, z) {
+    if (z.art === 'zahl') {
+      const wert = summe(z), ziel = z.ziel || 1;
+      return { wert, ziel, anteil: Math.min(1, wert / ziel), text: (wert + '/' + ziel + ' ' + (z.einheit || '')).trim(), fertig: wert >= ziel };
+    }
     if (z.art === 'haken') {
       const wert = abgehakt(state, z, monat) ? 1 : 0;
       return { wert, ziel: 1, anteil: wert, text: wert ? 'geschafft' : 'offen', fertig: !!wert };
@@ -68,7 +90,7 @@
     return s;
   }
 
-  const api = { speichern, loeschen, abhaken, stand, liste, planen, geplant };
+  const api = { speichern, loeschen, abhaken, zaehlen, stand, liste, planen, geplant };
   root.KU = root.KU || {};
   root.KU.monatsziele = api;
   if (inNode) module.exports = api;

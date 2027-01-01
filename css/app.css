@@ -149,6 +149,7 @@ a.knopf { display: inline-block; text-decoration: none; color: var(--ink); }
 .tr-kreis.heute { box-shadow: 0 0 0 1.5px var(--thema-soft); }
 .ziel-zeile { display: grid; grid-template-columns: 1fr 34% 62px; align-items: center; gap: 8px; padding: 6px 0; }
 .ziel-zeile:has(.kreis-knopf) { grid-template-columns: auto 1fr; }
+.ziel-zeile.zaehlt { grid-template-columns: 1fr 24% auto auto; }
 .ziel-name { font-size: 14px; }
 .link-los { background: none; border: none; padding: 0; text-align: left; color: inherit; }
 .balken { height: 8px; border-radius: 99px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; }

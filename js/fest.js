@@ -5,6 +5,7 @@
 // - Jeden Tag ein bisschen Grundordnung, falls es sie noch nicht gibt
 // - Reisen gehören zu ihrem Schritt im Jahresziel; ohne das stünden sie doppelt da
 // - Menschen heißen einheitlich „Mit … verabreden“ (treffen.js)
+// - „15 Tagebuchsätze“ als Monatsziel wird Satz für Satz gezählt (monatsziele.js)
 // - Titelbilder der Reisen: passendere statt der mitgelieferten; selbst ausgesuchte bleiben
 // - Ab 2027 jeden Tag „Keine Süßigkeiten“, dazu jeden Tag „10.000 Schritte“. Beides weiß man erst am Abend: es steht nicht
 //   in der Liste für heute, der Tagesabschluss fragt danach. Ja ist der gewöhnliche Haken, Nein steht in tage[tag].kleines['nein:' + id]
@@ -107,7 +108,21 @@
     return s;
   }
 
-  const pflegen = (state, jetzt) => menschenNamen(reisebilder(reisenVerbinden(grundordnung(schritteAnlegen(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt))))))));
+  // „15 Tagebuchsätze“ war nur im Ganzen abzuhaken, jetzt zählt jeder Satz. Nur einmal: wer es zurückstellt, behält recht
+  const SAETZE = /^\s*(\d+)\s+\S*sätze\b/i;
+  function satzZiele(state) {
+    const meint = z => z.art === 'haken' && !z.erledigtAm && !z.gezaehltAb && SAETZE.test(z.titel);
+    const monate = Object.keys(state.monate).filter(m => (state.monate[m].ziele || []).some(meint));
+    if (!monate.length) return state;
+    const s = mod('daten').kopie(state);
+    for (const m of monate) {
+      for (const z of s.monate[m].ziele.filter(meint)) Object.assign(z, { art: 'zahl', ziel: Number(SAETZE.exec(z.titel)[1]), einheit: 'Sätze', gezaehltAb: 1 });
+      s.monate[m].geaendert = (s.monate[m].geaendert || 0) + 1;
+    }
+    return s;
+  }
+
+  const pflegen = (state, jetzt) => satzZiele(menschenNamen(reisebilder(reisenVerbinden(grundordnung(schritteAnlegen(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt)))))))));
 
   const FRAGEN = [[SUESSES, /keine süßigkeiten/i, 'Ohne Süßigkeiten geblieben?'], [SCHRITTE, /10[.\s]?000\s*schritte/i, '10.000 Schritte geschafft?']];
   const frage = e => { const f = e.art === 'gewohnheit' && !e.gruppe && FRAGEN.find(([id, muster]) => e.id === id || muster.test(e.titel)); return f ? f[2] : null; };

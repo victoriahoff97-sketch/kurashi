@@ -182,9 +182,9 @@
         const st = KU.monatsziele.stand(s, monat, z);
         const haken = z.art === 'haken';
         return h('button', { class: 'mz' + (st.fertig ? ' fertig' : ''), 'aria-pressed': haken ? String(st.fertig) : null, onclick: () => {
-          if (haken) app().aendern(x => KU.monatsziele.abhaken(x, monat, z.id, tag, app().jetzt())); else location.hash = '#/monat';
+          if (haken) app().aendern(x => KU.monatsziele.abhaken(x, monat, z.id, tag, app().jetzt())); else if (z.art === 'zahl') KU.uiMonat.plusEins(monat, z); else location.hash = '#/monat';
         } },
-          ring(st.anteil), h('span', { class: 'mz-text' }, h('span', { class: 'mz-titel' }, z.titel), h('span', { class: 'mz-stand' }, haken ? (st.fertig ? 'geschafft' : 'offen') : (st.wert + ' von ' + st.ziel).replace(/\./g, ','))));
+          ring(st.anteil), h('span', { class: 'mz-text' }, h('span', { class: 'mz-titel' }, z.titel), h('span', { class: 'mz-stand' }, haken ? (st.fertig ? 'geschafft' : 'offen') : (st.wert + ' von ' + st.ziel).replace(/\./g, ',') + (z.art === 'zahl' ? ' · ＋1' : ''))));
       })));
   }
 
