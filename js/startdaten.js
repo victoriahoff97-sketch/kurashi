@@ -3,6 +3,7 @@
 // Mit nurNeu: true kommt nur dazu, was fehlt: ein inzwischen verschobenes Datum bleibt, auch auf einem zweiten Gerät entsteht nichts doppelt.
 // Mit neuanfang: 'JJJJ-MM-TT' ersetzt die Datei alles, was bisher da war, auf allen Geräten, aber nur beim ersten Mal:
 // einstellungen.neuanfang merkt sich den letzten, danach ergänzt dieselbe Datei wieder nur Fehlendes.
+// orte: {tag: 'buero' | 'zuhause' | 'frei'} gilt nur für kommende Tage, für die noch nichts gewählt ist.
 // Einträge verweisen per Schlüssel auf Bereich und Ziel, Monatsziele per Schlüssel auf ihren Eintrag.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -137,6 +138,13 @@
       }
       s = monatsziele().geplant(s, monat, jetzt);
     }
+    const art = inNode ? require('./tagesart.js') : root.KU.tagesart, heute = (inNode ? require('./zeit.js') : root.KU.zeit).tagUndStunde(jetzt).tag;
+    for (const [tag, ort] of Object.entries(datei.orte || {})) {
+      if (!['buero', 'zuhause', 'frei'].includes(ort) || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) throw new Error('Startdaten: „orte“ kennt ' + tag + ' ' + ort + ' nicht.');
+      const t = s.tage[tag] || {};
+      if (tag >= heute && !t.ort && !(t.voll || []).length) s = art.ortSetzen(s, tag, ort, jetzt);
+    }
+
     // Workouts, Übungen, Reisen: nur, was es noch nicht gibt; Geändertes und Gelöschtes bleibt, wie es ist
     for (const x of stuecke) {
       const id = 'start-' + schl(x, x.art);
