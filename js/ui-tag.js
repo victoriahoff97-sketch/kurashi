@@ -43,12 +43,17 @@
   // --- Kleine Haken ---
   // Vor einem Bürotag gehört die Tasche zum Abend; der Haken gilt für die ganze Packliste
   const tasche = tag => (KU.packen.grund(app().state, tag) ? [{ id: 'packen', name: 'Tasche packen', zeit: 'abend', farbe: 'ai', an: KU.packen.fertig(app().state, tag) }] : []);
-  const kleineHaken = tag => [...KU.kleines.liste(app().state, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde), ...tasche(tag)].filter(x => x.id !== 'wasser'); // Wasser hat seinen Zähler (ui-wasser.js)
+  const kleineHaken = tag => [...KU.kleines.liste(app().state, tag, KU.zeit.tagUndStunde(app().jetzt()).stunde), ...tasche(tag)];
+  // Der Haken bei Wasser ist das erste Glas; sind es schon mehr, nimmt nur der Zähler welche weg (ui-wasser.js)
+  function tippen(x, tag) {
+    if (x.id === 'wasser' && KU.wasser.glaeser(app().state, tag) > 1) return KU.dom.melde('Weniger Gläser stellst du beim Wasserglas ein.');
+    app().aendern(s => (x.id === 'packen' ? KU.packen.alles(s, tag, !x.an, app().jetzt()) : KU.kleines.umschalten(s, tag, x.id, app().jetzt())));
+  }
   function kleineReihe(tag, zeit) {
     const liste = kleineHaken(tag).filter(x => x.zeit === zeit);
     if (!liste.length) return null;
     return h('div', { class: 'kleine-reihe', role: 'group', 'aria-label': 'Kleine Haken' }, liste.map(x => h('button', { class: 'kleiner-haken' + (x.an ? ' an' : ''), 'aria-pressed': String(x.an), style: { '--f': 'var(--' + x.farbe + ')', '--f-soft': 'var(--' + x.farbe + '-soft)' },
-      onclick: () => app().aendern(s => (x.id === 'packen' ? KU.packen.alles(s, tag, !x.an, app().jetzt()) : KU.kleines.umschalten(s, tag, x.id, app().jetzt()))) }, h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, x.an ? '✓' : ''), x.name)));
+      onclick: () => tippen(x, tag) }, h('span', { class: 'kreis-knopf klein', 'aria-hidden': 'true' }, x.an ? '✓' : ''), x.name)));
   }
 
   // Einstellungen: kleine Haken anlegen, umbenennen, umstellen, löschen
