@@ -18,6 +18,16 @@
   const NAME = re('(\\d{1,2})\\.\\s?(' + MONATE.join('|') + ')(?:\\s+(\\d{4}))?');
   const UHR = /(?<![\p{L}\d])(?:um\s+|ab\s+)?(?:([01]?\d|2[0-3])[:.]([0-5]\d)\s*uhr|([01]?\d|2[0-3]):([0-5]\d)|([01]?\d|2[0-3])\s*uhr)(?![\p{L}\d])/iu;
 
+  // „15:30 bis 17:30“, „15-17 Uhr“: ohne Minuten nur mit „Uhr“ dahinter
+  const STUNDE = '([01]?\\d|2[0-3])(?:[:.]([0-5]\\d))?';
+  const VONBIS = new RegExp('(?<![\\p{L}\\d])(?:(?:um|ab|von)\\s+)?' + STUNDE + '(?:\\s*uhr)?\\s*(?:bis|-|–)\\s*' + STUNDE + '(\\s*uhr)?(?![\\p{L}\\d])', 'iu');
+  function block(t) {
+    const m = t.match(VONBIS);
+    if (!m || !(m[5] || (m[2] && m[4]))) return null;
+    const von = zwei(m[1]) + ':' + (m[2] || '00'), dauerMin = mod('wochenplan').dauerAus(von, zwei(m[3]) + ':' + (m[4] || '00'));
+    return dauerMin && { von, dauerMin, fund: m[0] };
+  }
+
   const zwei = n => String(n).padStart(2, '0');
   function datum(tag, monat, jahr, heute) {
     const bau = j => { const t = j + '-' + zwei(monat) + '-' + zwei(tag); return monat >= 1 && monat <= 12 && tag >= 1 && tag <= mod('zeit').tageImMonat(j + '-' + zwei(monat)).length ? t : null; };
@@ -55,13 +65,14 @@
     const f = tagFinden(text, heute);
     if (!f) return ohne;
     let rest = text.replace(f.fund, ' ');
-    const u = rest.match(UHR);
+    const b = block(rest), u = !b && rest.match(UHR);
+    if (b) rest = rest.replace(b.fund, ' ');
     if (u) rest = rest.replace(u[0], ' ');
     const titel = sauber(rest.replace(DRINGEND, ' '));
     if (!titel) return ohne;
     // „bis Freitag“ ist eine Frist: liegt im Braindump und kommt drei Tage vorher auf Heute
-    const frist = !u && /^\s*(?:spätestens\s+)?bis\s/iu.test(f.fund);
-    return Object.assign({ titel: frist ? sauber(titel.replace(/(?<!\p{L})spätestens(?!\p{L})/iu, ' ')) || titel : titel, termin: f.tag, uhrzeit: u ? zwei(u[1] || u[3] || u[5]) + ':' + (u[2] || u[4] || '00') : null }, frist ? { frist: true } : {});
+    const frist = !u && !b && /^\s*(?:spätestens\s+)?bis\s/iu.test(f.fund);
+    return Object.assign({ titel: frist ? sauber(titel.replace(/(?<!\p{L})spätestens(?!\p{L})/iu, ' ')) || titel : titel, termin: f.tag, uhrzeit: b ? b.von : u ? zwei(u[1] || u[3] || u[5]) + ':' + (u[2] || u[4] || '00') : null }, b ? { dauerMin: b.dauerMin } : {}, frist ? { frist: true } : {});
   }
 
   const lesen = (text, heute) => String(text || '').split(/\r?\n/)
@@ -80,7 +91,7 @@
     for (const [i, x] of liste.entries()) {
       const ziel = ziele ? ziele[i] : orte(s, x, heute)[0];
       if (ziel) { s = mod('zuordnen').ablegen(s, x, ziel, jetzt); bei.push(ziel.name); continue; }
-      s = mod('daten').eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: x.titel, termin: x.termin }, x.uhrzeit ? { verabredung: true, pflicht: false, uhrzeit: x.uhrzeit } : x.frist ? { frist: true, vorlauf: mod('daten').FRIST_VORLAUF } : {}, dazu), jetzt).state;
+      s = mod('daten').eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: x.titel, termin: x.termin }, x.uhrzeit ? { verabredung: true, pflicht: false, uhrzeit: x.uhrzeit, dauerMin: x.dauerMin || null } : x.frist ? { frist: true, vorlauf: mod('daten').FRIST_VORLAUF } : {}, dazu), jetzt).state;
     }
     return { state: s, anzahl: liste.length, heute: liste.filter(x => x.termin === heute).length, bei };
   }

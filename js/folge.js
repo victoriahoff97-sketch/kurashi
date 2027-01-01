@@ -12,8 +12,8 @@
     return vorher ? mod('zeit').plusTage(e.termin, mod('zeit').abstand(vorher.termin, e.termin)) : null;
   }
   function anlegen(state, e, { termin, uhrzeit = null }, jetzt) {
-    const { titel, bereich, packen, vorlauf, vorher, link } = e;
-    return mod('daten').eintragSpeichern(state, { art: 'aufgabe', verabredung: true, titel, bereich, packen, vorlauf, vorher, link, termin, uhrzeit }, jetzt).state;
+    const { titel, dauerMin = null, bereich, packen, vorlauf, vorher, link } = e;
+    return mod('daten').eintragSpeichern(state, { art: 'aufgabe', verabredung: true, titel, bereich, packen, vorlauf, vorher, link, termin, uhrzeit, dauerMin: uhrzeit ? dauerMin : null }, jetzt).state;
   }
 
   const api = { passt, naechster, vorschlag, anlegen };

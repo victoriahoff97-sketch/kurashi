@@ -30,14 +30,19 @@
   }
 
   function neu(tag, uhrzeit) {
-    const titel = h('input', { type: 'text', placeholder: 'z. B. Arzt, Kaffee mit …' }), t = h('input', { type: 'date', value: tag }), u = h('input', { type: 'time', value: uhrzeit || '' }), fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
+    const titel = h('input', { type: 'text', placeholder: 'z. B. Arzt, Heike und Petra' }), t = h('input', { type: 'date', value: tag }), u = KU.uiEintrag.zeitraum({ uhrzeit }), treffen = h('p', { class: 'naechstes', 'aria-live': 'polite' }), fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const ok = () => {
       if (!titel.value.trim() || !t.value) { fehler.textContent = 'Name und Tag fehlen noch.'; return; }
+      const zeit = u.wert();
+      if (!zeit) { fehler.textContent = KU.uiEintrag.ZEIT_FEHLER; return; }
       schliesse();
-      aendern((s, j) => KU.daten.eintragSpeichern(s, { art: 'aufgabe', titel: titel.value, verabredung: true, pflicht: false, termin: t.value, uhrzeit: u.value || null }, j).state);
+      aendern((s, j) => KU.daten.eintragSpeichern(s, Object.assign({ art: 'aufgabe', titel: titel.value, verabredung: true, pflicht: false, termin: t.value }, zeit), j).state);
     };
+    const zeigen = () => { fehler.textContent = ''; treffen.textContent = KU.uiEintrag.treffenText(titel.value, t.value); };
+    titel.addEventListener('input', zeigen);
+    for (const x of [t, u.von, u.bis]) x.addEventListener('change', zeigen);
     titel.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
-    oeffne([ui().feld('Was?', titel), h('div', { class: 'feld-reihe' }, ui().feld('Tag', t), ui().feld('Uhrzeit', u)), fehler, ui().knoepfe('Eintragen', ok)], 'Neuer Termin');
+    oeffne([ui().feld('Was?', titel), ui().feld('Tag', t), u.el, treffen, fehler, ui().knoepfe('Eintragen', ok)], 'Neuer Termin');
   }
 
   // Ziehen auf einen anderen Tag oder eine andere Uhrzeit, in Viertelstunden; oben im Kopf der Spalte = ohne Uhrzeit
@@ -78,7 +83,7 @@
 
   function eintrag(x, stil, klasse) {
     const e = x.eintrag, el = h('button', { class: 'wp-eintrag ' + klasse + (x.fertig ? ' fertig' : '') + (e.verabredung ? '' : ' todo'), style: Object.assign({ '--f': 'var(--' + KU.tracker.farbe(app().state, e) + ')' }, stil), title: e.titel, onclick: () => KU.uiEintrag.formular(app().state.eintraege.find(y => y.id === e.id)) },
-      x.von !== null ? h('small', {}, e.uhrzeit) : null, h('span', {}, e.titel));
+      x.von !== null ? h('small', {}, P().zeitText(e)) : null, h('span', {}, e.titel));
     return x.beweglich ? ziehbar(el, x) : el;
   }
 

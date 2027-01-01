@@ -6,6 +6,8 @@
 
   const turnus = () => (inNode ? require('./turnus.js') : root.KU.turnus);
 
+  const treffen = () => (inNode ? require('./treffen.js') : root.KU.treffen);
+
   const von = (state, eintragId) => daten().erledigungen(state).filter(e => e.eintragId === eintragId);
 
   function letzte(state, eintragId) {
@@ -37,7 +39,7 @@
     if (eintrag.art === 'aufgabe' || eintrag.art === 'schritt') return !letzte(state, eintrag.id);
     if (heuteErledigt(state, eintrag.id, tag)) return false;
     if (eintrag.art === 'gewohnheit' && eintrag.proWoche) return rueckstand(state, eintrag, tag) > 0;
-    const l = letzte(state, eintrag.id);
+    const l = eintrag.art === 'mensch' ? treffen().zuletzt(state, eintrag) : letzte(state, eintrag.id); // ein Termin mit der Person zählt mit, auch ein geplanter
     return !l || zeit().abstand(l, tag) >= (eintrag.alleTage || 1);
   }
 

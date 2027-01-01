@@ -140,15 +140,37 @@
     }), alle.length > 4 ? h('button', { class: 'link', onclick: () => { verlaufOffen = !verlaufOffen; app().zeichnen(); } }, verlaufOffen ? 'Weniger zeigen' : 'Frühere zeigen') : null);
   }
 
+  const cm = n => String(n).replace('.', ',') + ' cm';
+  function masseFenster() {
+    const heute = app().heute(), tag = h('input', { type: 'date', value: heute, max: heute }), fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
+    const f = Object.fromEntries(KU.masse.STELLEN.map(([id]) => [id, h('input', { type: 'text', inputmode: 'decimal', placeholder: 'cm' })]));
+    // Was für diesen Tag schon da ist, steht drin und lässt sich ändern
+    const fuellen = () => { const da = KU.masse.alle(app().state).find(x => x.tag === tag.value) || {}; for (const id in f) f[id].value = da[id] ? String(da[id]).replace('.', ',') : ''; };
+    tag.addEventListener('change', fuellen);
+    fuellen();
+    oeffne([h('div', { class: 'feld-reihe' }, KU.masse.STELLEN.map(([id, name]) => ui().feld(name, f[id]))), h('p', { class: 'leise klein' }, 'In cm. Den Oberschenkel immer in der Mitte messen, dann lassen sich die Werte vergleichen.'), ui().feld('Gemessen am', tag), fehler,
+      ui().knoepfe('Speichern', () => {
+        const neu = KU.masse.speichern(app().state, tag.value, Object.fromEntries(Object.entries(f).map(([id, x]) => [id, x.value])), app().jetzt());
+        if (!tag.value || tag.value > heute || neu === app().state) { fehler.textContent = 'Trag mindestens ein Maß in cm und einen Tag bis heute ein.'; return; }
+        schliesse();
+        aendern(() => neu);
+      })], 'Deine Maße');
+  }
+  function masseKarte(s) {
+    const l = KU.masse.alle(s);
+    return ui().karte('Deine Maße', l.length ? [h('div', { class: 'masse' }, KU.masse.zeilen(s).filter(z => z.wert).map(z => h('div', {}, h('span', { class: 'leise' }, z.name), h('strong', {}, cm(z.wert)), z.anders === null ? null : h('small', { class: 'leise' }, z.anders ? (z.anders > 0 ? '+' : '−') + cm(Math.abs(z.anders)) : 'unverändert')))),
+      h('p', { class: 'leise klein' }, 'Gemessen am ' + KU.zeit.datumLang(l[0].tag) + (l.length > 1 ? ', verglichen mit ' + KU.zeit.datumLang(l[l.length - 1].tag) : ''))] : null, h('button', { class: 'link', onclick: masseFenster }, l.length ? 'Neu messen' : '＋ Maße eintragen'));
+  }
+
   function render(el) {
     const s = app().state, heute = app().heute(), alle = T().workouts(s), e = T().laufend(s), t = KU.zeit.wochentag(heute);
     const w = alle.find(x => x.id === (e ? e.workout || '' : gewaehlt)) || alle.find(x => T().tage(s, x.id).includes(t)) || alle[0] || null;
     const rechts = h('div', {});
     KU.uiSport.uebersicht(rechts);
     el.append(ui().kopf('Training', e ? null : h('button', { class: 'knopf', onclick: () => workoutFenster() }, '＋ Workout')));
-    if (!w) { el.append(ui().spalten([ui().karte('Dein Plan', h('p', { class: 'leise' }, 'Leg ein Workout an und schreib die Übungen dazu. Danach tippst du nur noch auf „Workout starten“.'))], [rechts])); return; }
+    if (!w) { el.append(ui().spalten([ui().karte('Dein Plan', h('p', { class: 'leise' }, 'Leg ein Workout an und schreib die Übungen dazu. Danach tippst du nur noch auf „Workout starten“.'))], [masseKarte(s), rechts])); return; }
     if (!e && alle.length > 1) el.append(h('div', { class: 'wo-wahl' }, alle.map(x => wahlKarte(s, x, x === w, heute))));
-    el.append(ui().spalten([plan(s, w, heute, e)], [e ? null : wochenKarte(s, heute), e ? null : verlauf(s), e ? null : rechts]));
+    el.append(ui().spalten([plan(s, w, heute, e)], [e ? null : wochenKarte(s, heute), e ? null : verlauf(s), e ? null : masseKarte(s), e ? null : rechts]));
   }
 
   root.KU.uiTraining = { render, wochenReihe };

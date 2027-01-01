@@ -8,8 +8,10 @@
   const MAX_REIHEN = 8;
   const OHNE_BEREICH = 'cha';
 
+  const treffen = () => (inNode ? require('./treffen.js') : root.KU.treffen);
+
   function farbe(state, eintrag) {
-    const b = state.einstellungen.bereiche.find(x => x.id === eintrag.bereich);
+    const id = eintrag.bereich || treffen().bereich(state, eintrag), b = state.einstellungen.bereiche.find(x => x.id === id);
     return b ? b.farbe : OHNE_BEREICH;
   }
 
@@ -43,7 +45,7 @@
   function bereichVon(state, e) {
     if (e.bereich) return e.bereich;
     const p = e.gruppe && state.eintraege.find(x => x.id === e.gruppe);
-    return p ? p.bereich : null;
+    return p ? p.bereich : treffen().bereich(state, e);
   }
   function proTagUndBereich(state) {
     const nachId = new Map(state.eintraege.map(e => [e.id, e]));

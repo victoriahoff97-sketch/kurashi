@@ -23,7 +23,7 @@
       else KU.uiHeute.haken(e, heute, extra);
       if (!e.menge && !e.frosch) melde('✓ ' + e.titel + ' – vorgezogen');
     };
-    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : e.frist ? 'spätestens dann' : null, KU.turnus.text(e)].filter(Boolean).join(' · ');
+    const klein = [e.verabredung ? (e.uhrzeit ? KU.wochenplan.zeitText(e) + ' Uhr' : 'Termin') : e.frist ? 'spätestens dann' : null, KU.turnus.text(e)].filter(Boolean).join(' · ');
     return h('div', { class: 'plan-zeile' + (e.verabredung ? ' ist-termin' : ''), style: { '--f': 'var(--' + farbe + ')' } },
       h('span', { class: 'plan-tag' }, wann),
       h('button', { class: 'plan-titel', title: 'Bearbeiten', onclick: () => KU.uiEintrag.formular(s.eintraege.find(y => y.id === e.id)) }, e.titel, klein ? h('small', {}, klein) : null),
@@ -75,7 +75,7 @@
     const heuteDran = e.frist ? naht : !!e.termin;
     const steht = !geplant && !(t.nicht || []).includes(e.id) && (heuteDran || [...(t.reihe || []), ...(t.extra || [])].includes(e.id));
     const tage = e.termin ? KU.zeit.abstand(e.termin, heute) : 0;
-    const klein = [e.verabredung ? (e.uhrzeit ? e.uhrzeit + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, weg ? 'Bewerbung: ' + weg.titel : null, e.frosch ? 'Frosch' : null, e.frist ? KU.zeit.fristText(e.termin, heute) : tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
+    const klein = [e.verabredung ? (e.uhrzeit ? KU.wochenplan.zeitText(e) + ' Uhr' : 'Termin') : null, filter === undefined && b ? b.name : null, weg ? 'Bewerbung: ' + weg.titel : null, e.frosch ? 'Frosch' : null, e.frist ? KU.zeit.fristText(e.termin, heute) : tage > 0 ? 'seit ' + (tage === 1 ? 'gestern' : tage + ' Tagen') + ' fällig' : null].filter(Boolean).join(' · ');
     const wann = geplant ? (tage === -1 ? 'morgen' : (tage > -7 ? KU.turnus.KURZ[KU.zeit.wochentag(e.termin)] + ' ' : '') + Number(e.termin.slice(8)) + '.' + Number(e.termin.slice(5, 7)) + '.') : steht ? (e.termin && !e.frist ? 'heute' : 'steht heute') : null;
     return h('div', { class: 'plan-zeile', style: { '--f': 'var(--' + KU.tracker.farbe(s, e) + ')' } },
       e.verabredung ? h('span', { class: 'termin-punkt', 'aria-hidden': 'true' })

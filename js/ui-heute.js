@@ -23,7 +23,7 @@
     const fertig = (opt = {}) => {
       const o = extra.mini ? { mini: true, ganz: KU.batterie.stufe(app.state, tag) !== 'voll' } : KU.mini.optionen(app.state, tag, e.id);
       frisch = e.id;
-      app.aendern(s => KU.daten.erledigen(s, e.id, app.jetzt(), Object.assign(o, opt)));
+      app.aendern(s => KU.treffen.abgehakt(KU.daten.erledigen(s, e.id, app.jetzt(), Object.assign(o, opt)), e.id, tag, app.jetzt()));
       frisch = null;
       if (extra.mini) melde('Ein bisschen zählt auch.');
     };
@@ -34,7 +34,7 @@
   }
 
   function zurueck(e, tag) {
-    KU.app.aendern(s => KU.daten.rueckgaengig(s, e.id, tag, KU.app.jetzt()));
+    KU.app.aendern(s => KU.treffen.zurueck(KU.daten.rueckgaengig(s, e.id, tag, KU.app.jetzt()), e.id, tag, KU.app.jetzt()));
   }
 
   // Sammelkarte (Haushalt heute): aufklappbar, ein Unterpunkt genügt
@@ -88,6 +88,7 @@
     if (!l) return null;
     const kurz = l.soll.slice(8).replace(/^0/, '') + '.' + l.soll.slice(5, 7).replace(/^0/, '') + '.';
     if (l.phase === 'vorher') { const n = KU.zeit.abstand(tag, l.soll); return (e.vorher ? e.titel + ' ' : '') + (n === 1 ? 'morgen' : 'in ' + n + ' Tagen') + ' · ' + kurz; }
+    if (e.verabredung && KU.wochenplan.ende(e)) return 'bis ' + KU.wochenplan.ende(e);
     if (e.verabredung || KU.wieder.gemeint(e)) return null; // die Uhrzeit steht vorn; Lesen, Japanisch und Sport mahnen nicht
     if (l.frei) return 'einmal im ' + KU.zeit.monatName(l.soll);
     const seit = KU.zeit.abstand(l.soll, tag);

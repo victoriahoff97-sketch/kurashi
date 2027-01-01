@@ -10,6 +10,12 @@
   const min = uhr => (/^\d{1,2}:\d{2}$/.test(uhr || '') ? Number(uhr.split(':')[0]) * 60 + Number(uhr.split(':')[1]) : null);
   const uhr = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
+  // Zeitblock: eintrag.dauerMin. Ohne Angabe zählt ein „bis 20:45“ im Namen, sonst eine Stunde
+  const dauerAus = (von, bis) => (min(von) !== null && min(bis) > min(von) ? min(bis) - min(von) : null);
+  const dauer = e => e.dauerMin || dauerAus(e.uhrzeit, (/\bbis (\d{1,2}:\d{2})/.exec(e.titel || '') || [])[1]);
+  const ende = e => (min(e.uhrzeit) !== null && dauer(e) ? uhr(Math.min(24 * 60 - 1, min(e.uhrzeit) + dauer(e))) : '');
+  const zeitText = e => (e.uhrzeit ? e.uhrzeit + (ende(e) ? ' bis ' + ende(e) : '') : '');
+
   function arbeitszeit(state, ort) {
     const a = state.einstellungen.arbeitszeit || {}, x = ort === 'buero' && a.buero ? a.buero : a;
     return { von: x.von || '08:00', bis: x.bis || '17:00' };
@@ -62,7 +68,7 @@
       const eigen = mod('tagesart').ort(state, t), ort = ortAm(state, t), arbeit = arbeitszeit(state, ort), da = arbeitet(state, t, ort);
       const unterwegs = aufReise(state, t).map(r => ({ id: r.id, titel: r.titel }));
       const feste = mod('tagesart').fuer(state, t).map(f => { const von = min(f.von); return { id: f.id, name: f.name, von, bis: von === null ? null : min(f.bis) || von + DAUER }; });
-      const heute = alle.filter(x => x.tag === t).map(x => { const von = min(x.eintrag.verabredung ? x.eintrag.uhrzeit : null); return Object.assign({}, x, { von, bis: von === null ? null : von + DAUER }); });
+      const heute = alle.filter(x => x.tag === t).map(x => { const von = min(x.eintrag.verabredung ? x.eintrag.uhrzeit : null); return Object.assign({}, x, { von, bis: von === null ? null : von + (dauer(x.eintrag) || DAUER) }); });
       const termine = heute.filter(x => x.von !== null).sort((a, b) => a.von - b.von);
       const belegt = [...feste.filter(f => f.von !== null), ...termine, ...(da ? [{ von: min(arbeit.von), bis: min(arbeit.bis) }] : [])];
       return { tag: t, ort, sicher: !!eigen, voll: ((state.tage[t] || {}).voll || []).filter(x => x !== 'buero'), unterwegs, feste, termine: spuren(termine), ohne: heute.filter(x => x.von === null).sort((a, b) => (b.eintrag.verabredung ? 1 : 0) - (a.eintrag.verabredung ? 1 : 0)),
@@ -107,13 +113,13 @@
   function vorschlaege(state, montag) {
     const z = mod('zeit'), sonntag = z.plusTage(montag, 6), da = new Set(punkte(state, montag).map(p => p.text));
     const schritte = mod('projekte').geordnet(state).laeuft.map(p => mod('projekte').naechster(state, p.id)).filter(Boolean).map(e => e.titel);
-    const leute = state.eintraege.filter(e => e.aktiv && /^mit .+ verabreden/i.test(e.titel) && mod('rhythmus').faellig(state, e, sonntag)).map(e => e.titel);
+    const leute = state.eintraege.filter(e => e.aktiv && (e.art === 'mensch' || /^mit .+ verabreden/i.test(e.titel)) && mod('rhythmus').faellig(state, e, sonntag)).map(e => e.titel);
     const aus = [];
     for (let i = 0; aus.length < 3 && (schritte[i] || leute[i]); i++) for (const t of [schritte[i], leute[i]]) if (t && !da.has(t) && !aus.includes(t) && aus.length < 3) aus.push(t);
     return aus;
   }
 
-  const api = { VON, BIS, min, uhr, arbeitszeit, arbeitszeitSetzen, arbeitAm, luecken, woche, verschieben, punkte, punktDazu, punktHaken, punktWeg, vorschlaege };
+  const api = { VON, BIS, min, uhr, dauerAus, ende, zeitText, arbeitszeit, arbeitszeitSetzen, arbeitAm, luecken, woche, verschieben, punkte, punktDazu, punktHaken, punktWeg, vorschlaege };
   root.KU = root.KU || {};
   root.KU.wochenplan = api;
   if (inNode) module.exports = api;

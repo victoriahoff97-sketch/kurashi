@@ -45,7 +45,7 @@
         const e = s.eintraege.find(x => x.id === a.eintragId);
         if (!e || !e.aktiv) continue;
         const tag = mod('zeit').tagUndStunde(wann).tag;
-        s = mod('daten').erledigen(s, e.id, wann, mod('mini').optionen(s, tag, e.id));
+        s = mod('treffen').abgehakt(mod('daten').erledigen(s, e.id, wann, mod('mini').optionen(s, tag, e.id)), e.id, tag, wann);
       } else if (a.typ === 'klein') {
         const tag = mod('zeit').tagUndStunde(wann).tag;
         s = a.id === 'wasser' && a.glas > 0 ? mod('wasser').dazu(s, tag, a.glas, wann) : mod('kleines').setzen(s, tag, a.id, a.an, wann);

@@ -4,6 +4,7 @@
 // - Die Hautpflege am Abend heißt „Skincare“; einen eigenen kleinen Haken „Abendroutine“ gibt es nicht mehr (kleines.js)
 // - Jeden Tag ein bisschen Grundordnung, falls es sie noch nicht gibt
 // - Reisen gehören zu ihrem Schritt im Jahresziel; ohne das stünden sie doppelt da
+// - Menschen heißen einheitlich „Mit … verabreden“ (treffen.js)
 // - Titelbilder der Reisen: passendere statt der mitgelieferten; selbst ausgesuchte bleiben
 // - Ab 2027 jeden Tag „Keine Süßigkeiten“, dazu jeden Tag „10.000 Schritte“. Beides weiß man erst am Abend: es steht nicht
 //   in der Liste für heute, der Tagesabschluss fragt danach. Ja ist der gewöhnliche Haken, Nein steht in tage[tag].kleines['nein:' + id]
@@ -97,7 +98,16 @@
     return s;
   }
 
-  const pflegen = (state, jetzt) => reisebilder(reisenVerbinden(grundordnung(schritteAnlegen(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt)))))));
+  // Wer in der Liste steht, heißt einheitlich „Mit … verabreden“; nur einmal, danach gilt, was selbst geändert wird
+  function menschenNamen(state) {
+    const alle = state.eintraege.filter(e => e.art === 'mensch' && !e.namen && mod('treffen').einheitlich(e.titel) !== e.titel);
+    if (!alle.length) return state;
+    const s = mod('daten').kopie(state);
+    for (const a of alle) { const e = s.eintraege.find(x => x.id === a.id); Object.assign(e, { titel: mod('treffen').einheitlich(a.titel), namen: 1, geaendert: (a.geaendert || 0) + 1 }); }
+    return s;
+  }
+
+  const pflegen = (state, jetzt) => menschenNamen(reisebilder(reisenVerbinden(grundordnung(schritteAnlegen(suessesAnlegen(skincare(mod('sport').ausPlan(state, jetzt))))))));
 
   const FRAGEN = [[SUESSES, /keine süßigkeiten/i, 'Ohne Süßigkeiten geblieben?'], [SCHRITTE, /10[.\s]?000\s*schritte/i, '10.000 Schritte geschafft?']];
   const frage = e => { const f = e.art === 'gewohnheit' && !e.gruppe && FRAGEN.find(([id, muster]) => e.id === id || muster.test(e.titel)); return f ? f[2] : null; };

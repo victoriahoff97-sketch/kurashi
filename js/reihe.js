@@ -5,6 +5,7 @@
   const zeit = () => (inNode ? require('./zeit.js') : root.KU.zeit);
   const daten = () => (inNode ? require('./daten.js') : root.KU.daten);
   const rhythmus = () => (inNode ? require('./rhythmus.js') : root.KU.rhythmus);
+  const treffen = () => (inNode ? require('./treffen.js') : root.KU.treffen);
   const turnus = () => (inNode ? require('./turnus.js') : root.KU.turnus);
   // Quelle 3 (eingeschlafene Ziele) kommt aus ziele.js, sobald es das Modul gibt
   const ziele = () => (inNode ? require('./ziele.js') : root.KU.ziele);
@@ -73,7 +74,7 @@
       const l = r.letzte(state, e.id);
       let wann = null;
       if (e.art === 'aufgabe' || e.art === 'schritt') wann = l ? null : e.termin || e.ab || null;
-      else if ((e.alleTage || 0) >= 5) wann = l ? z.plusTage(l, e.alleTage) : e.ab || null;
+      else if ((e.alleTage || 0) >= 5) { const ab = treffen().zuletzt(state, e); wann = ab ? z.plusTage(ab, e.alleTage) : e.ab || null; }
       if (wann && e.ab && e.ab > wann) wann = e.ab;
       if (wann && wann > tag && wann <= bis) aus.push({ tag: wann, eintrag: e });
     }
@@ -90,7 +91,7 @@
     const offen = state.eintraege.filter(e => e.aktiv && !vomWeg(e) && !wartet(e) && !e.weg && !e.wegVon && !e.gruppe && !e.zaehler && !e.nurNachtragen && !e.turnus && !istTermin(e) && !istFrosch(e) && !fest().istFrage(e) && !sport().wartet(e) && r.faellig(state, e, tag));
     const gewohnheiten = offen.filter(e => e.art === 'gewohnheit')
       .sort((a, b) => r.rueckstand(state, b, tag) - r.rueckstand(state, a, tag));
-    const seit = e => { const l = r.letzte(state, e.id); return l ? zeit().abstand(l, tag) : Infinity; };
+    const seit = e => { const l = treffen().zuletzt(state, e); return l ? zeit().abstand(l, tag) : Infinity; };
     const menschen = offen.filter(e => e.art === 'mensch').sort((a, b) => seit(b) - seit(a));
     const geweckt = [];
     if (state.ziele && state.ziele.length && ziele()) {
