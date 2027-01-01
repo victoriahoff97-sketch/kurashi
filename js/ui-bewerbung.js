@@ -61,7 +61,7 @@
   function terminFenster(z) {
     const g = B().gespraech(app().state, z.id);
     const tag = h('input', { type: 'date', value: g ? g.termin : '' });
-    const uhr = h('input', { type: 'time', value: (g && g.uhrzeit) || '' });
+    const uhr = KU.dom.uhrFeld(g && g.uhrzeit);
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const ok = () => { if (!tag.value) { fehler.textContent = 'Bitte den Tag wählen.'; return; } schliesse(); tun((s, j) => B().gespraechAm(s, z.id, tag.value, uhr.value, j)); };
     oeffne([h('div', { class: 'feld-reihe' }, h('label', { class: 'feld' }, h('span', {}, 'Tag'), tag), h('label', { class: 'feld' }, h('span', {}, 'Uhrzeit (optional)'), uhr)), fehler,

@@ -37,7 +37,7 @@
   }
   // Von und bis nebeneinander. wert() → {uhrzeit, dauerMin}, oder null, wenn das Ende nicht nach dem Anfang liegt
   function zeitraum(e = {}) {
-    const von = h('input', { type: 'time', value: e.uhrzeit || '' }), bis = h('input', { type: 'time', value: KU.wochenplan.ende(e) });
+    const von = KU.dom.uhrFeld(e.uhrzeit), bis = KU.dom.uhrFeld(KU.wochenplan.ende(e));
     return { von, bis, el: h('div', { class: 'feld-reihe' }, feld('Von', von), feld('Bis (optional)', bis)),
       wert: () => { const d = KU.wochenplan.dauerAus(von.value, bis.value); return bis.value && !d ? null : { uhrzeit: von.value || null, dauerMin: d }; } };
   }

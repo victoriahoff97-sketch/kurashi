@@ -43,7 +43,21 @@
     return n < 0 ? 'war bis ' + kurz + ' dran' : n === 0 ? 'spätestens heute' : n === 1 ? 'spätestens morgen' : 'spätestens ' + (n < 7 ? WOCHENTAGE[wochentag(bis)].slice(0, 2) + ', ' : '') + kurz + (bis.slice(0, 4) === tag.slice(0, 4) || n < 180 ? '' : bis.slice(0, 4));
   }
 
-  const api = { fristText, TAGESBEGINN, tagUndStunde, wochentag, plusTage, abstand, montag, wochenTage, monat, tageImMonat, wochentagName, monatName, datumLang };
+  // Getippte Uhrzeit → 'HH:MM', '' bei leer, null bei Unsinn. 1830, 18.30, 18:30, 18 Uhr und 9 gehen alle
+  function uhrzeitAus(text) {
+    const t = String(text == null ? '' : text).replace(/uhr/i, '').trim();
+    if (!t) return '';
+    const fertig = (st, mi) => (Number(st) > 24 || Number(mi) > 59 || (Number(st) === 24 && Number(mi)) ? null : String(Number(st) % 24).padStart(2, '0') + ':' + String(Number(mi)).padStart(2, '0'));
+    const m = /^(\d{1,2})\s*[:.\s]\s*(\d{0,2})$/.exec(t);
+    if (m) return fertig(m[1], m[2]);
+    if (!/^\d{1,4}$/.test(t)) return null;
+    if (t.length === 4) return fertig(t.slice(0, 2), t.slice(2));
+    // Eine fehlende letzte Ziffer zählt als 0: 183 → 18:30, 95 → 9:50
+    if (t.length === 3) return fertig(t[0], t.slice(1)) || fertig(t.slice(0, 2), t[2] + '0');
+    return fertig(t, 0) || fertig(t[0], t[1] + '0');
+  }
+
+  const api = { uhrzeitAus, fristText, TAGESBEGINN, tagUndStunde, wochentag, plusTage, abstand, montag, wochenTage, monat, tageImMonat, wochentagName, monatName, datumLang };
   root.KU = root.KU || {};
   root.KU.zeit = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

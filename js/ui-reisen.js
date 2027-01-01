@@ -87,7 +87,7 @@
   // --- Tagespläne ---
   const tagName = t => (t.tag ? KU.zeit.wochentagName(t.tag).slice(0, 2) + ', ' + KU.zeit.datumLang(t.tag) : '');
   function punktFenster(r, nr, p) {
-    const zeit = h('input', { type: 'time', value: p.zeit }), text = h('input', { type: 'text', value: p.text });
+    const zeit = KU.dom.uhrFeld(p.zeit), text = h('input', { type: 'text', value: p.text });
     const tage = R().tage(r), wahl = h('select', {}, tage.map(t => h('option', { value: String(t.nr), selected: t.nr === nr }, 'Tag ' + t.nr + (t.tag ? ' · ' + tagName(t) : ''))));
     oeffne([h('div', { 'data-ruhig': true }), ui().feld('Was', text), h('div', { class: 'feld-reihe' }, ui().feld('Uhrzeit', zeit), ui().feld('Tag', wahl)),
       ui().knoepfe('Speichern', () => { if (!text.value.trim()) return text.focus(); schliesse(); aendern((st, j) => R().punktAendern(st, r.id, nr, p.id, { zeit: zeit.value, text: text.value, nach: Number(wahl.value) }, j)); },

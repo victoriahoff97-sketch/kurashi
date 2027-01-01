@@ -54,6 +54,34 @@
     meldungZeit = setTimeout(() => el.classList.remove('sichtbar'), knopf ? 6000 : 2600);
   }
 
+  // Feld für eine Uhrzeit. Am PC und Surface ein einziges Textfeld: das eingebaute besteht aus Stunde und Minute,
+  // und beim Sprung dazwischen schließt Windows die Bildschirmtastatur. Am Handy und iPad bleibt die Uhr des Geräts.
+  // Angenommen wird nur, was noch eine Uhrzeit werden kann; verlassen steht dort immer 'HH:MM' oder nichts.
+  function uhrFeld(wert, attrs) {
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) return h('input', Object.assign({ type: 'time', value: wert || '' }, attrs));
+    const aus = root.KU.zeit.uhrzeitAus;
+    let vorher = wert || '';
+    const el = h('input', Object.assign({ type: 'text', inputmode: 'numeric', autocomplete: 'off', placeholder: 'z. B. 1830', value: vorher }, attrs));
+    el.addEventListener('input', () => {
+      const t = el.value.trim();
+      if (aus(t) === null) el.value = vorher;
+      else if (/^(\d{4}|\d{1,2}[:.]\d{2})$/.test(t)) el.value = aus(t);
+      vorher = el.value;
+    });
+    el.addEventListener('focus', () => el.select());
+    el.addEventListener('blur', () => { el.value = vorher = aus(el.value) || ''; });
+    return el;
+  }
+
+  // Liegt die Bildschirmtastatur über der Seite, rückt das Fenster darüber und das Feld in die Mitte
+  const sicht = root.visualViewport;
+  if (sicht) sicht.addEventListener('resize', () => {
+    const hoch = sicht.scale > 1.05 ? 0 : Math.max(0, Math.round(root.innerHeight - sicht.height));
+    document.documentElement.style.setProperty('--tastatur', (hoch > 80 ? hoch : 0) + 'px');
+    const a = document.activeElement;
+    if (hoch > 80 && fenster && fenster.contains(a) && a.matches('input, textarea')) a.scrollIntoView({ block: 'center' });
+  });
+
   // Fragt eine Zahl ab (z. B. „Wie viele km?“); fertig(zahl) nur bei gültiger Eingabe
   function frageZahl(frage, fertig) {
     const feld = h('input', { type: 'number', inputmode: 'decimal', min: '0', step: 'any' });
@@ -70,7 +98,7 @@
   }
 
   const MIKRO = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  const api = { MIKRO, h, farbStil, oeffne, schliesse, melde, frageZahl };
+  const api = { MIKRO, h, farbStil, oeffne, schliesse, melde, uhrFeld, frageZahl };
   root.KU = root.KU || {};
   root.KU.dom = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

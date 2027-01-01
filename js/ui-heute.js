@@ -109,7 +109,7 @@
     if (n) return h('div', { class: 'unter' }, 'Nächster: ' + KU.zeit.datumLang(n.termin));
     return h('button', Object.assign({}, halt, { class: 'link folge-knopf', onclick: ev => {
       ev.stopPropagation();
-      const tag = h('input', { type: 'date', value: KU.folge.vorschlag(KU.app.state, e) || '', min: KU.zeit.plusTage(KU.app.heute(), 1) }), uhr = h('input', { type: 'time', value: '' }), fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
+      const tag = h('input', { type: 'date', value: KU.folge.vorschlag(KU.app.state, e) || '', min: KU.zeit.plusTage(KU.app.heute(), 1) }), uhr = KU.dom.uhrFeld(), fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
       KU.dom.oeffne([h('div', { class: 'feld-reihe' }, KU.uiSeiten.feld('Tag', tag), KU.uiSeiten.feld('Uhrzeit, wenn sie feststeht', uhr)), fehler, KU.uiSeiten.knoepfe('Eintragen', () => {
         if (!(tag.value > KU.app.heute())) { fehler.textContent = 'Wähle einen Tag nach heute.'; return; }
         KU.dom.schliesse();

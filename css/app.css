@@ -1445,3 +1445,7 @@ body:has(.fenster-hg) #meldung { bottom: auto; top: calc(14px + env(safe-area-in
 .masse { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 8px; }
 .masse span, .masse small { display: block; font-size: 13px; }
 .masse strong { font-size: 19px; font-variant-numeric: tabular-nums; }
+
+/* Bildschirmtastatur (--tastatur setzt dom.js): Fenster bleiben darüber */
+.fenster-hg { bottom: var(--tastatur, 0px); }
+.fenster { max-height: min(88dvh, 100%); }

@@ -52,7 +52,7 @@
   const arbeitsZeilen = () => (app().state.einstellungen.arbeitszeit ? ARBEIT.map(([ort, name]) => h('span', {}, h('strong', {}, name), h('span', { class: 'leise' }, ' ' + zeitVon(ort).von + ' bis ' + zeitVon(ort).bis)))
     : [h('strong', {}, 'Eintragen'), h('span', { class: 'leise' }, 'Für Homeoffice und Büro getrennt')]);
   function arbeitszeit(danach) {
-    const felder = ARBEIT.map(([ort, name]) => { const z = zeitVon(ort), feld = (wert, text) => h('input', { type: 'time', value: wert, 'aria-label': name + ' ' + text }); return { name, von: feld(z.von, 'von'), bis: feld(z.bis, 'bis') }; });
+    const felder = ARBEIT.map(([ort, name]) => { const z = zeitVon(ort), feld = (wert, text) => KU.dom.uhrFeld(wert, { 'aria-label': name + ' ' + text }); return { name, von: feld(z.von, 'von'), bis: feld(z.bis, 'bis') }; });
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const speichern = () => {
       const falsch = felder.find(f => !f.von.value || f.bis.value <= f.von.value);
@@ -77,7 +77,7 @@
   function formular(f, danach) {
     const a = f || { name: '', von: '', bis: '', tage: [] };
     const tage = new Set(a.tage);
-    const feld = (typ, wert, text) => { const el = h('input', { type: typ, value: wert || '' }); return { el, zeile: h('label', { class: 'feld' }, h('span', {}, text), el) }; };
+    const feld = (typ, wert, text) => { const el = typ === 'time' ? KU.dom.uhrFeld(wert) : h('input', { type: typ, value: wert || '' }); return { el, zeile: h('label', { class: 'feld' }, h('span', {}, text), el) }; };
     const name = feld('text', a.name, 'Wie heißt es?'), von = feld('time', a.von, 'Von'), bis = feld('time', a.bis, 'Bis');
     const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
     const speichern = () => {

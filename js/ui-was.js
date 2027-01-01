@@ -79,7 +79,7 @@
   }
 
   function planen(x, w) {
-    const heute = app().heute(), z = KU.zeit, tag = h('input', { type: 'date', value: heute, min: heute }), uhr = h('input', { type: 'time', value: '' }), mit = h('input', { type: 'text', value: w.name, placeholder: 'Name' });
+    const heute = app().heute(), z = KU.zeit, tag = h('input', { type: 'date', value: heute, min: heute }), uhr = KU.dom.uhrFeld(), mit = h('input', { type: 'text', value: w.name, placeholder: 'Name' });
     // Heute, morgen und die nächsten Abende zum Antippen; jedes andere Datum über das Feld
     const tage = Array.from({ length: 7 }, (_, i) => z.plusTage(heute, i)), chips = h('div', {});
     const zeige = () => chips.replaceChildren(ui().chips(tage.map((t, i) => [t, i === 0 ? 'Heute' : i === 1 ? 'Morgen' : KU.turnus.KURZ[z.wochentag(t)] + ' ' + Number(t.slice(8)) + '.']), t => t === tag.value, t => { tag.value = t; zeige(); }));
