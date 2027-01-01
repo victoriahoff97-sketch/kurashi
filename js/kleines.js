@@ -41,11 +41,12 @@
   const loeschen = (state, id, jetzt) => schreiben(state, alle(state).filter(x => x.id !== id), jetzt);
 
   // Die Lampe gehört zum Arbeitsbeginn zu Hause: werktags am Vormittag, nicht an Bürotagen, nie abends
+  // Ohne Eintrag für heute zählt von der Vorwoche nur das Büro: Ein freier Tag dort war oft ein Feiertag
   function lampenZeit(state, tag, stunde) {
     if (stunde >= MITTAG || [0, 6].includes(mod('zeit').wochentag(tag))) return false;
     const t = state.tage[tag] || {};
     if ((t.voll || []).some(a => mod('ruhe').AUSSER_HAUS.includes(a))) return false;
-    return !['buero', 'frei'].includes(t.ort || mod('ruhe').ortVorschlag(state, tag));
+    return t.ort ? t.ort === 'zuhause' : mod('ruhe').ortVorschlag(state, tag) !== 'buero';
   }
 
   function liste(state, tag, stunde) {
