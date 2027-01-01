@@ -85,7 +85,7 @@
   function spalte(t) {
     const s = app().state, heute = app().heute(), arten = new Map(KU.ruhe.VOLL_ARTEN);
     const raster = h('div', { class: 'wp-raster', style: { height: (P().BIS - P().VON) * HOCH + 'px' } },
-      t.arbeit ? h('div', { class: 'wp-arbeit', style: lage(t.arbeit.von, t.arbeit.bis) }, 'Arbeit') : null,
+      t.arbeit ? h('div', { class: 'wp-arbeit', style: lage(t.arbeit.von, t.arbeit.bis) }, 'Arbeit ' + kurz(t.arbeit.von) + ' bis ' + kurz(t.arbeit.bis)) : null,
       t.tag >= heute ? t.frei.map(f => h('button', { class: 'wp-frei', style: lage(f.von, f.bis), 'aria-label': 'Frei von ' + P().uhr(f.von) + ' bis ' + P().uhr(f.bis) + ', Termin eintragen', onclick: e => { const m = Math.floor((e.offsetY / HOCH * 60 + f.von) / 30) * 30; neu(t.tag, P().uhr(e.detail ? Math.min(Math.max(f.von, m), f.bis - 30) : f.von)); } }, h('span', {}, 'frei ' + kurz(f.von) + ' bis ' + kurz(f.bis)))) : null,
       t.feste.filter(f => f.von !== null).map(f => h('button', { class: 'wp-fest', style: lage(f.von, f.bis), onclick: () => ortFenster(t) }, h('small', {}, P().uhr(f.von) + ' bis ' + P().uhr(f.bis)), h('span', {}, f.name))),
       t.termine.map(x => eintrag(x, Object.assign(lage(x.von, x.bis), { left: 'calc(' + (x.spur / x.spuren) * 100 + '% + 3px)', width: 'calc(' + 100 / x.spuren + '% - 6px)' }), 'mit-uhr')));
@@ -96,11 +96,7 @@
       raster);
   }
 
-  function zeitFenster() {
-    const a = P().arbeitszeit(app().state), von = h('input', { type: 'time', value: a.von }), bis = h('input', { type: 'time', value: a.bis }), fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
-    oeffne([h('p', { class: 'leise' }, 'An Werktagen gilt diese Zeit als belegt. Bei „Frei“ nicht.'), h('div', { class: 'feld-reihe' }, ui().feld('Von', von), ui().feld('Bis', bis)), fehler,
-      ui().knoepfe('Speichern', () => { if (!von.value || bis.value <= von.value) { fehler.textContent = 'Das Ende muss nach dem Anfang liegen.'; return; } schliesse(); aendern((s, j) => P().arbeitszeitSetzen(s, von.value, bis.value, j)); })], 'Deine Arbeitszeit');
-  }
+  const zeitFenster = () => KU.uiWoche.arbeitszeit(() => KU.dom.schliesse());
 
   function zaehlt() {
     const l = P().punkte(app().state, montag), ideen = l.length < 3 ? P().vorschlaege(app().state, montag).slice(0, 3 - l.length) : [];
@@ -115,13 +111,13 @@
     if (/[?&]plan/.test(location.hash)) { plant = true; montag = z.montag(z.plusTage(heute, 1)); history.replaceState(null, '', '#/woche'); }
     if (!montag) montag = z.montag(heute);
     const tage = P().woche(app().state, montag), sonntag = tage[6].tag, zu = n => { montag = n ? z.plusTage(montag, n) : z.montag(heute); app().zeichnen(); };
-    const diese = montag === z.montag(heute), a = P().arbeitszeit(app().state);
+    const diese = montag === z.montag(heute);
     el.append(h('div', { class: 'wp-titel' }, h('div', {}, h('h1', { class: 'tag-titel' }, diese ? 'Diese Woche' : montag === z.plusTage(z.montag(heute), 7) ? 'Nächste Woche' : 'Woche'), h('p', { class: 'leise' }, (montag.slice(0, 7) === sonntag.slice(0, 7) ? Number(montag.slice(8)) + '.' : z.datumLang(montag)) + ' bis ' + z.datumLang(sonntag))),
       h('div', { class: 'wp-wege' }, h('button', { class: 'knopf rund', 'aria-label': 'Woche davor', onclick: () => zu(-7) }, '‹'), diese ? null : h('button', { class: 'knopf', onclick: () => zu(0) }, 'Diese Woche'), h('button', { class: 'knopf rund', 'aria-label': 'Woche danach', onclick: () => zu(7) }, '›'), h('button', { class: 'knopf haupt', onclick: () => neu(diese ? heute : montag, null) }, '＋ Termin'))));
     if (plant) el.append(h('div', { class: 'karte wp-plan' }, h('p', {}, 'Schau kurz durch: Wo arbeitest du an welchem Tag? Fehlt ein Termin? Und was zählt diese Woche?'), h('button', { class: 'knopf haupt', onclick: () => { plant = false; const m = montag; aendern((s, j) => KU.tagesart.gefragt(s, m, j)); melde('Deine Woche steht.'); } }, 'Meine Woche steht')));
     const stunden = Array.from({ length: P().BIS - P().VON }, (_, i) => h('span', { style: { top: i * HOCH + 'px' } }, String(P().VON + i)));
     el.append(h('div', { class: 'karte wp-blatt' }, h('div', { class: 'wp-woche', style: { '--stunde': HOCH + 'px' } }, h('div', { class: 'wp-stunden' }, h('div', { class: 'wp-kopf' }), h('div', { class: 'wp-oben' }), h('div', { class: 'wp-raster', style: { height: (P().BIS - P().VON) * HOCH + 'px' } }, stunden)), tage.map(spalte)),
-      h('p', { class: 'leise klein wp-hilfe' }, 'Tippe auf Freies, um etwas einzutragen. Termine kannst du ziehen. ', h('button', { class: 'link', onclick: zeitFenster }, 'Arbeitszeit ' + a.von + ' bis ' + a.bis))), zaehlt());
+      h('p', { class: 'leise klein wp-hilfe' }, 'Tippe auf Freies, um etwas einzutragen. Termine kannst du ziehen. ', h('button', { class: 'link', onclick: zeitFenster }, 'Arbeitszeit ändern'))), zaehlt());
   }
 
   root.KU.uiWochenplan = { render };

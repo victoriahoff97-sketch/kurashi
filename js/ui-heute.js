@@ -347,6 +347,8 @@
     };
     const termine = [...offen.filter(e => e.verabredung).map(e => karte(e, tag, false)), ...fertig.filter(e => e.verabredung).map(e => karte(e, tag, true))];
     const fest = KU.tagesart.fuer(s, tag).filter(x => x.von).map(x => h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.festeZeiten(() => KU.dom.schliesse()) }, h('span', { class: 'fest-uhr' }, x.von + (x.bis ? ' – ' + x.bis : '')), h('span', {}, x.name)));
+    const arbeit = KU.wochenplan.arbeitAm(s, tag);
+    if (arbeit) fest.unshift(h('button', { class: 'fest-zeile', onclick: () => KU.uiWoche.deineTage() }, h('span', { class: 'fest-uhr' }, arbeit.von + ' – ' + arbeit.bis), h('span', {}, { zuhause: 'Homeoffice', buero: 'Büro' }[arbeit.ort] || 'Arbeit')));
     const n = ruht.length;
     const oben = termine.length || fest.length ? [h('div', { class: 'tag-abschnitt' }, 'Termine'), fest, termine] : null;
     const unten = [offen.length ? null : h('p', { class: fertig.length ? 'geschafft' : 'leise' }, fertig.length ? 'Für heute ist alles geschafft. Der Rest des Tages gehört dir.' : sicht.krank ? 'Heute musst du nichts. Ruh dich aus.' : sicht.gefragt ? 'Sonst steht heute nichts an.' : n ? 'Heute steht nichts an. Genieß den Tag.' : (breit() ? 'Noch leer. Mit „＋ Gewohnheit“ fängst du an.' : 'Noch leer. Mit dem ＋ unten fängst du an.')),

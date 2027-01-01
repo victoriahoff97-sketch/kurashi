@@ -1,5 +1,5 @@
 // Wochenseite: was in einer Woche steht und wo noch Platz ist. Termine sind normale Einträge, feste Zeiten kommen aus tagesart.js.
-// einstellungen.arbeitszeit = {von, bis}: an Werktagen, die nicht frei sind, zählt sie als belegt.
+// einstellungen.arbeitszeit = {von, bis, buero: {von, bis}}: an Werktagen, die nicht frei sind, zählt sie als belegt. Ohne buero gilt von/bis auch dort.
 // Was diese Woche zählt: {art: 'woche', id: 'woche-' + Montag, punkte: [{id, text, fertig}]}
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -10,13 +10,26 @@
   const min = uhr => (/^\d{1,2}:\d{2}$/.test(uhr || '') ? Number(uhr.split(':')[0]) * 60 + Number(uhr.split(':')[1]) : null);
   const uhr = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
-  const arbeitszeit = state => Object.assign({ von: '08:00', bis: '17:00' }, state.einstellungen.arbeitszeit);
-  function arbeitszeitSetzen(state, von, bis, jetzt) {
-    if (min(von) === null || min(bis) === null || min(bis) <= min(von)) return state;
+  function arbeitszeit(state, ort) {
+    const a = state.einstellungen.arbeitszeit || {}, x = ort === 'buero' && a.buero ? a.buero : a;
+    return { von: x.von || '08:00', bis: x.bis || '17:00' };
+  }
+  const stimmt = (von, bis) => min(von) !== null && min(bis) !== null && min(bis) > min(von);
+  function arbeitszeitSetzen(state, von, bis, jetzt, buero) {
+    if (!stimmt(von, bis) || (buero && !stimmt(buero.von, buero.bis))) return state;
     const s = mod('daten').kopie(state);
-    s.einstellungen.arbeitszeit = { von, bis };
+    s.einstellungen.arbeitszeit = Object.assign({ von, bis }, buero ? { buero: { von: buero.von, bis: buero.bis } } : {});
     s.einstellungen.geaendert = jetzt.getTime();
     return s;
+  }
+
+  const aufReise = (state, tag) => mod('stuecke').liste(state, 'reise').filter(r => r.von && r.von <= tag && (r.bis || r.von) >= tag);
+  const ortAm = (state, tag) => mod('tagesart').ort(state, tag) || mod('ruhe').ortVorschlag(state, tag) || null;
+  const arbeitet = (state, tag, ort) => ![0, 6].includes(mod('zeit').wochentag(tag)) && ort !== 'frei' && !aufReise(state, tag).length;
+  // Für Heute: {ort, von, bis}, oder null, wenn frei ist oder noch keine eigene Zeit eingetragen wurde
+  function arbeitAm(state, tag) {
+    const ort = ortAm(state, tag);
+    return state.einstellungen.arbeitszeit && arbeitet(state, tag, ort) ? Object.assign({ ort }, arbeitszeit(state, ort)) : null;
   }
 
   // Lücken zwischen Belegtem: [{von, bis}] in Minuten
@@ -44,16 +57,16 @@
   }
 
   function woche(state, tag) {
-    const z = mod('zeit'), montag = z.montag(tag), alle = eintraege(state, montag), arbeit = arbeitszeit(state), reisen = mod('stuecke').liste(state, 'reise').filter(r => r.von);
+    const z = mod('zeit'), montag = z.montag(tag), alle = eintraege(state, montag);
     return z.wochenTage(tag).map(t => {
-      const werktag = ![0, 6].includes(z.wochentag(t)), eigen = mod('tagesart').ort(state, t), ort = eigen || mod('ruhe').ortVorschlag(state, t) || null;
-      const unterwegs = reisen.filter(r => r.von <= t && (r.bis || r.von) >= t).map(r => ({ id: r.id, titel: r.titel }));
+      const eigen = mod('tagesart').ort(state, t), ort = ortAm(state, t), arbeit = arbeitszeit(state, ort), da = arbeitet(state, t, ort);
+      const unterwegs = aufReise(state, t).map(r => ({ id: r.id, titel: r.titel }));
       const feste = mod('tagesart').fuer(state, t).map(f => { const von = min(f.von); return { id: f.id, name: f.name, von, bis: von === null ? null : min(f.bis) || von + DAUER }; });
       const heute = alle.filter(x => x.tag === t).map(x => { const von = min(x.eintrag.verabredung ? x.eintrag.uhrzeit : null); return Object.assign({}, x, { von, bis: von === null ? null : von + DAUER }); });
-      const termine = heute.filter(x => x.von !== null).sort((a, b) => a.von - b.von), arbeitet = werktag && ort !== 'frei' && !unterwegs.length;
-      const belegt = [...feste.filter(f => f.von !== null), ...termine, ...(arbeitet ? [{ von: min(arbeit.von), bis: min(arbeit.bis) }] : [])];
+      const termine = heute.filter(x => x.von !== null).sort((a, b) => a.von - b.von);
+      const belegt = [...feste.filter(f => f.von !== null), ...termine, ...(da ? [{ von: min(arbeit.von), bis: min(arbeit.bis) }] : [])];
       return { tag: t, ort, sicher: !!eigen, voll: ((state.tage[t] || {}).voll || []).filter(x => x !== 'buero'), unterwegs, feste, termine: spuren(termine), ohne: heute.filter(x => x.von === null).sort((a, b) => (b.eintrag.verabredung ? 1 : 0) - (a.eintrag.verabredung ? 1 : 0)),
-        arbeit: arbeitet ? { von: min(arbeit.von), bis: min(arbeit.bis) } : null, frei: unterwegs.length ? [] : luecken(belegt) };
+        arbeit: da ? { von: min(arbeit.von), bis: min(arbeit.bis) } : null, frei: unterwegs.length ? [] : luecken(belegt) };
     });
   }
 
@@ -100,7 +113,7 @@
     return aus;
   }
 
-  const api = { VON, BIS, min, uhr, arbeitszeit, arbeitszeitSetzen, luecken, woche, verschieben, punkte, punktDazu, punktHaken, punktWeg, vorschlaege };
+  const api = { VON, BIS, min, uhr, arbeitszeit, arbeitszeitSetzen, arbeitAm, luecken, woche, verschieben, punkte, punktDazu, punktHaken, punktWeg, vorschlaege };
   root.KU = root.KU || {};
   root.KU.wochenplan = api;
   if (inNode) module.exports = api;

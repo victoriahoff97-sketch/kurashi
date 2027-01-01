@@ -32,8 +32,10 @@
     zeichne();
     const nochmal = () => deineTage(von, zu);
     oeffne([h('p', { class: 'leise' }, 'Wähle, was ansteht. Hinter ＋ findest du Seltenes wie Schulung oder Frist.'), liste,
+      h('h3', { class: 'fest-titel' }, 'Arbeitszeit'),
+      h('button', { class: 'fest-eintrag', onclick: () => arbeitszeit(nochmal) }, ...arbeitsZeilen()),
       h('h3', { class: 'fest-titel' }, 'Feste Zeiten'),
-      KU.tagesart.alle(app().state).length ? null : h('p', { class: 'leise' }, 'Zum Beispiel Dienst von 7 bis 15 Uhr. Steht dann schmal und grau auf Heute.'),
+      KU.tagesart.alle(app().state).length ? null : h('p', { class: 'leise' }, 'Zum Beispiel Unterricht oder ein Kurs. Steht dann schmal und grau auf Heute.'),
       eintraege(nochmal),
       h('button', { class: 'knopf', onclick: () => formular(null, nochmal) }, '＋ Feste Zeit'),
       h('div', { class: 'reihe-knoepfe' },
@@ -43,6 +45,26 @@
 
   const eintraege = danach => KU.tagesart.alle(app().state).map(f => h('button', { class: 'fest-eintrag', onclick: () => formular(f, danach) }, h('strong', {}, f.name),
     h('span', { class: 'leise' }, [f.von && (f.bis ? f.von + ' bis ' + f.bis : 'ab ' + f.von), WOCHE.filter(w => f.tage.includes(w)).map(w => KU.turnus.KURZ[w]).join(', ')].filter(Boolean).join(' · '))));
+
+  // Homeoffice und Büro haben eigene Zeiten; welche gilt, sagt der Ort des Tages
+  const ARBEIT = [['zuhause', 'Homeoffice'], ['buero', 'Büro']];
+  const zeitVon = ort => KU.wochenplan.arbeitszeit(app().state, ort);
+  const arbeitsZeilen = () => (app().state.einstellungen.arbeitszeit ? ARBEIT.map(([ort, name]) => h('span', {}, h('strong', {}, name), h('span', { class: 'leise' }, ' ' + zeitVon(ort).von + ' bis ' + zeitVon(ort).bis)))
+    : [h('strong', {}, 'Eintragen'), h('span', { class: 'leise' }, 'Für Homeoffice und Büro getrennt')]);
+  function arbeitszeit(danach) {
+    const felder = ARBEIT.map(([ort, name]) => { const z = zeitVon(ort), feld = (wert, text) => h('input', { type: 'time', value: wert, 'aria-label': name + ' ' + text }); return { name, von: feld(z.von, 'von'), bis: feld(z.bis, 'bis') }; });
+    const fehler = h('div', { class: 'fehler', 'aria-live': 'polite' });
+    const speichern = () => {
+      const falsch = felder.find(f => !f.von.value || f.bis.value <= f.von.value);
+      if (falsch) { fehler.textContent = falsch.name + ': Das Ende muss nach dem Anfang liegen.'; return; }
+      const [zuhause, buero] = felder.map(f => ({ von: f.von.value, bis: f.bis.value }));
+      app().aendern(s => KU.wochenplan.arbeitszeitSetzen(s, zuhause.von, zuhause.bis, app().jetzt(), buero));
+      danach();
+    };
+    oeffne([h('p', { class: 'leise' }, 'Gilt montags bis freitags, je nachdem, ob der Tag auf Homeoffice oder Büro steht. Bei „Frei“ nicht.'),
+      felder.map(f => [h('h3', { class: 'fest-titel' }, f.name), h('div', { class: 'feld-reihe' }, h('label', { class: 'feld' }, h('span', {}, 'Von'), f.von), h('label', { class: 'feld' }, h('span', {}, 'Bis'), f.bis))]), fehler,
+      h('div', { class: 'reihe-knoepfe' }, h('button', { class: 'knopf', onclick: danach }, 'Abbrechen'), h('button', { class: 'knopf haupt', onclick: speichern }, 'Speichern'))], 'Deine Arbeitszeit');
+  }
 
   // Eigene feste Zeiten: Name, Uhrzeit, übliche Wochentage
   function festeZeiten(zurueck) {
@@ -82,5 +104,5 @@
         h('button', { class: 'knopf haupt', onclick: () => window.matchMedia('(min-width: 900px)').matches ? (location.hash = '#/woche?plan') : deineTage(montag, () => { fertig(); melde('Deine Woche steht.'); }) }, 'Woche ansehen')));
   }
 
-  root.KU.uiWoche = { deineTage, festeZeiten, sonntagsKarte };
+  root.KU.uiWoche = { deineTage, arbeitszeit, festeZeiten, sonntagsKarte };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
